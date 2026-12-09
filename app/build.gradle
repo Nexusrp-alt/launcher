@@ -59,8 +59,8 @@ android {
         applicationId 'com.nexus.launcher'
         minSdk 26
         targetSdk 34
-        versionCode 1
-        versionName "1.0"
+        versionCode 2
+        versionName "1.2"
 
         multiDexEnabled true
 
@@ -213,6 +213,13 @@ dependencies {
     implementation 'com.mikhaellopez:circularprogressbar:3.1.0'
     implementation 'com.balysv:material-ripple:1.0.2'
     implementation 'com.github.Triggertrap:SeekArc:v1.1'
+
+    // Download dos dados do jogo: extração de .7z (pacote do GTA no archive.org).
+    // Commons Compress é Java puro (sem código nativo) e funciona no Android.
+    // O XZ é obrigatório em tempo de execução: o .7z usa LZMA2, e o decodificador
+    // LZMA2 do Commons Compress usa org.tukaani.xz (verificado no bytecode).
+    implementation 'org.apache.commons:commons-compress:1.26.2'
+    implementation 'org.tukaani:xz:1.9'
 }
 
 
