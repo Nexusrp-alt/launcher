@@ -32,12 +32,12 @@ public class GameLaunchHelper {
         MainActivity.GameDataStatus status = MainActivity.evaluateGameDataStatus(activity);
         if (status == MainActivity.GameDataStatus.MISSING) {
             new AlertDialog.Builder(activity)
-                .setTitle("دیتای بازی یافت نشد")
-                .setMessage("برای ورود به بازی ابتدا باید دیتای بازی نصب شود.")
-                .setPositiveButton("دانلود دیتای بازی", (dialog, which) -> {
+                .setTitle("Dados do jogo não encontrados")
+                .setMessage("Para entrar no jogo, primeiro é preciso instalar os dados do jogo.")
+                .setPositiveButton("Baixar dados do jogo", (dialog, which) -> {
                     activity.startActivity(new Intent(activity, DataDownloadActivity.class));
                 })
-                .setNegativeButton("انصراف", null)
+                .setNegativeButton("Cancelar", null)
                 .show();
             return;
         }
