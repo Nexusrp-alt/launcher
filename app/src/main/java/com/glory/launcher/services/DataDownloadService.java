@@ -46,8 +46,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.zip.CRC32;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
@@ -58,6 +61,14 @@ public class DataDownloadService extends Service {
     private static final String TAG_EXTRACT = "DATA_EXTRACT";
     private static final String CHANNEL_ID = "nexus_data_sync_channel";
     private static final int NOTIFICATION_ID = 2026;
+
+    // Download em paralelo por partes (HTTP Range). O archive.org limita a
+    // velocidade por conexão (~1,3 MB/s numa só); 6 conexões em paralelo
+    // multiplicam a velocidade. Cada parte tem arquivo próprio, então a
+    // retomada é por parte e nada vai para a RAM (tudo em streaming).
+    private static final int PARALLEL_PART_COUNT = 6;
+    private static final int PARALLEL_MAX_PARTS = 8;
+    private static final long PARALLEL_MIN_PART_SIZE = 16 * 1024 * 1024L;
 
     public static final String ACTION_START = "com.glory.action.START_DOWNLOAD";
     public static final String ACTION_PAUSE = "com.glory.action.PAUSE_DOWNLOAD";
@@ -256,6 +267,7 @@ public class DataDownloadService extends Service {
                 if (zipFile.exists()) zipFile.delete();
                 File partFile = new File(tmpDir, df.getName() + ".part");
                 if (partFile.exists()) partFile.delete();
+                deletePartFiles(tmpDir, df.getName());
             }
             extractionFailures = 0;
         }
@@ -269,7 +281,7 @@ public class DataDownloadService extends Service {
         }
 
         long overallTotalBytes = 0;
-        long overallBytesDownloaded = 0;
+        final AtomicLong overallBytesDownloaded = new AtomicLong(0);
 
         // Pre-query file headers if size == 0 to determine total size and space needed
         long totalZipBytes = 0;
@@ -316,13 +328,7 @@ public class DataDownloadService extends Service {
         overallTotalBytes = totalZipBytes;
 
         for (LauncherManifest.DataFile df : files) {
-            File completeFile = new File(tmpDir, df.getName());
-            File partFile = new File(tmpDir, df.getName() + ".part");
-            if (completeFile.exists()) {
-                overallBytesDownloaded += completeFile.length();
-            } else if (partFile.exists()) {
-                overallBytesDownloaded += partFile.length();
-            }
+            overallBytesDownloaded.addAndGet(countExistingBytes(df, tmpDir));
         }
 
         for (int i = 0; i < files.size(); i++) {
@@ -335,123 +341,32 @@ public class DataDownloadService extends Service {
 
             if (!completeFile.exists() || (df.getSize() > 0 && completeFile.length() != df.getSize())) {
                 boolean downloadSuccess = false;
-                int retries = 0;
 
-                while (!downloadSuccess && retries < 3) {
-                    if (isCancelled || isPaused) return;
-
-                    long existingBytes = partFile.exists() ? partFile.length() : 0;
-                    if (df.getSize() > 0 && existingBytes > df.getSize()) {
-                        partFile.delete();
-                        existingBytes = 0;
-                    }
-
-                    HttpURLConnection conn = null;
-                    try {
-                        String fileUrl = baseUrl + df.getName();
-                        URL url = new URL(fileUrl);
-                        conn = (HttpURLConnection) url.openConnection();
-                        conn.setRequestMethod("GET");
-                        conn.setConnectTimeout(10000);
-                        conn.setReadTimeout(15000);
-                        conn.setRequestProperty("User-Agent", ManifestManager.getUserAgent());
-
-                        if (existingBytes > 0) {
-                            conn.setRequestProperty("Range", "bytes=" + existingBytes + "-");
-                        }
-
-                        int code = conn.getResponseCode();
-                        boolean append = false;
-                        long fileTargetLength = df.getSize();
-
-                        if (code == HttpURLConnection.HTTP_PARTIAL) {
-                            append = true;
-                            String contentRange = conn.getHeaderField("Content-Range");
-                            if (contentRange != null && contentRange.contains("/")) {
-                                try {
-                                    long totalFromRange = Long.parseLong(contentRange.substring(contentRange.lastIndexOf('/') + 1).trim());
-                                    if (totalFromRange > 0) fileTargetLength = totalFromRange;
-                                } catch (Exception ignored) {}
-                            }
-                        } else if (code == HttpURLConnection.HTTP_OK) {
-                            append = false;
-                            existingBytes = 0;
-                            long cl = conn.getContentLength();
-                            if (cl > 0) fileTargetLength = cl;
-                        } else {
-                            throw new IllegalStateException("HTTP error " + code + " on " + fileUrl);
-                        }
-
-                        if (df.getSize() <= 0 && fileTargetLength > 0) {
-                            df.setSize(fileTargetLength);
-                            overallTotalBytes = fileTargetLength;
-                        }
-
-                        try (InputStream in = new BufferedInputStream(conn.getInputStream());
-                             OutputStream out = new FileOutputStream(partFile, append)) {
-
-                            byte[] buffer = new byte[32 * 1024];
-                            int read;
-                            long lastUpdate = System.currentTimeMillis();
-                            long bytesSinceLastUpdate = 0;
-
-                            while ((read = in.read(buffer)) != -1) {
-                                if (isCancelled) return;
-                                if (isPaused) return;
-
-                                out.write(buffer, 0, read);
-                                existingBytes += read;
-                                overallBytesDownloaded += read;
-                                bytesSinceLastUpdate += read;
-
-                                long now = System.currentTimeMillis();
-                                if (now - lastUpdate >= 250) {
-                                    double speed = (bytesSinceLastUpdate * 1000.0) / (now - lastUpdate);
-                                    long remainingBytes = Math.max(0, overallTotalBytes - overallBytesDownloaded);
-                                    long eta = speed > 0 ? (long) (remainingBytes / speed) : 0;
-                                    int percent = overallTotalBytes > 0 ? (int) ((overallBytesDownloaded * 100) / overallTotalBytes) : 0;
-                                    if (percent > 100) percent = 100;
-
-                                    updateProgress(DownloadStep.DOWNLOADING, overallBytesDownloaded, overallTotalBytes,
-                                            percent, speed, eta, "Baixando dados do jogo...");
-                                    lastUpdate = now;
-                                    bytesSinceLastUpdate = 0;
-                                }
-                            }
-                            out.flush();
-                        }
-
-                        // Verify size only if size > 0
-                        if (df.getSize() > 0 && partFile.length() != df.getSize()) {
-                            retries++;
-                            Log.w(TAG, "Size mismatch for " + df.getName() + ": expected " + df.getSize() + ", got " + partFile.length());
-                            if (retries >= 3) {
-                                dispatchError("Erro no tamanho do arquivo baixado (" + df.getName() + ")");
-                                return;
-                            }
-                            Thread.sleep(1000 * retries);
-                            continue;
-                        }
-
-                        downloadSuccess = true;
-                    } catch (Exception e) {
-                        Log.e(TAG, "Download error on " + df.getName(), e);
-                        retries++;
-                        if (retries >= 3) {
-                            dispatchError("Erro de conexão com o servidor: " + e.getMessage());
-                            return;
-                        }
-                        try {
-                            Thread.sleep(1000 * retries);
-                        } catch (InterruptedException ignored) {}
-                    } finally {
-                        if (conn != null) conn.disconnect();
-                    }
+                // Download em paralelo por partes (HTTP Range): cada parte
+                // baixa ao mesmo tempo numa conexão própria. O archive.org
+                // limita a velocidade por conexão, então 6 conexões chegam
+                // bem mais rápido que uma só. A retomada é por parte: cada
+                // parte tem seu arquivo próprio e recomeça de onde parou.
+                // Se já existe um .part de download de uma conexão só (v1.2),
+                // continua nele; se o servidor não aceitar Range, volta para
+                // o download de uma conexão só.
+                boolean hasPartFiles = hasPartFiles(tmpDir, df.getName());
+                boolean hasSinglePart = partFile.exists() && partFile.length() > 0;
+                if (hasPartFiles || (!hasSinglePart && df.getSize() > 0
+                        && serverSupportsRange(baseUrl + df.getName()))) {
+                    downloadSuccess = downloadFileParallel(df, baseUrl, tmpDir,
+                            overallBytesDownloaded, overallTotalBytes);
+                    if (!downloadSuccess && (isPaused || isCancelled)) return;
+                }
+                if (!downloadSuccess) {
+                    downloadSuccess = downloadFileSingle(df, baseUrl, tmpDir,
+                            overallBytesDownloaded, overallTotalBytes);
+                    if (!downloadSuccess) return; // erro já avisado, ou pausa/cancelamento
                 }
 
                 // Verify SHA-256 only if non-empty
                 if (df.getSha256() != null && !df.getSha256().trim().isEmpty()) {
-                    updateProgress(DownloadStep.VERIFYING, overallBytesDownloaded, overallTotalBytes,
+                    updateProgress(DownloadStep.VERIFYING, overallBytesDownloaded.get(), overallTotalBytes,
                             100, 0, 0, "Verificando a integridade do arquivo...");
                     if (!verifySha256(partFile, df.getSha256())) {
                         partFile.delete();
@@ -467,6 +382,426 @@ public class DataDownloadService extends Service {
         }
 
         performExtraction(gameDir, tmpDir, files, dataInfo);
+    }
+
+    // ------------------------------------------------------------------
+    // Download em paralelo por partes (HTTP Range)
+    // ------------------------------------------------------------------
+
+    /**
+     * Testa se o servidor aceita HTTP Range com um pedido pequeno
+     * (bytes=0-0). Só o 206 prova que o Range funciona: um 200 com
+     * Accept-Ranges só diz que o servidor anuncia Range, mas pode ignorar
+     * o pedido na prática. Sem 206 não dá para baixar em paralelo; o
+     * chamador volta para o download de uma conexão só.
+     */
+    private boolean serverSupportsRange(String fileUrl) {
+        HttpURLConnection conn = null;
+        try {
+            URL url = new URL(fileUrl);
+            conn = (HttpURLConnection) url.openConnection();
+            conn.setRequestMethod("GET");
+            conn.setConnectTimeout(8000);
+            conn.setReadTimeout(8000);
+            conn.setRequestProperty("User-Agent", ManifestManager.getUserAgent());
+            conn.setRequestProperty("Range", "bytes=0-0");
+            return conn.getResponseCode() == HttpURLConnection.HTTP_PARTIAL;
+        } catch (Exception e) {
+            Log.w(TAG, "Range probe falhou: " + e.getMessage());
+            return false;
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
+    /** Arquivo de uma parte do download. Termina em ".part" para o
+     *  hasInterruptedInstall() da MainActivity continuar detectando a
+     *  instalação interrompida. */
+    private static File partFileFor(File tmpDir, String baseName, int index) {
+        return new File(tmpDir, baseName + "." + index + ".part");
+    }
+
+    private boolean hasPartFiles(File tmpDir, String baseName) {
+        for (int i = 0; i < PARALLEL_MAX_PARTS; i++) {
+            if (partFileFor(tmpDir, baseName, i).exists()) return true;
+        }
+        return false;
+    }
+
+    private void deletePartFiles(File tmpDir, String baseName) {
+        for (int i = 0; i < PARALLEL_MAX_PARTS; i++) {
+            File pf = partFileFor(tmpDir, baseName, i);
+            if (pf.exists()) pf.delete();
+        }
+    }
+
+    /** Bytes já baixados de um arquivo: arquivo completo, soma das partes
+     *  ou o .part do download de uma conexão só. */
+    private long countExistingBytes(LauncherManifest.DataFile df, File tmpDir) {
+        File completeFile = new File(tmpDir, df.getName());
+        if (completeFile.exists()) return completeFile.length();
+        long sum = 0;
+        boolean anyPart = false;
+        for (int i = 0; i < PARALLEL_MAX_PARTS; i++) {
+            File pf = partFileFor(tmpDir, df.getName(), i);
+            if (pf.exists()) {
+                anyPart = true;
+                sum += pf.length();
+            }
+        }
+        if (anyPart) return sum;
+        File partFile = new File(tmpDir, df.getName() + ".part");
+        return partFile.exists() ? partFile.length() : 0;
+    }
+
+    /**
+     * Baixa um arquivo em PARALELO, dividido em partes com HTTP Range.
+     *
+     *  - O arquivo é dividido em até 6 partes (menos se for pequeno);
+     *    cada parte baixa ao mesmo tempo numa conexão própria com sua
+     *    requisição Range e seu arquivo temporário próprio.
+     *  - Retomada é por parte: o tamanho do arquivo da parte diz quanto
+     *    dela já baixou; uma parte completa nem é baixada de novo.
+     *  - Tudo em streaming (buffer de 32 KB); nenhuma parte vai para a RAM.
+     *  - No final, as partes são juntadas em ordem no arquivo .part e
+     *    apagadas. A verificação de tamanho e SHA-256 continua sendo feita
+     *    pelo chamador, no .part juntado, igual a antes.
+     *  - Pausar/cancelar: as partes param no próximo bloco lido; na
+     *    retomada, o pipeline recomeça e cada parte continua de onde parou.
+     *
+     * Retorna false se alguma parte falhar (o chamador volta para o
+     * download de uma conexão só), se pausar ou se cancelar.
+     */
+    private boolean downloadFileParallel(LauncherManifest.DataFile df, String baseUrl, File tmpDir,
+                                         AtomicLong overallDownloaded, long overallTotal) {
+        String fileUrl = baseUrl + df.getName();
+        long totalSize = df.getSize();
+        int partCount = PARALLEL_PART_COUNT;
+        while (partCount > 1 && totalSize / partCount < PARALLEL_MIN_PART_SIZE) {
+            partCount--;
+        }
+        if (partCount <= 1) return false;
+
+        long partSize = (totalSize + partCount - 1) / partCount;
+        long[] partStarts = new long[partCount];
+        long[] partEnds = new long[partCount];
+        AtomicLong fileDownloaded = new AtomicLong(0);
+        for (int i = 0; i < partCount; i++) {
+            partStarts[i] = i * partSize;
+            partEnds[i] = Math.min(totalSize - 1, (i + 1) * partSize - 1);
+            File pf = partFileFor(tmpDir, df.getName(), i);
+            long existing = pf.exists() ? pf.length() : 0;
+            long partLen = partEnds[i] - partStarts[i] + 1;
+            if (existing > partLen) {
+                pf.delete();
+                existing = 0;
+            }
+            fileDownloaded.addAndGet(existing);
+        }
+
+        // overallDownloaded já inclui os bytes das partes (contados na
+        // varredura inicial); as threads somam só os bytes novos.
+        final long[] reportState = new long[]{System.currentTimeMillis(), overallDownloaded.get()};
+
+        ExecutorService pool = Executors.newFixedThreadPool(partCount);
+        List<Future<Boolean>> futures = new ArrayList<>();
+        for (int i = 0; i < partCount; i++) {
+            final int idx = i;
+            futures.add(pool.submit(new Callable<Boolean>() {
+                @Override
+                public Boolean call() {
+                    return downloadPart(fileUrl, partFileFor(tmpDir, df.getName(), idx),
+                            partStarts[idx], partEnds[idx],
+                            fileDownloaded, overallDownloaded, overallTotal, reportState);
+                }
+            }));
+        }
+        pool.shutdown();
+        boolean allOk = true;
+        try {
+            for (Future<Boolean> f : futures) {
+                if (!f.get()) allOk = false;
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Erro aguardando as partes do download", e);
+            allOk = false;
+        } finally {
+            pool.shutdownNow();
+        }
+
+        if (!allOk || isPaused || isCancelled) return false;
+
+        // Último relatório de progresso com o arquivo 100% baixado.
+        reportParallelProgress(overallDownloaded, overallTotal, reportState, true);
+
+        return mergeParts(df, tmpDir, partCount, totalSize);
+    }
+
+    /**
+     * Baixa UMA parte (intervalo [start, end]) com Range, com retomada e
+     * 3 tentativas. Escreve em streaming no arquivo da parte, sem carregar
+     * nada na RAM. Retorna false se pausado, cancelado ou se falhar.
+     */
+    private boolean downloadPart(String fileUrl, File partFile, long start, long end,
+                                 AtomicLong fileDownloaded, AtomicLong overallDownloaded,
+                                 long overallTotal, long[] reportState) {
+        long partLen = end - start + 1;
+        int attempts = 0;
+        while (attempts < 3) {
+            if (isPaused || isCancelled) return false;
+
+            long existing = partFile.exists() ? partFile.length() : 0;
+            if (existing > partLen) {
+                fileDownloaded.addAndGet(-existing);
+                overallDownloaded.addAndGet(-existing);
+                partFile.delete();
+                existing = 0;
+            }
+            if (existing == partLen) return true;
+
+            HttpURLConnection conn = null;
+            try {
+                conn = (HttpURLConnection) new URL(fileUrl).openConnection();
+                conn.setRequestMethod("GET");
+                conn.setConnectTimeout(10000);
+                conn.setReadTimeout(15000);
+                conn.setRequestProperty("User-Agent", ManifestManager.getUserAgent());
+                conn.setRequestProperty("Range", "bytes=" + (start + existing) + "-" + end);
+
+                int code = conn.getResponseCode();
+                if (code != HttpURLConnection.HTTP_PARTIAL) {
+                    throw new IllegalStateException("Servidor não aceitou Range para a parte (HTTP " + code + ")");
+                }
+
+                try (InputStream in = new BufferedInputStream(conn.getInputStream());
+                     OutputStream out = new FileOutputStream(partFile, true)) {
+                    byte[] buffer = new byte[32 * 1024];
+                    int read;
+                    while ((read = in.read(buffer)) != -1) {
+                        if (isPaused || isCancelled) return false;
+                        out.write(buffer, 0, read);
+                        fileDownloaded.addAndGet(read);
+                        overallDownloaded.addAndGet(read);
+                        reportParallelProgress(overallDownloaded, overallTotal, reportState, false);
+                    }
+                    out.flush();
+                }
+
+                if (partFile.length() != partLen) {
+                    attempts++;
+                    Log.w(TAG, "Parte incompleta (" + partFile.getName() + "): esperado " + partLen + ", obtido " + partFile.length());
+                    if (attempts >= 3) return false;
+                    Thread.sleep(1000 * attempts);
+                    continue;
+                }
+                return true;
+            } catch (Exception e) {
+                Log.e(TAG, "Erro no download da parte " + partFile.getName(), e);
+                attempts++;
+                if (attempts >= 3) return false;
+                try {
+                    Thread.sleep(1000 * attempts);
+                } catch (InterruptedException ignored) {}
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        }
+        return false;
+    }
+
+    /** Junta as partes em ordem no arquivo .part (streaming, sem RAM extra).
+     *  A junção é um prefixo correto do arquivo final, então se pausar no
+     *  meio, o download de uma conexão só consegue retomar do .part parcial.
+     *  Apaga as partes só depois da junção completa e conferida. */
+    private boolean mergeParts(LauncherManifest.DataFile df, File tmpDir, int partCount, long totalSize) {
+        File merged = new File(tmpDir, df.getName() + ".part");
+        byte[] buffer = new byte[64 * 1024];
+        try (OutputStream out = new FileOutputStream(merged, false)) {
+            for (int i = 0; i < partCount; i++) {
+                File part = partFileFor(tmpDir, df.getName(), i);
+                if (!part.exists()) {
+                    Log.e(TAG, "Parte ausente na junção: " + part.getName());
+                    return false;
+                }
+                try (InputStream in = new FileInputStream(part)) {
+                    int r;
+                    while ((r = in.read(buffer)) != -1) {
+                        if (isPaused || isCancelled) return false;
+                        out.write(buffer, 0, r);
+                    }
+                }
+            }
+            out.flush();
+        } catch (Exception e) {
+            Log.e(TAG, "Erro ao juntar as partes do download", e);
+            return false;
+        }
+        if (merged.length() != totalSize) {
+            Log.e(TAG, "Tamanho após a junção: esperado " + totalSize + ", obtido " + merged.length());
+            return false;
+        }
+        for (int i = 0; i < partCount; i++) {
+            partFileFor(tmpDir, df.getName(), i).delete();
+        }
+        return true;
+    }
+
+    /** Relatório de progresso agregado do download paralelo (no máximo a
+     *  cada 250 ms; state[0] = última atualização, state[1] = bytes então). */
+    private void reportParallelProgress(AtomicLong overallDownloaded, long overallTotal,
+                                        long[] state, boolean force) {
+        synchronized (state) {
+            long now = System.currentTimeMillis();
+            if (!force && now - state[0] < 250) return;
+            long downloaded = overallDownloaded.get();
+            long delta = downloaded - state[1];
+            long elapsed = now - state[0];
+            double speed = elapsed > 0 ? (delta * 1000.0) / elapsed : 0;
+            long remaining = Math.max(0, overallTotal - downloaded);
+            long eta = speed > 0 ? (long) (remaining / speed) : 0;
+            int percent = overallTotal > 0 ? (int) ((downloaded * 100) / overallTotal) : 0;
+            if (percent > 100) percent = 100;
+            updateProgress(DownloadStep.DOWNLOADING, downloaded, overallTotal,
+                    percent, speed, eta, "Baixando dados do jogo...");
+            state[0] = now;
+            state[1] = downloaded;
+        }
+    }
+
+    /**
+     * Download de UMA conexão só (código original da v1.2, sem mudanças de
+     * comportamento): retomada por Range, 3 tentativas, verificação de
+     * tamanho. Usado quando o servidor não aceita Range, quando o arquivo
+     * já tem um .part de uma conexão só, ou se o paralelo falhar.
+     * Retorna false se pausado, cancelado ou se falhar (o erro já foi
+     * avisado com dispatchError).
+     */
+    private boolean downloadFileSingle(LauncherManifest.DataFile df, String baseUrl, File tmpDir,
+                                       AtomicLong overallDownloaded, long overallTotal) {
+        File partFile = new File(tmpDir, df.getName() + ".part");
+        long totalForProgress = overallTotal;
+        int retries = 0;
+        boolean downloadSuccess = false;
+
+        while (!downloadSuccess && retries < 3) {
+            if (isCancelled || isPaused) return false;
+
+            long existingBytes = partFile.exists() ? partFile.length() : 0;
+            if (df.getSize() > 0 && existingBytes > df.getSize()) {
+                partFile.delete();
+                existingBytes = 0;
+            }
+
+            HttpURLConnection conn = null;
+            try {
+                String fileUrl = baseUrl + df.getName();
+                URL url = new URL(fileUrl);
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setRequestMethod("GET");
+                conn.setConnectTimeout(10000);
+                conn.setReadTimeout(15000);
+                conn.setRequestProperty("User-Agent", ManifestManager.getUserAgent());
+
+                if (existingBytes > 0) {
+                    conn.setRequestProperty("Range", "bytes=" + existingBytes + "-");
+                }
+
+                int code = conn.getResponseCode();
+                boolean append = false;
+                long fileTargetLength = df.getSize();
+
+                if (code == HttpURLConnection.HTTP_PARTIAL) {
+                    append = true;
+                    String contentRange = conn.getHeaderField("Content-Range");
+                    if (contentRange != null && contentRange.contains("/")) {
+                        try {
+                            long totalFromRange = Long.parseLong(contentRange.substring(contentRange.lastIndexOf('/') + 1).trim());
+                            if (totalFromRange > 0) fileTargetLength = totalFromRange;
+                        } catch (Exception ignored) {}
+                    }
+                } else if (code == HttpURLConnection.HTTP_OK) {
+                    append = false;
+                    // O servidor ignorou o Range: o .part será reescrito do
+                    // zero, então tira os bytes antigos da contagem total.
+                    if (existingBytes > 0) {
+                        overallDownloaded.addAndGet(-existingBytes);
+                    }
+                    existingBytes = 0;
+                    long cl = conn.getContentLength();
+                    if (cl > 0) fileTargetLength = cl;
+                } else {
+                    throw new IllegalStateException("HTTP error " + code + " on " + fileUrl);
+                }
+
+                if (df.getSize() <= 0 && fileTargetLength > 0) {
+                    df.setSize(fileTargetLength);
+                    totalForProgress = fileTargetLength;
+                }
+
+                try (InputStream in = new BufferedInputStream(conn.getInputStream());
+                     OutputStream out = new FileOutputStream(partFile, append)) {
+
+                    byte[] buffer = new byte[32 * 1024];
+                    int read;
+                    long lastUpdate = System.currentTimeMillis();
+                    long bytesSinceLastUpdate = 0;
+
+                    while ((read = in.read(buffer)) != -1) {
+                        if (isCancelled) return false;
+                        if (isPaused) return false;
+
+                        out.write(buffer, 0, read);
+                        existingBytes += read;
+                        overallDownloaded.addAndGet(read);
+                        bytesSinceLastUpdate += read;
+
+                        long now = System.currentTimeMillis();
+                        if (now - lastUpdate >= 250) {
+                            double speed = (bytesSinceLastUpdate * 1000.0) / (now - lastUpdate);
+                            long downloaded = overallDownloaded.get();
+                            long remainingBytes = Math.max(0, totalForProgress - downloaded);
+                            long eta = speed > 0 ? (long) (remainingBytes / speed) : 0;
+                            int percent = totalForProgress > 0 ? (int) ((downloaded * 100) / totalForProgress) : 0;
+                            if (percent > 100) percent = 100;
+
+                            updateProgress(DownloadStep.DOWNLOADING, downloaded, totalForProgress,
+                                    percent, speed, eta, "Baixando dados do jogo...");
+                            lastUpdate = now;
+                            bytesSinceLastUpdate = 0;
+                        }
+                    }
+                    out.flush();
+                }
+
+                // Verify size only if size > 0
+                if (df.getSize() > 0 && partFile.length() != df.getSize()) {
+                    retries++;
+                    Log.w(TAG, "Size mismatch for " + df.getName() + ": expected " + df.getSize() + ", got " + partFile.length());
+                    if (retries >= 3) {
+                        dispatchError("Erro no tamanho do arquivo baixado (" + df.getName() + ")");
+                        return false;
+                    }
+                    Thread.sleep(1000 * retries);
+                    continue;
+                }
+
+                downloadSuccess = true;
+            } catch (Exception e) {
+                Log.e(TAG, "Download error on " + df.getName(), e);
+                retries++;
+                if (retries >= 3) {
+                    dispatchError("Erro de conexão com o servidor: " + e.getMessage());
+                    return false;
+                }
+                try {
+                    Thread.sleep(1000 * retries);
+                } catch (InterruptedException ignored) {}
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        }
+
+        return downloadSuccess;
     }
 
     private void performExtraction(File gameDir, File tmpDir, List<LauncherManifest.DataFile> files, LauncherManifest.DataInfo dataInfo) {
@@ -503,6 +838,7 @@ public class DataDownloadService extends Service {
                 if (f.exists()) f.delete();
                 File part = new File(tmpDir, df.getName() + ".part");
                 if (part.exists()) part.delete();
+                deletePartFiles(tmpDir, df.getName());
             }
             tmpDir.delete();
         } catch (Exception ignored) {}
