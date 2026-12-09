@@ -23,7 +23,6 @@ import com.glory.launcher.network.ApiService;
 import com.glory.launcher.network.Links;
 import com.glory.launcher.network.Server;
 import com.glory.launcher.network.Story;
-
 import com.liulishuo.filedownloader.FileDownloader;
 
 import java.util.ArrayList;
@@ -106,7 +105,7 @@ public class SplashActivity extends AppCompatActivity implements EasyPermissions
                         loadServers();
                     }
                 } else {
-                    Toasty.error(SplashActivity.this, "ÐÐµ Ð¿Ð¾Ð»ÑƒÑ‡Ð°ÐµÑ‚ÑÑ ÑƒÑÑ‚Ð°Ð½Ð¾Ð²Ð¸Ñ‚ÑŒ ÑÐ¾ÐµÐ´Ð¸Ð½ÐµÐ½Ð¸Ðµ Ñ ÑÐµÑ€Ð²ÐµÑ€Ð¾Ð¼ BRILLIANT GAMES. ÐŸÐ¾Ð¿Ñ€Ð¾Ð±ÑƒÐ¹Ñ‚Ðµ Ð¿Ð¾Ð·Ð´Ð½ÐµÐµ.", Toasty.LENGTH_LONG).show();
+                    Toasty.error(SplashActivity.this, "ÐÐµ Ð¿Ð¾Ð»ÑƒÑ‡Ð°ÐµÑ‚ÑÑ ÑƒÑÑ‚Ð°Ð½Ð¾Ð²Ð¸Ñ‚ÑŒ ÑÐ¾ÐµÐ´Ð¸Ð½ÐµÐ½Ð¸Ðµ Ñ ÑÐµÑ€Ð²ÐµÑ€Ð¾Ð¼ Nexus RP. ÐŸÐ¾Ð¿Ñ€Ð¾Ð±ÑƒÐ¹Ñ‚Ðµ Ð¿Ð¾Ð·Ð´Ð½ÐµÐµ.", Toasty.LENGTH_LONG).show();
                     Utils.writeLog(SplashActivity.this, 'e', "ÐžÑˆÐ¸Ð±ÐºÐ° Ð·Ð°Ð³Ñ€ÑƒÐ·ÐºÐ¸ ÑÐ¿Ð¸ÑÐºÐ° API: "+response.errorBody());
                 }
             }

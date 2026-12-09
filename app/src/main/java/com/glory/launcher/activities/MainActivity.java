@@ -213,7 +213,7 @@ public class MainActivity extends AppCompatActivity {
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
             startActivity(intent);
         } catch (Exception e) {
-            Toasty.error(this, "امکان باز کردن پیوند وجود ندارد", Toast.LENGTH_SHORT).show();
+            Toasty.error(this, "Não foi possível abrir o link", Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -274,7 +274,7 @@ public class MainActivity extends AppCompatActivity {
 
     public static boolean hasInterruptedInstall(File gameDir) {
         if (gameDir == null || !gameDir.exists()) return false;
-        File tmpDir = new File(gameDir, ".glory_tmp");
+        File tmpDir = new File(gameDir, ".nexus_tmp");
         if (!tmpDir.exists() || !tmpDir.isDirectory()) return false;
         File[] files = tmpDir.listFiles();
         if (files == null || files.length == 0) return false;
@@ -298,14 +298,25 @@ public class MainActivity extends AppCompatActivity {
 
         String[] candidatePaths = new String[] {
             Config.GAME_PATH,
-            "/storage/emulated/0/GloryMobile/",
-            "/storage/emulated/0/GloryMobile/files/",
-            extRoot.isEmpty() ? "" : extRoot + "/GloryMobile/",
-            extRoot.isEmpty() ? "" : extRoot + "/GloryMobile/files/",
+            "/storage/emulated/0/NexusMobile/",
+            "/storage/emulated/0/NexusMobile/files/",
+            extRoot.isEmpty() ? "" : extRoot + "/NexusMobile/",
+            extRoot.isEmpty() ? "" : extRoot + "/NexusMobile/files/",
             "/storage/emulated/0/GTA/",
             "/storage/emulated/0/GTA/files/",
-            extRoot.isEmpty() ? "" : extRoot + "/Android/data/com.gloryrp.app/files/",
-            extRoot.isEmpty() ? "" : extRoot + "/Android/data/com.glory.game/files/"
+            extRoot.isEmpty() ? "" : extRoot + "/Android/data/com.nexus.launcher/files/",
+            extRoot.isEmpty() ? "" : extRoot + "/Android/data/com.nexus.launcher/files/",
+            // Dados que já existem no celular de outro launcher ou do GTA SA original:
+            // SAMP Launcher Unity e GTA San Andreas (Rockstar) — o Nexus usa os
+            // arquivos onde eles já estão, sem precisar copiar nada.
+            "/storage/emulated/0/Android/data/com.sampunity.game/files/",
+            extRoot.isEmpty() ? "" : extRoot + "/Android/data/com.sampunity.game/files/",
+            "/storage/emulated/0/Android/data/com.rockstargames.gtasa/files/",
+            extRoot.isEmpty() ? "" : extRoot + "/Android/data/com.rockstargames.gtasa/files/",
+            "/storage/emulated/0/SAMP/",
+            "/storage/emulated/0/SAMP/files/",
+            extRoot.isEmpty() ? "" : extRoot + "/SAMP/",
+            extRoot.isEmpty() ? "" : extRoot + "/SAMP/files/"
         };
 
         File selectedDir = null;
@@ -355,6 +366,15 @@ public class MainActivity extends AppCompatActivity {
 
         Utils.prepareSampDir(selectedDir.getAbsolutePath());
 
+        // A pasta SAMP acabou de ser criada pelo prepareSampDir — se ela era a
+        // única que faltava, os dados estão completos já nesta verificação.
+        if (maxPresentCount == 4) {
+            File sampDir = new File(selectedDir, "SAMP");
+            if (sampDir.exists() && sampDir.isDirectory()) {
+                maxPresentCount = 5;
+            }
+        }
+
         if (maxPresentCount == 5) {
             if (selectedInterrupted) {
                 return GameDataStatus.INCOMPLETE;
@@ -383,8 +403,8 @@ public class MainActivity extends AppCompatActivity {
             case INCOMPLETE:
                 ivStatusIcon.setImageResource(R.drawable.ic_data_incomplete);
                 if (isInterrupted) {
-                    tvStatusDesc.setText("نصب ناتمام - ادامه دانلود");
-                    btnDownloadData.setText("ادامه نصب");
+                    tvStatusDesc.setText("Instalação incompleta - continuar download");
+                    btnDownloadData.setText("Continuar instalação");
                     btnDownloadData.setVisibility(View.VISIBLE);
                 } else {
                     tvStatusDesc.setText(R.string.home_data_incomplete);
@@ -396,7 +416,7 @@ public class MainActivity extends AppCompatActivity {
             default:
                 ivStatusIcon.setImageResource(R.drawable.ic_data_missing);
                 tvStatusDesc.setText(R.string.home_data_missing);
-                btnDownloadData.setText("دانلود دیتا");
+                btnDownloadData.setText("Baixar dados");
                 btnDownloadData.setVisibility(View.VISIBLE);
                 break;
         }
@@ -405,10 +425,10 @@ public class MainActivity extends AppCompatActivity {
     private void checkStoragePermission() {
         if (!Utils.hasStoragePermission(this)) {
             new AlertDialog.Builder(this)
-                .setTitle("دسترسی حافظه لازم است")
-                .setMessage("برای خواندن دیتای بازی، لطفاً مجوز دسترسی به فایل‌ها را به برنامه بدهید.")
+                .setTitle("Permissão de armazenamento necessária")
+                .setMessage("Para ler os dados do jogo, permita o acesso aos arquivos para o aplicativo.")
                 .setCancelable(true)
-                .setPositiveButton("باز کردن تنظیمات", (dialog, which) -> {
+                .setPositiveButton("Abrir configurações", (dialog, which) -> {
                     try {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                             Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
@@ -424,7 +444,7 @@ public class MainActivity extends AppCompatActivity {
                         startActivity(intent);
                     }
                 })
-                .setNegativeButton("بعداً", (dialog, which) -> dialog.dismiss())
+                .setNegativeButton("Depois", (dialog, which) -> dialog.dismiss())
                 .show();
         }
     }
@@ -437,7 +457,7 @@ public class MainActivity extends AppCompatActivity {
         }
 
         this.doubleBackToExitPressedOnce = true;
-        Toasty.info(this, "برای خروج دوباره دکمه بازگشت را بزنید", Toast.LENGTH_SHORT).show();
+        Toasty.info(this, "Para sair, aperte o botão voltar novamente", Toast.LENGTH_SHORT).show();
 
         handler.postDelayed(() -> doubleBackToExitPressedOnce = false, 2000);
     }

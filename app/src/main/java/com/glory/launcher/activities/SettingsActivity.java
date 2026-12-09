@@ -28,8 +28,8 @@ import java.util.Locale;
 public class SettingsActivity extends AppCompatActivity {
 
     private ImageView btnBack;
-    private LinearLayout cardHudGlory, cardHudClassic;
-    private RadioButton radioHudGlory, radioHudClassic;
+    private LinearLayout cardHudNexus, cardHudClassic;
+    private RadioButton radioHudNexus, radioHudClassic;
 
     private Button btnFps30, btnFps60, btnFps90, btnFps120;
     private SwitchCompat switchFpsCounter, switchFastConnect, switchVoiceChat;
@@ -39,7 +39,7 @@ public class SettingsActivity extends AppCompatActivity {
 
     private Button btnSave, btnReset;
 
-    private String selectedHud = "glory";
+    private String selectedHud = "nexus";
     private int selectedFps = 60;
 
     @Override
@@ -55,9 +55,9 @@ public class SettingsActivity extends AppCompatActivity {
     private void initViews() {
         btnBack = findViewById(R.id.btn_settings_back);
 
-        cardHudGlory = findViewById(R.id.card_hud_glory);
+        cardHudNexus = findViewById(R.id.card_hud_nexus);
         cardHudClassic = findViewById(R.id.card_hud_classic);
-        radioHudGlory = findViewById(R.id.radio_hud_glory);
+        radioHudNexus = findViewById(R.id.radio_hud_nexus);
         radioHudClassic = findViewById(R.id.radio_hud_classic);
 
         btnFps30 = findViewById(R.id.btn_fps_30);
@@ -83,7 +83,11 @@ public class SettingsActivity extends AppCompatActivity {
 
     private void loadSettings() {
         // 1. HUD Type
-        selectedHud = Preferences.getString(this, Preferences.HUD_TYPE, "glory");
+        selectedHud = Preferences.getString(this, Preferences.HUD_TYPE, "nexus");
+        // Migração: qualquer valor antigo/desconhecido salvo no celular passa a valer como "nexus"
+        if (!"nexus".equalsIgnoreCase(selectedHud) && !"classic".equalsIgnoreCase(selectedHud)) {
+            selectedHud = "nexus";
+        }
         updateHudSelectionUI("classic".equalsIgnoreCase(selectedHud));
 
         // 2. FPS Limit
@@ -114,7 +118,7 @@ public class SettingsActivity extends AppCompatActivity {
         if (chatFont < 14) chatFont = 14;
         if (chatFont > 36) chatFont = 36;
         seekbarChatFont.setProgress(chatFont - 14);
-        tvChatFontLabel.setText(String.format(Locale.getDefault(), "اندازه قلم چت: %dpt", chatFont));
+        tvChatFontLabel.setText(String.format(Locale.getDefault(), "Tamanho da fonte do chat: %dpt", chatFont));
 
         int chatWidth = 45;
         try {
@@ -124,7 +128,7 @@ public class SettingsActivity extends AppCompatActivity {
         if (chatWidth < 30) chatWidth = 30;
         if (chatWidth > 70) chatWidth = 70;
         seekbarChatWidth.setProgress(chatWidth - 30);
-        tvChatWidthLabel.setText(String.format(Locale.getDefault(), "عرض کادر چت: %d%%", chatWidth));
+        tvChatWidthLabel.setText(String.format(Locale.getDefault(), "Largura da caixa do chat: %d%%", chatWidth));
 
         int chatLines = 7;
         try {
@@ -134,7 +138,7 @@ public class SettingsActivity extends AppCompatActivity {
         if (chatLines < 4) chatLines = 4;
         if (chatLines > 15) chatLines = 15;
         seekbarChatLines.setProgress(chatLines - 4);
-        tvChatLinesLabel.setText(String.format(Locale.getDefault(), "تعداد خطوط چت: %d خط", chatLines));
+        tvChatLinesLabel.setText(String.format(Locale.getDefault(), "Quantidade de linhas do chat: %d linhas", chatLines));
     }
 
     @Override
@@ -152,9 +156,9 @@ public class SettingsActivity extends AppCompatActivity {
         }
 
         // HUD Selection
-        if (cardHudGlory != null) {
-            cardHudGlory.setOnClickListener(v -> {
-                selectedHud = "glory";
+        if (cardHudNexus != null) {
+            cardHudNexus.setOnClickListener(v -> {
+                selectedHud = "nexus";
                 updateHudSelectionUI(false);
                 persistSettings(false);
             });
@@ -178,7 +182,7 @@ public class SettingsActivity extends AppCompatActivity {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 int font = 14 + progress;
-                tvChatFontLabel.setText(String.format(Locale.getDefault(), "اندازه قلم چت: %dpt", font));
+                tvChatFontLabel.setText(String.format(Locale.getDefault(), "Tamanho da fonte do chat: %dpt", font));
             }
             @Override public void onStartTrackingTouch(SeekBar seekBar) {}
             @Override public void onStopTrackingTouch(SeekBar seekBar) {}
@@ -188,7 +192,7 @@ public class SettingsActivity extends AppCompatActivity {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 int width = 30 + progress;
-                tvChatWidthLabel.setText(String.format(Locale.getDefault(), "عرض کادر چت: %d%%", width));
+                tvChatWidthLabel.setText(String.format(Locale.getDefault(), "Largura da caixa do chat: %d%%", width));
             }
             @Override public void onStartTrackingTouch(SeekBar seekBar) {}
             @Override public void onStopTrackingTouch(SeekBar seekBar) {}
@@ -198,7 +202,7 @@ public class SettingsActivity extends AppCompatActivity {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 int lines = 4 + progress;
-                tvChatLinesLabel.setText(String.format(Locale.getDefault(), "تعداد خطوط چت: %d خط", lines));
+                tvChatLinesLabel.setText(String.format(Locale.getDefault(), "Quantidade de linhas do chat: %d linhas", lines));
             }
             @Override public void onStartTrackingTouch(SeekBar seekBar) {}
             @Override public void onStopTrackingTouch(SeekBar seekBar) {}
@@ -215,11 +219,11 @@ public class SettingsActivity extends AppCompatActivity {
         if (isClassic) {
             cardHudClassic.setBackgroundResource(R.drawable.settings_card_selected_bg);
             radioHudClassic.setChecked(true);
-            cardHudGlory.setBackgroundResource(R.drawable.settings_card_bg);
-            radioHudGlory.setChecked(false);
+            cardHudNexus.setBackgroundResource(R.drawable.settings_card_bg);
+            radioHudNexus.setChecked(false);
         } else {
-            cardHudGlory.setBackgroundResource(R.drawable.settings_card_selected_bg);
-            radioHudGlory.setChecked(true);
+            cardHudNexus.setBackgroundResource(R.drawable.settings_card_selected_bg);
+            radioHudNexus.setChecked(true);
             cardHudClassic.setBackgroundResource(R.drawable.settings_card_bg);
             radioHudClassic.setChecked(false);
         }
@@ -259,7 +263,7 @@ public class SettingsActivity extends AppCompatActivity {
         syncToSettingsIni(selectedFps, switchFpsCounter != null && switchFpsCounter.isChecked(), chatLines, chatFont, chatWidth);
 
         if (showToast) {
-            Toast.makeText(this, "تنظیمات با موفقیت ذخیره شد", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Configurações salvas com sucesso", Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -269,7 +273,7 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void resetToDefaults() {
-        selectedHud = "glory";
+        selectedHud = "nexus";
         updateHudSelectionUI(false);
 
         selectedFps = 60;
@@ -283,12 +287,12 @@ public class SettingsActivity extends AppCompatActivity {
         if (seekbarChatWidth != null) seekbarChatWidth.setProgress(15); // 45
         if (seekbarChatLines != null) seekbarChatLines.setProgress(3); // 7
 
-        tvChatFontLabel.setText("اندازه قلم چت: 20pt");
-        tvChatWidthLabel.setText("عرض کادر چت: 45%");
-        tvChatLinesLabel.setText("تعداد خطوط چت: 7 خط");
+        tvChatFontLabel.setText("Tamanho da fonte do chat: 20pt");
+        tvChatWidthLabel.setText("Largura da caixa do chat: 45%");
+        tvChatLinesLabel.setText("Quantidade de linhas do chat: 7 linhas");
 
         persistSettings(false);
-        Toast.makeText(this, "تنظیمات به حالت پیش‌فرض بازگردانی شد", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "Configurações restauradas para o padrão", Toast.LENGTH_SHORT).show();
     }
 
     private void syncToSettingsIni(int fpsLimit, boolean fpsCounter, int chatLines, int chatFontSize, int chatWidth) {
