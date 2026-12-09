@@ -12,8 +12,7 @@ import com.glory.launcher.network.Story;
 import java.io.File;
 import java.util.ArrayList;
 
-import com.google.firebase.FirebaseApp;
-import com.google.firebase.analytics.FirebaseAnalytics;
+
 import android.util.Log;
 
 import es.dmoral.toasty.Toasty;
@@ -21,7 +20,7 @@ import es.dmoral.toasty.Toasty;
 public class App extends MultiDexApplication
 {
 	private static App instance;
-	private FirebaseAnalytics mFirebaseAnalytics;
+	
 	//
 	public Integer downloadID = null;
 	public static final Integer INSTALL_TYPE_CLIENT = 1;
@@ -69,16 +68,11 @@ public class App extends MultiDexApplication
 		});
 
 		try {
-			FirebaseApp.initializeApp(this);
-			mFirebaseAnalytics = FirebaseAnalytics.getInstance(this);
-			Log.d("GoldParaha", "Firebase initialized successfully");
-			if (mFirebaseAnalytics != null) {
-				setUserProperties();
+			
 			} else {
-				Log.w("GoldParaha", "FirebaseAnalytics instance is null");
 			}
 		} catch (Exception e) {
-			Log.e("GoldParaha", "Error initializing Firebase: " + e.getMessage(), e);
+			
 		}
 
 		initLogger();
@@ -88,9 +82,9 @@ public class App extends MultiDexApplication
 
 	private void setUserProperties() {
 		try {
-			mFirebaseAnalytics.setUserProperty("app_version", "0.8.2.1");
-			mFirebaseAnalytics.setUserProperty("device_architecture", "ARMx64");
-			mFirebaseAnalytics.setUserProperty("build_type", "release");
+			
+			
+			
 			Log.d("GoldParaha", "User properties set successfully");
 		} catch (Exception e) {
 			Log.e("GoldParaha", "Error setting user properties: " + e.getMessage(), e);
