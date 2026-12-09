@@ -1,7 +1,5 @@
 plugins {
     id 'com.android.application'
-    
-    
 }
 
 android {
@@ -34,9 +32,6 @@ android {
             buildConfigField("boolean", "IS_DEBUG", "true")
             buildConfigField("String", "FLAVOR_NAME", "\"ver_debug\"")
 
-            
-                
-            }
         }
 
         ver_release {
@@ -46,9 +41,6 @@ android {
             buildConfigField("boolean", "IS_DEBUG", "false")
             buildConfigField("String", "FLAVOR_NAME", "\"ver_release\"")
 
-            
-                
-                
         }
     }
 
@@ -111,7 +103,7 @@ android {
         }
     }
 
-    ndkVersion '26.2.194342'
+    ndkVersion '26.2.11394342'
 
     externalNativeBuild {
         cmake {
@@ -196,10 +188,6 @@ dependencies {
 
     implementation 'androidx.annotation:annotation:1.7.0'
 
-    
-    
-    
-    
 
     implementation 'org.ini4j:ini4j:0.5.4'
 
