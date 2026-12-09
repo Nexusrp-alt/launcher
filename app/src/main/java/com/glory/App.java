@@ -12,7 +12,6 @@ import com.glory.launcher.network.Story;
 import java.io.File;
 import java.util.ArrayList;
 
-
 import android.util.Log;
 
 import es.dmoral.toasty.Toasty;
@@ -20,7 +19,6 @@ import es.dmoral.toasty.Toasty;
 public class App extends MultiDexApplication
 {
 	private static App instance;
-	
 	//
 	public Integer downloadID = null;
 	public static final Integer INSTALL_TYPE_CLIENT = 1;
@@ -67,28 +65,11 @@ public class App extends MultiDexApplication
 			}
 		});
 
-		try {
-			
-			} else {
-			}
-		} catch (Exception e) {
-			
-		}
-
 		initLogger();
 		serverList = new ArrayList<>();
+		// Nexus RP: primeiro (e único, por enquanto) servidor da lista
+		serverList.add(new Server("179.198.105.167", 7711, "Nexus RP", 1));
 		stories = new ArrayList<>();
-	}
-
-	private void setUserProperties() {
-		try {
-			
-			
-			
-			Log.d("GoldParaha", "User properties set successfully");
-		} catch (Exception e) {
-			Log.e("GoldParaha", "Error setting user properties: " + e.getMessage(), e);
-		}
 	}
 
 	private void initLogger () {
