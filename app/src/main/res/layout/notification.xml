@@ -34,7 +34,7 @@
             android:id="@+id/title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="GloryRP"
+            android:text="Nexus"
             android:textSize="16sp"
             android:maxLines="1"
             android:ellipsize="end"/>
@@ -45,7 +45,7 @@
             android:id="@+id/message"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Новое уведомление"
+            android:text="Nova notificação"
             android:maxLines="2"
             android:ellipsize="end"/>
 

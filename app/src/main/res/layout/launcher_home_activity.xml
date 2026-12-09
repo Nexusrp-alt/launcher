@@ -30,7 +30,7 @@
             android:focusableInTouchMode="true"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:hint="Name_Family"
+            android:hint="Nome_Sobrenome"
             android:maxLines="1"
             android:singleLine="true"
             android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_@,."
@@ -63,7 +63,7 @@
                 android:textColor="#ffffff"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="فروشگاه"
+                android:text="Loja"
                 android:textAllCaps="true"
                 android:fontFamily="@font/montserrat_semibold"
                 android:layout_marginStart="@dimen/_5sdp"/>
@@ -92,7 +92,7 @@
                 android:textColor="#50ffffff"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="ارسال گزارش"
+                android:text="Enviar relatório"
                 android:textAllCaps="true"
                 android:fontFamily="@font/montserrat_semibold"
                 android:layout_marginStart="@dimen/_20sdp"/>
@@ -125,7 +125,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/_5sdp"
                 android:fontFamily="@font/montserrat_semibold"
-                android:text="شروع بازی"
+                android:text="Iniciar jogo"
                 android:textAllCaps="true"
                 android:textColor="#ffffffff"
                 android:textSize="@dimen/_11sdp" />
