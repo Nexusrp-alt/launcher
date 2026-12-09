@@ -14,8 +14,8 @@
         app:layout_constraintTop_toTopOf="parent"
         app:srcCompat="@drawable/logobg" />
 
-    <TextView android:textSize="@dimen/_18sdp" android:textColor="#ffffffff" android:id="@+id/textView" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/_30sdp" android:text="خوش آمدید" android:fontFamily="@font/proxima_nova_semibold" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintStart_toStartOf="parent" app:layout_constraintTop_toBottomOf="@+id/imageView2" />
-    <EditText android:textSize="@dimen/_12sdp" android:textColor="#ffffffff" android:textColorHint="#806a7ba7" android:id="@+id/editTextTextPersonName" android:background="@drawable/ic_bg_edit" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/_25sdp" android:text="" android:hint="Name_Family" android:singleLine="true" android:maxLength="20" android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890_@.][_-=)($" android:inputType="text" android:imeOptions="actionDone|flagForceAscii" android:fontFamily="@font/proxima_nova_semibold" android:paddingStart="@dimen/_40sdp" android:paddingEnd="@dimen/_40sdp" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintStart_toStartOf="parent" app:layout_constraintTop_toBottomOf="@+id/textView" />
+    <TextView android:textSize="@dimen/_18sdp" android:textColor="#ffffffff" android:id="@+id/textView" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/_30sdp" android:text="Bem-vindo" android:fontFamily="@font/proxima_nova_semibold" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintStart_toStartOf="parent" app:layout_constraintTop_toBottomOf="@+id/imageView2" />
+    <EditText android:textSize="@dimen/_12sdp" android:textColor="#ffffffff" android:textColorHint="#806a7ba7" android:id="@+id/editTextTextPersonName" android:background="@drawable/ic_bg_edit" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/_25sdp" android:text="" android:hint="Nome_Sobrenome" android:singleLine="true" android:maxLength="20" android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890_@.][_-=)($" android:inputType="text" android:imeOptions="actionDone|flagForceAscii" android:fontFamily="@font/proxima_nova_semibold" android:paddingStart="@dimen/_40sdp" android:paddingEnd="@dimen/_40sdp" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintStart_toStartOf="parent" app:layout_constraintTop_toBottomOf="@+id/textView" />
 
     <LinearLayout
         android:id="@+id/button_clear_block"
@@ -36,7 +36,7 @@
             android:fontFamily="@font/montserrat_semibold"
             android:paddingStart="@dimen/_20sdp"
             android:paddingEnd="@dimen/_20sdp"
-            android:text="ادامه"
+            android:text="Continuar"
             android:textAllCaps="false"
             android:textColor="#ffffffff"
             android:textSize="@dimen/_13sdp" />
@@ -83,7 +83,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:fontFamily="@font/muller_medium"
-            android:text="راهنما"
+            android:text="Ajuda"
             android:textColor="#80737c95"
             android:textSize="@dimen/_12sdp" />
     </LinearLayout>

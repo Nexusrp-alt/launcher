@@ -35,7 +35,7 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:background="@drawable/glory_bg_force_update_card"
+        android:background="@drawable/nexus_bg_force_update_card"
         android:padding="32dp"
         android:gravity="center_horizontal"
         app:layout_constraintWidth_max="520dp"
@@ -50,13 +50,13 @@
         <FrameLayout
             android:layout_width="64dp"
             android:layout_height="64dp"
-            android:background="@drawable/glory_bg_step_circle_pending">
+            android:background="@drawable/nexus_bg_step_circle_pending">
 
             <ImageView
                 android:layout_width="36dp"
                 android:layout_height="36dp"
                 android:layout_gravity="center"
-                android:src="@drawable/glory_ic_update_alert" />
+                android:src="@drawable/nexus_ic_update_alert" />
         </FrameLayout>
 
         <!-- Title -->
@@ -65,7 +65,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
-            android:text="نسخه لانچر قدیمی است"
+            android:text="A versão do launcher está desatualizada"
             android:textColor="#FFFFFF"
             android:textSize="20sp"
             android:textStyle="bold" />
@@ -77,7 +77,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:gravity="center"
-            android:text="برای ورود به بازی باید آخرین نسخه لانچر را نصب کنید."
+            android:text="Para entrar no jogo, instale a versão mais recente do launcher."
             android:textColor="#C3B5D9"
             android:textSize="14sp" />
 
@@ -91,13 +91,13 @@
             android:paddingEnd="18dp"
             android:paddingTop="8dp"
             android:paddingBottom="8dp"
-            android:background="@drawable/glory_bg_step_circle_pending">
+            android:background="@drawable/nexus_bg_step_circle_pending">
 
             <TextView
                 android:id="@+id/tv_version_pill"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="نسخه شما: ۱.۰.۰ ← نسخه جدید: ۱.۰.۱"
+                android:text="Sua versão: 1.0.0 ← Nova versão: 1.0.1"
                 android:textColor="#F5A30A"
                 android:textSize="13sp"
                 android:textStyle="bold" />
@@ -109,11 +109,11 @@
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:layout_marginTop="26dp"
-            android:text="دانلود و نصب نسخه جدید"
+            android:text="Baixar e instalar a nova versão"
             android:textColor="#14091F"
             android:textSize="15sp"
             android:textStyle="bold"
-            android:background="@drawable/glory_btn_primary_amber" />
+            android:background="@drawable/nexus_btn_primary_amber" />
     </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

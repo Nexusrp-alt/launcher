@@ -29,7 +29,7 @@
             android:focusable="true"
             android:padding="6dp"
             android:rotation="180"
-            android:src="@drawable/glory_ic_back"
+            android:src="@drawable/nexus_ic_back"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
@@ -40,7 +40,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
             android:fontFamily="@font/montserrat_semibold"
-            android:text="تنظیمات بازی"
+            android:text="Configurações do jogo"
             android:textColor="#FFFFFF"
             android:textSize="18sp"
             android:textStyle="bold"
@@ -54,7 +54,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:fontFamily="@font/montserrat_semibold"
-            android:text="• شخصی‌سازی هود و عملکرد"
+            android:text="• Personalização do HUD e do desempenho"
             android:textColor="#78909C"
             android:textSize="12sp"
             app:layout_constraintBaseline_toBaselineOf="@+id/tv_settings_title"
@@ -86,7 +86,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/montserrat_semibold"
-                android:text="طرح رابط کاربری و هود (HUD Style)"
+                android:text="Layout da interface e do HUD (Estilo do HUD)"
                 android:textColor="#FFA000"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -96,7 +96,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:fontFamily="@font/montserrat_semibold"
-                android:text="سبک نمایش نقشه، نوار سلامت و دکمه‌های کنترل بازی را انتخاب کنید:"
+                android:text="Escolha o estilo de exibição do mapa, da barra de vida e dos botões de controle do jogo:"
                 android:textColor="#90A4AE"
                 android:textSize="11sp" />
 
@@ -106,9 +106,9 @@
                 android:layout_marginTop="10dp"
                 android:orientation="horizontal">
 
-                <!-- Glory HUD Card -->
+                <!-- Nexus HUD Card -->
                 <LinearLayout
-                    android:id="@+id/card_hud_glory"
+                    android:id="@+id/card_hud_nexus"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="8dp"
@@ -130,13 +130,13 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:fontFamily="@font/montserrat_semibold"
-                            android:text="هود گلوری (Glory)"
+                            android:text="HUD Nexus"
                             android:textColor="#FFFFFF"
                             android:textSize="14sp"
                             android:textStyle="bold" />
 
                         <RadioButton
-                            android:id="@+id/radio_hud_glory"
+                            android:id="@+id/radio_hud_nexus"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:buttonTint="#FFA000"
@@ -149,7 +149,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:fontFamily="@font/montserrat_semibold"
-                        android:text="طراحی مدرن با رادار گرد اختصاصی، دسترسی سریع، منو، کیف و کلیدهای کنترل یکپارچه"
+                        android:text="Design moderno com radar circular exclusivo, acesso rápido, menu, mochila e teclas de controle integradas"
                         android:textColor="#B0BEC5"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -178,7 +178,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:fontFamily="@font/montserrat_semibold"
-                            android:text="هود کلاسیک (Classic)"
+                            android:text="Clássico"
                             android:textColor="#FFFFFF"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -197,7 +197,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:fontFamily="@font/montserrat_semibold"
-                        android:text="طراحی کلاسیک سن‌آندریاس: رادار سمت چپ بالا، چت استاندارد، و دکمه‌های [ >> | Alt | Y | N | H ] و G"
+                        android:text="Design clássico de San Andreas: radar no canto superior esquerdo, chat padrão e botões [ >> | Alt | Y | N | H ] e G"
                         android:textColor="#B0BEC5"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -213,7 +213,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:fontFamily="@font/montserrat_semibold"
-                android:text="نرخ فریم و عملکرد (Performance)"
+                android:text="Taxa de quadros e desempenho"
                 android:textColor="#FFA000"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -231,7 +231,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/montserrat_semibold"
-                    android:text="محدودیت نرخ فریم (FPS Limit):"
+                    android:text="Limite de FPS:"
                     android:textColor="#ECEFF1"
                     android:textSize="12sp" />
 
@@ -311,7 +311,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="@font/montserrat_semibold"
-                            android:text="نمایش شمارشگر فریم (FPS Counter)"
+                            android:text="Contador de FPS"
                             android:textColor="#FFFFFF"
                             android:textSize="13sp" />
 
@@ -319,7 +319,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="@font/montserrat_semibold"
-                            android:text="نمایش زنده تعداد فریم بر ثانیه در گوشه صفحه"
+                            android:text="Mostra ao vivo os quadros por segundo no canto da tela"
                             android:textColor="#78909C"
                             android:textSize="10sp" />
                     </LinearLayout>
@@ -354,7 +354,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="@font/montserrat_semibold"
-                            android:text="اتصال سریع (Fast Connect)"
+                            android:text="Conexão rápida"
                             android:textColor="#FFFFFF"
                             android:textSize="13sp" />
 
@@ -362,7 +362,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="@font/montserrat_semibold"
-                            android:text="تلاش مداوم و سریع‌تر برای ورود به سرورهای شلوغ"
+                            android:text="Tentativas contínuas e mais rápidas para entrar em servidores lotados"
                             android:textColor="#78909C"
                             android:textSize="10sp" />
                     </LinearLayout>
@@ -385,7 +385,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:fontFamily="@font/montserrat_semibold"
-                android:text="پنجره چت (Chat Window)"
+                android:text="Janela do chat"
                 android:textColor="#FFA000"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -411,7 +411,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:fontFamily="@font/montserrat_semibold"
-                        android:text="اندازه قلم چت: 20pt"
+                        android:text="Tamanho da fonte do chat: 20pt"
                         android:textColor="#ECEFF1"
                         android:textSize="12sp" />
 
@@ -452,7 +452,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:fontFamily="@font/montserrat_semibold"
-                        android:text="عرض کادر چت: 45%"
+                        android:text="Largura da caixa do chat: 45%"
                         android:textColor="#ECEFF1"
                         android:textSize="12sp" />
 
@@ -493,7 +493,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:fontFamily="@font/montserrat_semibold"
-                        android:text="تعداد خطوط چت: 7 خط"
+                        android:text="Número de linhas do chat: 7 linhas"
                         android:textColor="#ECEFF1"
                         android:textSize="12sp" />
 
@@ -525,7 +525,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:fontFamily="@font/montserrat_semibold"
-                android:text="صدا و ارتباط (Audio &amp; Voice)"
+                android:text="Som e comunicação (Áudio e voz)"
                 android:textColor="#FFA000"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -554,7 +554,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="@font/montserrat_semibold"
-                            android:text="ویس‌چت صوتی (Voice Chat)"
+                            android:text="Chat de voz"
                             android:textColor="#FFFFFF"
                             android:textSize="13sp" />
 
@@ -562,7 +562,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="@font/montserrat_semibold"
-                            android:text="فعال‌سازی ارتباط صوتی آنلاین با سایر بازیکنان"
+                            android:text="Ativa a comunicação por voz online com outros jogadores"
                             android:textColor="#78909C"
                             android:textSize="10sp" />
                     </LinearLayout>
@@ -595,7 +595,7 @@
                     android:layout_weight="1"
                     android:background="@drawable/settings_pill_bg"
                     android:fontFamily="@font/montserrat_semibold"
-                    android:text="بازنشانی پیش‌فرض"
+                    android:text="Restaurar padrão"
                     android:textColor="#B0BEC5"
                     android:textSize="13sp" />
 
@@ -605,9 +605,9 @@
                     android:layout_height="46dp"
                     android:layout_marginStart="8dp"
                     android:layout_weight="1.4"
-                    android:background="@drawable/glory_btn_primary_amber"
+                    android:background="@drawable/nexus_btn_primary_amber"
                     android:fontFamily="@font/montserrat_semibold"
-                    android:text="ذخیره تنظیمات"
+                    android:text="Salvar configurações"
                     android:textColor="#101014"
                     android:textSize="14sp"
                     android:textStyle="bold" />

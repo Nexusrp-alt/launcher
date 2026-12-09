@@ -27,7 +27,7 @@
         android:ellipsize="end"
         android:fontFamily="@font/muller_regular"
         android:maxLines="1"
-        android:text="Зависает лаунчер при обновлении..."
+        android:text="O launcher trava ao atualizar..."
         android:textColor="#ffffffff"
         android:textSize="@dimen/_11sdp"
         app:layout_constraintBottom_toBottomOf="@id/pon"

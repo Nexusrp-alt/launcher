@@ -35,7 +35,7 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:background="@drawable/glory_bg_download_card"
+        android:background="@drawable/nexus_bg_download_card"
         android:padding="28dp"
         android:gravity="center_horizontal"
         app:layout_constraintWidth_max="560dp"
@@ -57,13 +57,13 @@
             <FrameLayout
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:background="@drawable/glory_bg_step_circle_active">
+                android:background="@drawable/nexus_bg_step_circle_active">
 
                 <ImageView
                     android:layout_width="24dp"
                     android:layout_height="24dp"
                     android:layout_gravity="center"
-                    android:src="@drawable/glory_ic_download_cloud" />
+                    android:src="@drawable/nexus_ic_download_cloud" />
             </FrameLayout>
 
             <LinearLayout
@@ -77,7 +77,7 @@
                     android:id="@+id/tv_download_title"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="در حال دانلود دیتای بازی"
+                    android:text="Baixando os dados do jogo"
                     android:textColor="#FFFFFF"
                     android:textSize="18sp"
                     android:textStyle="bold" />
@@ -87,7 +87,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="لطفاً برنامه را نبندید"
+                    android:text="Por favor, não feche o aplicativo"
                     android:textColor="#A69BBB"
                     android:textSize="13sp" />
             </LinearLayout>
@@ -102,7 +102,7 @@
             android:gravity="center_vertical"
             android:layout_marginTop="22dp">
 
-            <!-- Step 1: دانلود -->
+            <!-- Step 1: Baixar -->
             <LinearLayout
                 android:id="@+id/step_1_container"
                 android:layout_width="0dp"
@@ -116,18 +116,18 @@
                     android:layout_width="28dp"
                     android:layout_height="28dp"
                     android:gravity="center"
-                    android:text="۱"
+                    android:text="1"
                     android:textColor="#FFFFFF"
                     android:textSize="12sp"
                     android:textStyle="bold"
-                    android:background="@drawable/glory_bg_step_circle_active" />
+                    android:background="@drawable/nexus_bg_step_circle_active" />
 
                 <TextView
                     android:id="@+id/step_1_text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="دانلود"
+                    android:text="Baixar"
                     android:textColor="#F5A30A"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -139,7 +139,7 @@
                 android:layout_weight="0.5"
                 android:background="#3A2A55" />
 
-            <!-- Step 2: بررسی فایل -->
+            <!-- Step 2: Verificar arquivo -->
             <LinearLayout
                 android:id="@+id/step_2_container"
                 android:layout_width="0dp"
@@ -153,18 +153,18 @@
                     android:layout_width="28dp"
                     android:layout_height="28dp"
                     android:gravity="center"
-                    android:text="۲"
+                    android:text="2"
                     android:textColor="#A69BBB"
                     android:textSize="12sp"
                     android:textStyle="bold"
-                    android:background="@drawable/glory_bg_step_circle_pending" />
+                    android:background="@drawable/nexus_bg_step_circle_pending" />
 
                 <TextView
                     android:id="@+id/step_2_text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="بررسی فایل"
+                    android:text="Verificar arquivo"
                     android:textColor="#7A6899"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -176,7 +176,7 @@
                 android:layout_weight="0.5"
                 android:background="#3A2A55" />
 
-            <!-- Step 3: استخراج -->
+            <!-- Step 3: Extrair -->
             <LinearLayout
                 android:id="@+id/step_3_container"
                 android:layout_width="0dp"
@@ -190,18 +190,18 @@
                     android:layout_width="28dp"
                     android:layout_height="28dp"
                     android:gravity="center"
-                    android:text="۳"
+                    android:text="3"
                     android:textColor="#A69BBB"
                     android:textSize="12sp"
                     android:textStyle="bold"
-                    android:background="@drawable/glory_bg_step_circle_pending" />
+                    android:background="@drawable/nexus_bg_step_circle_pending" />
 
                 <TextView
                     android:id="@+id/step_3_text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="استخراج"
+                    android:text="Extrair"
                     android:textColor="#7A6899"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -213,7 +213,7 @@
                 android:layout_weight="0.5"
                 android:background="#3A2A55" />
 
-            <!-- Step 4: پایان -->
+            <!-- Step 4: Fim -->
             <LinearLayout
                 android:id="@+id/step_4_container"
                 android:layout_width="0dp"
@@ -227,18 +227,18 @@
                     android:layout_width="28dp"
                     android:layout_height="28dp"
                     android:gravity="center"
-                    android:text="۴"
+                    android:text="4"
                     android:textColor="#A69BBB"
                     android:textSize="12sp"
                     android:textStyle="bold"
-                    android:background="@drawable/glory_bg_step_circle_pending" />
+                    android:background="@drawable/nexus_bg_step_circle_pending" />
 
                 <TextView
                     android:id="@+id/step_4_text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="پایان"
+                    android:text="Fim"
                     android:textColor="#7A6899"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -255,7 +255,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_alignParentStart="true"
-                android:text="۰٪"
+                android:text="0%"
                 android:textColor="#F5A30A"
                 android:textSize="32sp"
                 android:textStyle="bold" />
@@ -266,7 +266,7 @@
                 android:layout_height="wrap_content"
                 android:layout_alignParentEnd="true"
                 android:layout_alignBaseline="@id/tv_progress_percent"
-                android:text="۰ از ۰ مگابایت"
+                android:text="0 de 0 MB"
                 android:textColor="#C3B5D9"
                 android:textSize="13sp" />
         </RelativeLayout>
@@ -280,7 +280,7 @@
             android:layout_marginTop="8dp"
             android:max="100"
             android:progress="0"
-            android:progressDrawable="@drawable/glory_progress_horizontal" />
+            android:progressDrawable="@drawable/nexus_progress_horizontal" />
 
         <!-- Speed &amp; ETA Row -->
         <RelativeLayout
@@ -293,7 +293,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_alignParentStart="true"
-                android:text="۰ KB/s"
+                android:text="0 KB/s"
                 android:textColor="#9E8FB2"
                 android:textSize="12sp" />
 
@@ -302,7 +302,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_alignParentEnd="true"
-                android:text="--:-- باقی‌مانده"
+                android:text="--:-- restante"
                 android:textColor="#9E8FB2"
                 android:textSize="12sp" />
         </RelativeLayout>
@@ -314,7 +314,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
             android:gravity="center"
-            android:text="در حال آماده‌سازی..."
+            android:text="Preparando..."
             android:textColor="#DFD7EE"
             android:textSize="13sp" />
 
@@ -333,10 +333,10 @@
                 android:layout_width="0dp"
                 android:layout_height="44dp"
                 android:layout_weight="1"
-                android:text="توقف"
+                android:text="Parar"
                 android:textColor="#FFFFFF"
                 android:textSize="14sp"
-                android:background="@drawable/glory_btn_secondary_selector" />
+                android:background="@drawable/nexus_btn_secondary_selector" />
 
             <Space
                 android:layout_width="16dp"
@@ -348,10 +348,10 @@
                 android:layout_width="0dp"
                 android:layout_height="44dp"
                 android:layout_weight="1"
-                android:text="لغو"
+                android:text="Cancelar"
                 android:textColor="#C3B5D9"
                 android:textSize="14sp"
-                android:background="@drawable/glory_btn_secondary_selector" />
+                android:background="@drawable/nexus_btn_secondary_selector" />
         </LinearLayout>
 
         <!-- Retry Button (Shown on error) -->
@@ -360,12 +360,12 @@
             android:layout_width="match_parent"
             android:layout_height="46dp"
             android:layout_marginTop="20dp"
-            android:text="تلاش مجدد"
+            android:text="Tentar novamente"
             android:textColor="#14091F"
             android:textSize="15sp"
             android:textStyle="bold"
             android:visibility="gone"
-            android:background="@drawable/glory_btn_primary_amber" />
+            android:background="@drawable/nexus_btn_primary_amber" />
 
         <!-- Finish Button (Shown on complete) -->
         <Button
@@ -373,12 +373,12 @@
             android:layout_width="match_parent"
             android:layout_height="46dp"
             android:layout_marginTop="20dp"
-            android:text="ورود به بازی"
+            android:text="Entrar no jogo"
             android:textColor="#14091F"
             android:textSize="15sp"
             android:textStyle="bold"
             android:visibility="gone"
-            android:background="@drawable/glory_btn_primary_amber" />
+            android:background="@drawable/nexus_btn_primary_amber" />
     </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>
