@@ -26,6 +26,9 @@ import com.glory.launcher.network.ManifestManager;
 import com.glory.launcher.network.model.LauncherManifest;
 import com.glory.launcher.util.PersianUtils;
 
+import org.apache.commons.compress.archivers.sevenz.SevenZArchiveEntry;
+import org.apache.commons.compress.archivers.sevenz.SevenZFile;
+
 import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -37,6 +40,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Enumeration;
 import java.util.HashSet;
 import java.util.List;
@@ -52,7 +56,7 @@ public class DataDownloadService extends Service {
 
     private static final String TAG = "DataDownloadService";
     private static final String TAG_EXTRACT = "DATA_EXTRACT";
-    private static final String CHANNEL_ID = "glory_data_sync_channel";
+    private static final String CHANNEL_ID = "nexus_data_sync_channel";
     private static final int NOTIFICATION_ID = 2026;
 
     public static final String ACTION_START = "com.glory.action.START_DOWNLOAD";
@@ -170,14 +174,14 @@ public class DataDownloadService extends Service {
 
         String action = intent.getAction();
         if (ACTION_START.equals(action)) {
-            startForegroundNotification("در حال آماده‌سازی دانلود...", 0);
+            startForegroundNotification("Preparando download...", 0);
             isPaused = false;
             isCancelled = false;
             downloadExecutor.execute(this::runDownloadPipeline);
         } else if (ACTION_PAUSE.equals(action)) {
             isPaused = true;
             updateProgress(DownloadStep.PAUSED, currentProgress.bytesDownloaded, currentProgress.totalBytes,
-                    currentProgress.percent, 0, 0, "دانلود متوقف شد");
+                    currentProgress.percent, 0, 0, "Download pausado");
         } else if (ACTION_RESUME.equals(action)) {
             if (isPaused) {
                 isPaused = false;
@@ -203,20 +207,20 @@ public class DataDownloadService extends Service {
         }
 
         if (manifest == null || manifest.getData() == null) {
-            dispatchError("اطلاعات دیتای بازی در دسترس نیست");
+            dispatchError("Informações dos dados do jogo não disponíveis");
             return;
         }
 
         LauncherManifest.DataInfo dataInfo = manifest.getData();
         List<LauncherManifest.DataFile> files = dataInfo.getFiles();
         if (files == null || files.isEmpty()) {
-            dispatchError("فایل دانلودی در مانیفست تعریف نشده است");
+            dispatchError("Arquivo de download não definido no manifesto");
             return;
         }
 
         String gamePath = Config.GAME_PATH;
         if (gamePath == null || gamePath.isEmpty()) {
-            gamePath = "/storage/emulated/0/GloryMobile/";
+            gamePath = "/storage/emulated/0/NexusMobile/";
             Config.setGamePath(gamePath);
         }
         File gameDir = new File(gamePath);
@@ -224,7 +228,7 @@ public class DataDownloadService extends Service {
             gameDir.mkdirs();
         }
 
-        File tmpDir = new File(gameDir, ".glory_tmp");
+        File tmpDir = new File(gameDir, ".nexus_tmp");
         if (!tmpDir.exists()) {
             tmpDir.mkdirs();
         }
@@ -256,7 +260,7 @@ public class DataDownloadService extends Service {
             extractionFailures = 0;
         }
 
-        updateProgress(DownloadStep.CHECKING_SPACE, 0, 0, 0, 0, 0, "بررسی فضای ذخیره‌سازی...");
+        updateProgress(DownloadStep.CHECKING_SPACE, 0, 0, 0, 0, 0, "Verificando espaço de armazenamento...");
 
         String baseUrl = dataInfo.getBaseUrl();
         if (baseUrl == null) baseUrl = "";
@@ -280,11 +284,29 @@ public class DataDownloadService extends Service {
 
         // Free space needed = zip Content-Length + manifest.data.extractedSize + 100 MB
         long neededBytes = totalZipBytes + dataInfo.getExtractedSize() + (100 * 1024 * 1024L);
+
+        // Arquivos .7z: a extração é em duas etapas (.7z -> OBBs -> dados finais).
+        // Durante a extração do OBB principal, os dois OBBs (2,59 GB) e os dados
+        // já extraídos (1,97 GB) ocupam o disco ao mesmo tempo, então a conta
+        // acima não cobre o pico real (~4,56 GB). Reserva extra de 256 MB para
+        // cobrir esse pico (o .7z é apagado logo após ser extraído, antes da
+        // etapa dos OBBs). Sem essa margem, um aparelho com pouco espaço livre
+        // poderia falhar no meio da extração, depois de baixar 1,7 GB.
+        boolean hasSevenZ = false;
+        for (LauncherManifest.DataFile df : files) {
+            if (df.getName() != null && df.getName().toLowerCase(Locale.US).endsWith(".7z")) {
+                hasSevenZ = true;
+                break;
+            }
+        }
+        if (hasSevenZ) {
+            neededBytes += (256 * 1024 * 1024L);
+        }
         try {
             StatFs statFs = new StatFs(gameDir.getAbsolutePath());
             long availableBytes = statFs.getAvailableBytes();
             if (totalZipBytes > 0 && availableBytes < neededBytes) {
-                dispatchError("فضای کافی در حافظه دستگاه موجود نیست. حداقل " + PersianUtils.formatBytes(neededBytes) + " فضا نیاز است.");
+                dispatchError("Espaço insuficiente no aparelho. Mínimo de " + PersianUtils.formatBytes(neededBytes) + " de espaço necessário.");
                 return;
             }
         } catch (Exception e) {
@@ -391,7 +413,7 @@ public class DataDownloadService extends Service {
                                     if (percent > 100) percent = 100;
 
                                     updateProgress(DownloadStep.DOWNLOADING, overallBytesDownloaded, overallTotalBytes,
-                                            percent, speed, eta, "در حال دانلود دیتای بازی...");
+                                            percent, speed, eta, "Baixando dados do jogo...");
                                     lastUpdate = now;
                                     bytesSinceLastUpdate = 0;
                                 }
@@ -404,7 +426,7 @@ public class DataDownloadService extends Service {
                             retries++;
                             Log.w(TAG, "Size mismatch for " + df.getName() + ": expected " + df.getSize() + ", got " + partFile.length());
                             if (retries >= 3) {
-                                dispatchError("خطا در حجم فایل دانلود شده (" + df.getName() + ")");
+                                dispatchError("Erro no tamanho do arquivo baixado (" + df.getName() + ")");
                                 return;
                             }
                             Thread.sleep(1000 * retries);
@@ -416,7 +438,7 @@ public class DataDownloadService extends Service {
                         Log.e(TAG, "Download error on " + df.getName(), e);
                         retries++;
                         if (retries >= 3) {
-                            dispatchError("خطا در اتصال به سرور: " + e.getMessage());
+                            dispatchError("Erro de conexão com o servidor: " + e.getMessage());
                             return;
                         }
                         try {
@@ -430,10 +452,10 @@ public class DataDownloadService extends Service {
                 // Verify SHA-256 only if non-empty
                 if (df.getSha256() != null && !df.getSha256().trim().isEmpty()) {
                     updateProgress(DownloadStep.VERIFYING, overallBytesDownloaded, overallTotalBytes,
-                            100, 0, 0, "در حال بررسی سلامت فایل...");
+                            100, 0, 0, "Verificando a integridade do arquivo...");
                     if (!verifySha256(partFile, df.getSha256())) {
                         partFile.delete();
-                        dispatchError("کد اعتبارسنجی فایل (SHA256) مطابقت ندارد");
+                        dispatchError("O código de verificação do arquivo (SHA256) não confere");
                         return;
                     }
                 }
@@ -449,28 +471,32 @@ public class DataDownloadService extends Service {
 
     private void performExtraction(File gameDir, File tmpDir, List<LauncherManifest.DataFile> files, LauncherManifest.DataInfo dataInfo) {
         updateProgress(DownloadStep.EXTRACTING, currentProgress.totalBytes, currentProgress.totalBytes,
-                100, 0, 0, "در حال استخراج و نصب فایل‌ها...");
+                100, 0, 0, "Extraindo e instalando arquivos...");
 
         for (LauncherManifest.DataFile df : files) {
             if (isCancelled || isPaused) return;
 
             File zipFile = new File(tmpDir, df.getName());
             if (!zipFile.exists()) {
-                dispatchError("فایل فشرده دیتا یافت نشد: " + df.getName());
+                dispatchError("Arquivo compactado de dados não encontrado: " + df.getName());
                 return;
             }
 
             try {
-                extractZipCompletely(zipFile, gameDir, dataInfo.getExtractedSize());
+                if (isSevenZFile(df.getName())) {
+                    extractSevenZCompletely(zipFile, gameDir, dataInfo.getExtractedSize());
+                } else {
+                    extractZipCompletely(zipFile, gameDir, dataInfo.getExtractedSize());
+                }
             } catch (Exception e) {
                 extractionFailures++;
                 Log.e(TAG_EXTRACT, "Extraction failed (attempt " + extractionFailures + "): " + e.getMessage(), e);
-                dispatchError("خطا در استخراج فایل‌های بازی: " + e.getMessage());
+                dispatchError("Erro ao extrair os arquivos do jogo: " + e.getMessage());
                 return;
             }
         }
 
-        // Only after ALL entries are extracted and verified: delete the zip(s) and .glory_tmp
+        // Only after ALL entries are extracted and verified: delete the zip(s) and .nexus_tmp
         try {
             for (LauncherManifest.DataFile df : files) {
                 File f = new File(tmpDir, df.getName());
@@ -486,12 +512,12 @@ public class DataDownloadService extends Service {
         // Run evaluateGameDataStatus() (expect COMPLETE; else show error with retry)
         MainActivity.GameDataStatus finalStatus = MainActivity.evaluateGameDataStatus(this);
         if (finalStatus != MainActivity.GameDataStatus.COMPLETE) {
-            dispatchError("برخی از پوشه‌های اصلی بازی پس از استخراج یافت نشدند (وضعیت: " + finalStatus + ")");
+            dispatchError("Algumas pastas principais do jogo não foram encontradas após a extração (status: " + finalStatus + ")");
             return;
         }
 
         updateProgress(DownloadStep.COMPLETED, currentProgress.totalBytes, currentProgress.totalBytes,
-                100, 0, 0, "نصب دیتای بازی با موفقیت پایان یافت");
+                100, 0, 0, "Instalação dos dados do jogo concluída com sucesso");
 
         showCompletionNotification();
 
@@ -603,8 +629,8 @@ public class DataDownloadService extends Service {
                         parent.mkdirs();
                     }
 
-                    // Write each file to a temporary name in the same folder (.glory_new)
-                    File tmpNewFile = new File(parent, targetFile.getName() + ".glory_new");
+                    // Write each file to a temporary name in the same folder (.nexus_new)
+                    File tmpNewFile = new File(parent, targetFile.getName() + ".nexus_new");
                     if (tmpNewFile.exists()) tmpNewFile.delete();
 
                     CRC32 crc32 = new CRC32();
@@ -628,7 +654,7 @@ public class DataDownloadService extends Service {
                                 int percent = (int) ((totalBytesExtracted * 100) / totalTargetBytes);
                                 if (percent > 100) percent = 100;
                                 updateProgress(DownloadStep.EXTRACTING, totalBytesExtracted, totalTargetBytes,
-                                        percent, 0, 0, "در حال استخراج: " + rawName);
+                                        percent, 0, 0, "Extraindo: " + rawName);
                             }
                         }
                         os.flush();
@@ -698,6 +724,187 @@ public class DataDownloadService extends Service {
                 } catch (Exception ignored) {}
             }
         }
+    }
+
+    private static boolean isSevenZFile(String name) {
+        return name != null && name.toLowerCase(Locale.US).endsWith(".7z");
+    }
+
+    /**
+     * Extrai um pacote .7z em duas etapas:
+     *  1) extrai o .7z para o diretório do jogo (só os arquivos .obb; entradas
+     *     .apk são ignoradas e nunca escritas no disco);
+     *  2) extrai cada .obb encontrado como ZIP para o diretório do jogo, em
+     *     ordem alfabética (main antes de patch, pois o patch sobrescreve
+     *     arquivos do principal), apagando cada OBB logo após extrair.
+     *
+     * Diferenças em relação ao extractZipCompletely (adaptadas e documentadas):
+     *  - Não há contagem prévia de entradas para conferir no final: o .7z é
+     *    lido em streaming (getNextEntry) e a verificação é feita por entrada
+     *    (tamanho + CRC32), não por contagem total. A contagem total é
+     *    verificada na etapa 2, dentro de cada extractZipCompletely do OBB.
+     *  - A pasta-container do pacote ("com.rockstargames.gtasa/") é removida
+     *    para os OBBs caírem direto no diretório do jogo. No ZIP, a regra da
+     *    pasta embrulho só se aplica quando há UM único item no topo — aqui a
+     *    remoção é explícita e só vale para esse nome conhecido.
+     *  - O arquivo .7z é apagado logo após a etapa 1 para liberar 1,7 GB
+     *    antes da etapa 2 (pico de disco). Consequência: se a extração falhar
+     *    depois disso, a tentativa de recuperação 1 (re-extrair sem baixar)
+     *    não encontra o .7z e o download recomeça do zero — falha rara, pois
+     *    os arquivos já passaram na verificação de SHA-256 e CRC32.
+     */
+    private void extractSevenZCompletely(File sevenZFile, File targetDir, long expectedExtractedSize) throws Exception {
+        List<File> obbFiles = new ArrayList<>();
+        long sevenZSize = sevenZFile.length();
+        long totalBytesExtracted = 0;
+        long lastProgressUpdate = 0;
+        String targetCanonical = targetDir.getCanonicalPath();
+
+        SevenZFile szf = null;
+        try {
+            szf = new SevenZFile(sevenZFile);
+            SevenZArchiveEntry entry;
+            byte[] buffer = new byte[64 * 1024];
+
+            while ((entry = szf.getNextEntry()) != null) {
+                if (isCancelled || isPaused) return;
+
+                String rawName = entry.getName().replace('\\', '/');
+                while (rawName.startsWith("/")) rawName = rawName.substring(1);
+                if (rawName.isEmpty()) continue;
+
+                String lowerName = rawName.toLowerCase(Locale.US);
+
+                // APKs do pacote nunca são extraídos nem instalados
+                if (lowerName.endsWith(".apk")) {
+                    Log.w(TAG_EXTRACT, "Ignorando APK dentro do .7z (nunca instalado): " + rawName);
+                    continue;
+                }
+
+                if (entry.isDirectory()) {
+                    continue; // pastas são criadas sob demanda ao escrever os arquivos
+                }
+
+                // Remove a pasta-container do pacote para os OBBs caírem
+                // direto no diretório do jogo.
+                String targetName = rawName;
+                int slash = targetName.indexOf('/');
+                if (slash != -1 && targetName.substring(0, slash).equalsIgnoreCase("com.rockstargames.gtasa")) {
+                    targetName = targetName.substring(slash + 1);
+                }
+                if (targetName.isEmpty()) continue;
+
+                File targetFile = new File(targetDir, targetName);
+                String destCanonical = targetFile.getCanonicalPath();
+
+                // Proteção contra zip-slip (mesma regra do extractZipCompletely)
+                if (!destCanonical.startsWith(targetCanonical + File.separator) && !destCanonical.equals(targetCanonical)) {
+                    throw new SecurityException("Zip slip detectado no .7z: " + entry.getName());
+                }
+
+                File parent = targetFile.getParentFile();
+                if (parent != null && !parent.exists()) {
+                    parent.mkdirs();
+                }
+
+                // Escreve em arquivo temporário (.nexus_new) e renomeia no fim,
+                // igual ao extractZipCompletely.
+                File tmpNewFile = new File(parent, targetFile.getName() + ".nexus_new");
+                if (tmpNewFile.exists()) tmpNewFile.delete();
+
+                CRC32 crc32 = new CRC32();
+                long bytesWritten = 0;
+
+                try (OutputStream os = new FileOutputStream(tmpNewFile)) {
+                    int read;
+                    while ((read = szf.read(buffer)) != -1) {
+                        if (isCancelled || isPaused) {
+                            tmpNewFile.delete();
+                            return;
+                        }
+                        os.write(buffer, 0, read);
+                        crc32.update(buffer, 0, read);
+                        bytesWritten += read;
+                        totalBytesExtracted += read;
+
+                        long now = System.currentTimeMillis();
+                        if (sevenZSize > 0 && now - lastProgressUpdate >= 250) {
+                            int percent = (int) ((totalBytesExtracted * 100) / sevenZSize);
+                            if (percent > 100) percent = 100;
+                            updateProgress(DownloadStep.EXTRACTING, totalBytesExtracted, sevenZSize,
+                                    percent, 0, 0, "Extraindo pacote: " + targetName);
+                            lastProgressUpdate = now;
+                        }
+                    }
+                    os.flush();
+                }
+
+                // Integridade: confere o tamanho da entrada
+                long expectedSize = entry.getSize();
+                if (expectedSize >= 0 && bytesWritten != expectedSize) {
+                    tmpNewFile.delete();
+                    throw new IOException("Size mismatch no .7z para " + entry.getName() + ": esperado " + expectedSize + ", escrito " + bytesWritten);
+                }
+
+                // Integridade: confere o CRC32 da entrada (quando o .7z traz CRC)
+                if (entry.getHasCrc()) {
+                    long expectedCrc = entry.getCrcValue();
+                    if (crc32.getValue() != expectedCrc) {
+                        tmpNewFile.delete();
+                        throw new IOException("CRC32 mismatch no .7z para " + entry.getName() + ": esperado " + expectedCrc + ", obtido " + crc32.getValue());
+                    }
+                }
+
+                if (targetFile.exists()) {
+                    targetFile.delete();
+                }
+                if (!tmpNewFile.renameTo(targetFile)) {
+                    // Fallback: copia e apaga, se a renomeação falhar
+                    try (InputStream in = new FileInputStream(tmpNewFile);
+                         OutputStream out = new FileOutputStream(targetFile)) {
+                        int r;
+                        while ((r = in.read(buffer)) != -1) {
+                            out.write(buffer, 0, r);
+                        }
+                        out.flush();
+                    }
+                    tmpNewFile.delete();
+                }
+
+                if (lowerName.endsWith(".obb")) {
+                    obbFiles.add(targetFile);
+                }
+            }
+        } finally {
+            if (szf != null) {
+                try {
+                    szf.close();
+                } catch (Exception ignored) {}
+            }
+        }
+
+        Log.i(TAG_EXTRACT, "Extração do .7z concluída: " + obbFiles.size() + " OBB(s), " + totalBytesExtracted + " bytes");
+
+        // Libera o espaço do .7z antes da etapa 2 (ver javadoc acima)
+        if (sevenZFile.exists()) sevenZFile.delete();
+
+        if (obbFiles.isEmpty()) {
+            throw new IOException("Nenhum arquivo .obb encontrado dentro do pacote .7z");
+        }
+
+        // Ordem alfabética: "main..." antes de "patch..." — o patch precisa
+        // ser extraído por último porque sobrescreve arquivos do principal.
+        Collections.sort(obbFiles, (a, b) -> a.getName().compareToIgnoreCase(b.getName()));
+
+        for (File obb : obbFiles) {
+            if (isCancelled || isPaused) return;
+            Log.i(TAG_EXTRACT, "Extraindo OBB: " + obb.getName());
+            extractZipCompletely(obb, targetDir, expectedExtractedSize);
+            // Apaga o OBB logo após extrair para liberar espaço
+            if (obb.exists()) obb.delete();
+        }
+
+        Log.i(TAG_EXTRACT, "Extração dos OBBs concluída");
     }
 
     private long queryFileSize(String fileUrl) {
@@ -770,7 +977,7 @@ public class DataDownloadService extends Service {
             currentProgress.statusText = errorMessage;
         }
 
-        updateNotification("خطا: " + errorMessage, 0);
+        updateNotification("Erro: " + errorMessage, 0);
 
         mainHandler.post(() -> {
             synchronized (lock) {
@@ -785,10 +992,10 @@ public class DataDownloadService extends Service {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = new NotificationChannel(
                     CHANNEL_ID,
-                    "دانلود دیتای بازی",
+                    "Download dos dados do jogo",
                     NotificationManager.IMPORTANCE_LOW
             );
-            channel.setDescription("اعلان پیشرفت دانلود و نصب دیتای بازی");
+            channel.setDescription("Notificação de progresso do download e da instalação dos dados do jogo");
             if (notificationManager != null) {
                 notificationManager.createNotificationChannel(channel);
             }
@@ -817,8 +1024,8 @@ public class DataDownloadService extends Service {
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0);
 
             Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
-                    .setContentTitle("دیتای بازی GloryRP")
-                    .setContentText("نصب دیتای بازی با موفقیت به پایان رسید.")
+                    .setContentTitle("Dados do jogo Nexus")
+                    .setContentText("Instalação dos dados do jogo concluída com sucesso.")
                     .setSmallIcon(R.drawable.ic_baseline_notifications_24)
                     .setAutoCancel(true)
                     .setContentIntent(pi)
@@ -834,7 +1041,7 @@ public class DataDownloadService extends Service {
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0);
 
         return new NotificationCompat.Builder(this, CHANNEL_ID)
-                .setContentTitle("دانلود دیتای بازی GloryRP")
+                .setContentTitle("Baixando dados do jogo Nexus")
                 .setContentText(text)
                 .setSmallIcon(R.drawable.ic_baseline_notifications_24)
                 .setProgress(100, progress, progress == 0)
