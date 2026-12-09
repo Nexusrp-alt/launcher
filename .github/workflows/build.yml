@@ -18,12 +18,12 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - name: Instalar Android SDK
-        uses: android-actions/setup-android@v3
       - name: Instalar plataforma, build-tools, CMake e NDK
         run: |
-          sdkmanager --install "platforms;android-34" "build-tools;34.0.0" "cmake;3.18.1" "ndk;26.2.11394342"
-          yes | sdkmanager --licenses
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 2 -name sdkmanager | head -1)
+          echo "sdkmanager: $SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses || true
+          "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0" "cmake;3.18.1" "ndk;26.2.11394342"
       - name: Criar chave de teste para assinar o APK
         run: |
           keytool -genkeypair -v -keystore /tmp/nexus-test.keystore -alias nexus -keyalg RSA -keysize 2048 -validity 10000 -storepass nexus123 -keypass nexus123 -dname "CN=Nexus RP, OU=Nexus RP, O=Nexus RP, C=BR"
