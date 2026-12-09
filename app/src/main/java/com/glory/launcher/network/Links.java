@@ -6,19 +6,19 @@ import com.google.gson.annotations.SerializedName;
 public class Links {
 
     // Global Project URLs & Config
-    public static final String MANIFEST_URL = "https://example.com/launcher/manifest.json";
-    public static final String TELEGRAM_CHANNEL = "https://t.me/YourChannel";
-    public static final String TELEGRAM_GROUP = "https://t.me/YourChannel";
-    public static final String TELEGRAM_SUPPORT = "https://t.me/YourChannel";
-    public static final String TELEGRAM_TUTORIAL = "https://t.me/YourChannel";
-    public static final String TELEGRAM_SHOP = "https://t.me/YourChannel";
+    public static final String MANIFEST_URL = "https://raw.githubusercontent.com/Nexusrp-alt/launcher/main/manifest.json";
+    public static final String TELEGRAM_CHANNEL = "https://discord.gg/SDWMWJ7YEV";
+    public static final String TELEGRAM_GROUP = "https://discord.gg/SDWMWJ7YEV";
+    public static final String TELEGRAM_SUPPORT = "https://discord.gg/SDWMWJ7YEV";
+    public static final String TELEGRAM_TUTORIAL = "https://discord.gg/SDWMWJ7YEV";
+    public static final String TELEGRAM_SHOP = "https://discord.gg/SDWMWJ7YEV";
     public static final String APARAT = "https://www.aparat.com/YourChannel";
     public static final String SOROUSH = "https://splus.ir/YourChannel";
-    public static final String SITE = "https://example.com";
+    public static final String SITE = "https://discord.gg/SDWMWJ7YEV";
     public static final String WEBSITE = SITE;
-    public static final String FORUM = "https://forum.example.com";
-    public static final String SERVER_IP = "127.0.0.1";
-    public static final int SERVER_PORT = 7777;
+    public static final String FORUM = "https://discord.gg/SDWMWJ7YEV";
+    public static final String SERVER_IP = "179.198.105.167";
+    public static final int SERVER_PORT = 7711;
 
     @SerializedName("URL_CLIENT")
     private String URL_CLIENT;
