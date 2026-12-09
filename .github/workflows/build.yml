@@ -40,24 +40,34 @@ jobs:
           fi
           echo "sdkmanager: $SDKMANAGER"
           yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
-          "$SDKMANAGER" "platform-tools" "platforms;android-34" "build-tools;34.0.0" "cmake;3.22.1" "ndk;25.1.8937393"
+          "$SDKMANAGER" "platform-tools" "platforms;android-34" "build-tools;34.0.0" "cmake;3.18.1" "ndk;26.2.11394342"
 
-      - name: Build com Gradle (debug)
+      - name: Criar chave de teste para assinar o APK
+        run: |
+          keytool -genkeypair -v -keystore /tmp/nexus-test.keystore -alias nexus -keyalg RSA -keysize 2048 -storepass nexus123 -keypass nexus123 -dname "CN=Nexus Test"
+
+      - name: Montar o APK (release)
+        env:
+          RELEASE_STORE_FILE: /tmp/nexus-test.keystore
+          RELEASE_STORE_PASSWORD: nexus123
+          RELEASE_KEY_ALIAS: nexus
+          RELEASE_KEY_PASSWORD: nexus123
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          ./gradlew assembleVer_releaseRelease --max-workers=2 --console=plain --stacktrace
 
       - name: Renomear o APK para nexus-1.1.apk
-        run: cp app/build/outputs/apk/debug/app-debug.apk nexus-1.1.apk
+        run: cp app/build/outputs/apk/ver_release/release/mobile-game-release.apk app/build/outputs/apk/ver_release/release/nexus-1.1.apk
 
-      - name: Publicar artefato do APK
+      - name: Publicar o APK como artefato
         uses: actions/upload-artifact@v4
         with:
           name: nexus-launcher-apk
-          path: nexus-1.1.apk
+          path: app/build/outputs/apk/ver_release/release/nexus-1.1.apk
+          if-no-files-found: error
 
       - name: Anexar o APK ao Release (só quando for tag v*)
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: nexus-1.1.apk
+          files: app/build/outputs/apk/ver_release/release/nexus-1.1.apk
