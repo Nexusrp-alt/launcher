@@ -198,22 +198,6 @@
             android:windowSoftInputMode="adjustNothing">
         </activity>
 
-        <!-- Firebase xizmati -->
-        <service
-            android:name="com.glory.launcher.network.FirebaseMessageReceiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="com.google.firebase.MESSAGING_EVENT" />
-            </intent-filter>
-        </service>
-
-        <meta-data
-            android:name="com.google.firebase.messaging.default_notification_icon"
-            android:resource="@drawable/ic_baseline_notifications_24" />
-        <meta-data
-            android:name="com.google.firebase.messaging.default_notification_color"
-            android:resource="@color/colorAccent" />
-
         <meta-data android:name="android.max_aspect" android:value="2.1"/>
     </application>
 </manifest>
