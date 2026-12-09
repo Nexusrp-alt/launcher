@@ -6,6 +6,7 @@ import com.google.gson.annotations.SerializedName;
 public class Links {
 
     // Global Project URLs & Config
+    // TODO: atualizar o endereço após criar a conta GitHub do Nexus RP
     public static final String MANIFEST_URL = "https://raw.githubusercontent.com/Nexusrp-alt/launcher/main/manifest.json";
     public static final String TELEGRAM_CHANNEL = "https://discord.gg/SDWMWJ7YEV";
     public static final String TELEGRAM_GROUP = "https://discord.gg/SDWMWJ7YEV";

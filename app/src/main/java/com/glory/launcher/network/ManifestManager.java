@@ -54,7 +54,7 @@ public class ManifestManager {
     }
 
     public static String getUserAgent() {
-        return "GloryLauncher/" + BuildConfig.VERSION_NAME;
+        return "NexusLauncher/" + BuildConfig.VERSION_NAME;
     }
 
     public synchronized LauncherManifest getCachedManifest() {
