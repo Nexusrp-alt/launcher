@@ -20,7 +20,17 @@ jobs:
           java-version: "17"
       - name: Instalar plataforma, build-tools, CMake e NDK
         run: |
-          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 2 -name sdkmanager | head -1)
+          SDKMANAGER=""
+          for d in "$ANDROID_HOME"/cmdline-tools/latest "$ANDROID_HOME"/cmdline-tools/*/; do
+            if [ -x "$d/bin/sdkmanager" ]; then SDKMANAGER="$d/bin/sdkmanager"; break; fi
+          done
+          if [ -z "$SDKMANAGER" ]; then
+            mkdir -p "$ANDROID_HOME/cmdline-tools"
+            cd "$ANDROID_HOME/cmdline-tools"
+            curl -sS -o tools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+            unzip -q tools.zip -d tmp && mv tmp/cmdline-tools latest && rm -rf tmp tools.zip
+            SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          fi
           echo "sdkmanager: $SDKMANAGER"
           yes | "$SDKMANAGER" --licenses || true
           "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0" "cmake;3.18.1" "ndk;26.2.11394342"
