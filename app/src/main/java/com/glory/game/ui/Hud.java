@@ -220,7 +220,7 @@ public class Hud {
             if (activity != null) {
                 String hudType = Preferences.getString(activity, Preferences.HUD_TYPE, "");
                 if ("classic".equalsIgnoreCase(hudType)) return true;
-                if ("glory".equalsIgnoreCase(hudType)) return false;
+                if ("nexus".equalsIgnoreCase(hudType)) return false;
             }
         } catch (Exception ignored) {}
 
@@ -236,7 +236,7 @@ public class Hud {
                             if (parts.length >= 2) {
                                 String val = parts[1].trim();
                                 if (val.contains("classic")) return true;
-                                if (val.contains("glory")) return false;
+                                if (val.contains("nexus")) return false;
                             }
                         }
                     }
@@ -1312,7 +1312,7 @@ public class Hud {
         if (!s_hudWeaponBreadcrumbLogged) {
             s_hudWeaponBreadcrumbLogged = true;
             try {
-                File logFile = new File("/storage/emulated/0/GloryMobile/diag_log.txt");
+                File logFile = new File("/storage/emulated/0/NexusMobile/diag_log.txt");
                 if (logFile.exists()) {
                     try (FileWriter fw = new FileWriter(logFile, true)) {
                         fw.write("[DIAG] First HUD weapon icon lookup (weaponid=" + weaponid + ")\n");

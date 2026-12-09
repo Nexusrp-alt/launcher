@@ -59,19 +59,19 @@ public class HudEditorDialog extends Dialog {
 
     public enum Category {
 
-        ALL("همه", "All"),
+        ALL("Tudo", "All"),
 
-        RADAR("🗺️ رادار", "Radar"),
+        RADAR("🗺️ Radar", "Radar"),
 
-        HEALTH_ARMOR("❤️ سلامت و زره", "Health & Armour"),
+        HEALTH_ARMOR("❤️ Vida e colete", "Health & Armour"),
 
-        WEAPON("اسلحه و مهمات", "Weapons"),
+        WEAPON("Armas e munição", "Weapons"),
 
-        STATUS("وضعیت و نمایش", "Status & Info"),
+        STATUS("Status e exibição", "Status & Info"),
 
-        BUTTONS("دکمه‌ها و کنترل", "Buttons & Controls"),
+        BUTTONS("Botões e controles", "Buttons & Controls"),
 
-        VEHICLE("خودرو و سرعت‌سنج", "Vehicle & Speed");
+        VEHICLE("Veículo e velocímetro", "Vehicle & Speed");
 
 
 
@@ -157,49 +157,49 @@ public class HudEditorDialog extends Dialog {
 
             // Radar
 
-            new ElementDef(Hud.HUD_RADAR, Category.RADAR, "رادار و مینی‌مپ", "Radar / MiniMap", 1920, 1080, 250),
+            new ElementDef(Hud.HUD_RADAR, Category.RADAR, "Radar e minimapa", "Radar / MiniMap", 1920, 1080, 250),
 
 
 
             // Health & Armour
 
-            new ElementDef(Hud.HUD_HP, Category.HEALTH_ARMOR, "سلامتی و درصد", "Health & Percentage", 1920, 1080, 400),
+            new ElementDef(Hud.HUD_HP, Category.HEALTH_ARMOR, "Vida e porcentagem", "Health & Percentage", 1920, 1080, 400),
 
-            new ElementDef(Hud.HUD_ARMOR, Category.HEALTH_ARMOR, "جلیقه و درصد", "Armour & Percentage", 1920, 1080, 400),
+            new ElementDef(Hud.HUD_ARMOR, Category.HEALTH_ARMOR, "Colete e porcentagem", "Armour & Percentage", 1920, 1080, 400),
 
 
 
             // Weapon & Ammo
 
-            new ElementDef(Hud.HUD_FIST, Category.WEAPON, "سلاح و شمارنده تیر", "Weapon & Ammo", 1920, 1080, 300),
+            new ElementDef(Hud.HUD_FIST, Category.WEAPON, "Arma e contador de balas", "Weapon & Ammo", 1920, 1080, 300),
 
 
 
             // Status & Money & Info
 
-            new ElementDef(Hud.HUD_MONEY, Category.STATUS, "میزان پول", "Money Display", 1920, 1080, 450),
+            new ElementDef(Hud.HUD_MONEY, Category.STATUS, "Quantidade de dinheiro", "Money Display", 1920, 1080, 450),
 
-            new ElementDef(Hud.HUD_WANTED, Category.STATUS, "ستاره‌های تعقیب", "Wanted Stars", 1920, 1080, 450),
+            new ElementDef(Hud.HUD_WANTED, Category.STATUS, "Estrelas de procurado", "Wanted Stars", 1920, 1080, 450),
 
-            new ElementDef(Hud.HUD_EAT, Category.STATUS, "میزان گرسنگی", "Hunger / Eat Bar", 1920, 1080, 350),
+            new ElementDef(Hud.HUD_EAT, Category.STATUS, "Nível de fome", "Hunger / Eat Bar", 1920, 1080, 350),
 
-            new ElementDef(Hud.HUD_KILL_LIST, Category.STATUS, "کیل‌لیست (کشتارها)", "Kill List", 1920, 1080, 250),
+            new ElementDef(Hud.HUD_KILL_LIST, Category.STATUS, "Lista de abates", "Kill List", 1920, 1080, 250),
 
-            new ElementDef(Hud.HUD_CHAT, Category.STATUS, "تنظیمات پنجره چت", "Chat Window", 1000, 600, 70),
+            new ElementDef(Hud.HUD_CHAT, Category.STATUS, "Configurações da janela do chat", "Chat Window", 1000, 600, 70),
 
 
 
             // Buttons & Controls
 
-            new ElementDef(Hud.HUD_SHOOT_BTN, Category.BUTTONS, "دکمه شلیک نشونه‌گیری", "Aim Fire Button", 1920, 1080, 250),
+            new ElementDef(Hud.HUD_SHOOT_BTN, Category.BUTTONS, "Botão de mirar e atirar", "Aim Fire Button", 1920, 1080, 250),
 
-            new ElementDef(Hud.HUD_TAB, Category.BUTTONS, "دکمه Tab (لیست بازیکنان)", "Tab Button", 1920, 1080, 300),
+            new ElementDef(Hud.HUD_TAB, Category.BUTTONS, "Botão Tab (lista de jogadores)", "Tab Button", 1920, 1080, 300),
 
-            new ElementDef(Hud.HUD_VOICE_BTN, Category.BUTTONS, "دکمه ویس‌چت", "Voice Chat Button", 1920, 1080, 300),
+            new ElementDef(Hud.HUD_VOICE_BTN, Category.BUTTONS, "Botão de voz", "Voice Chat Button", 1920, 1080, 300),
 
-            new ElementDef(Hud.HUD_ENTER_CAR_BTN, Category.BUTTONS, "دکمه ورود به خودرو", "Enter Car Button", 1920, 1080, 300),
+            new ElementDef(Hud.HUD_ENTER_CAR_BTN, Category.BUTTONS, "Botão de entrar no veículo", "Enter Car Button", 1920, 1080, 300),
 
-            new ElementDef(Hud.HUD_CAMERA_BTN, Category.BUTTONS, "دکمه تعویض دوربین", "Camera Switch Button", 1920, 1080, 300),
+            new ElementDef(Hud.HUD_CAMERA_BTN, Category.BUTTONS, "Botão de trocar de câmera", "Camera Switch Button", 1920, 1080, 300),
 
     };
 
@@ -327,7 +327,7 @@ public class HudEditorDialog extends Dialog {
 
         TextView title = new TextView(getContext());
 
-        title.setText("⚙️ ویرایشگر و تنظیمات جامع هود (HUD Editor)");
+        title.setText("⚙️ Editor e configurações do HUD (HUD Editor)");
 
         title.setTextColor(Color.WHITE);
 
@@ -343,7 +343,7 @@ public class HudEditorDialog extends Dialog {
 
         TextView hint = new TextView(getContext());
 
-        hint.setText("تغییرات به صورت زنده اعمال می‌شوند");
+        hint.setText("As mudanças são aplicadas ao vivo");
 
         hint.setTextColor(0xFF81C784);
 
@@ -497,11 +497,11 @@ public class HudEditorDialog extends Dialog {
 
 
 
-        Button resetBtn = createActionButton("بازنشانی (Reset)", 0xFF37474F, 0xFFECEFF1);
+        Button resetBtn = createActionButton("Redefinir (Reset)", 0xFF37474F, 0xFFECEFF1);
 
-        Button closeBtn = createActionButton("انصراف (Cancel)", 0xFF424242, 0xFFE0E0E0);
+        Button closeBtn = createActionButton("Cancelar (Cancel)", 0xFF424242, 0xFFE0E0E0);
 
-        Button saveBtn = createActionButton("ذخیره تغییرات (Save)", 0xFF2E7D32, 0xFFFFFFFF);
+        Button saveBtn = createActionButton("Salvar alterações (Save)", 0xFF2E7D32, 0xFFFFFFFF);
 
 
 
@@ -561,7 +561,7 @@ public class HudEditorDialog extends Dialog {
 
             }
 
-            Toast.makeText(getContext(), "تنظیمات هود به حالت پیش‌فرض بازگشت", Toast.LENGTH_SHORT).show();
+            Toast.makeText(getContext(), "Configurações do HUD voltaram ao padrão", Toast.LENGTH_SHORT).show();
 
         });
 
@@ -595,7 +595,7 @@ public class HudEditorDialog extends Dialog {
 
             hud.saveHudConfig();
 
-            Toast.makeText(getContext(), "تنظیمات هود ذخیره شد", Toast.LENGTH_SHORT).show();
+            Toast.makeText(getContext(), "Configurações do HUD salvas", Toast.LENGTH_SHORT).show();
 
             dismiss();
 
@@ -821,7 +821,7 @@ public class HudEditorDialog extends Dialog {
 
         // Sliders: X, Y, Scale
 
-        row.barX = addSlider(card, "موقعیت افقی (X)", row.def.maxX, row.x, (val) -> {
+        row.barX = addSlider(card, "Posição horizontal (X)", row.def.maxX, row.x, (val) -> {
 
             row.x = val;
 
@@ -833,7 +833,7 @@ public class HudEditorDialog extends Dialog {
 
 
 
-        row.barY = addSlider(card, "موقعیت عمودی (Y)", row.def.maxY, row.y, (val) -> {
+        row.barY = addSlider(card, "Posição vertical (Y)", row.def.maxY, row.y, (val) -> {
 
             row.y = val;
 
@@ -845,7 +845,7 @@ public class HudEditorDialog extends Dialog {
 
 
 
-        row.barScale = addScaleSlider(card, "مقیاس / اندازه (Scale)", row.def.maxScale, row.scale, (val) -> {
+        row.barScale = addScaleSlider(card, "Escala / tamanho (Scale)", row.def.maxScale, row.scale, (val) -> {
 
             row.scale = val;
 
@@ -863,7 +863,7 @@ public class HudEditorDialog extends Dialog {
 
             int sensVal = (int) hud.hudSensitivity[Hud.HUD_SHOOT_BTN];
 
-            addSlider(card, "حساسیت چرخش دکمه شلیک (Sensitivity)", 800, sensVal, (val) -> {
+            addSlider(card, "Sensibilidade de giro do botão de tiro (Sensitivity)", 800, sensVal, (val) -> {
 
                 hud.hudSensitivity[Hud.HUD_SHOOT_BTN] = val;
 
@@ -935,7 +935,7 @@ public class HudEditorDialog extends Dialog {
 
         TextView title = new TextView(getContext());
 
-        title.setText("🚗 کیلومتر شمار پیش‌فرض لانچر (Launcher Speedometer)");
+        title.setText("🚗 Velocímetro padrão do launcher (Launcher Speedometer)");
 
         title.setTextColor(Color.WHITE);
 
@@ -949,7 +949,7 @@ public class HudEditorDialog extends Dialog {
 
         TextView desc = new TextView(getContext());
 
-        desc.setText("غیرفعال جهت جلوگیری از تداخل با سرعت‌سنج سرور (پیشنهادی)");
+        desc.setText("Desativado para não atrapalhar o velocímetro do servidor (recomendado)");
 
         desc.setTextColor(0xFF9E9E9E);
 
@@ -973,9 +973,9 @@ public class HudEditorDialog extends Dialog {
 
             Speedometer.s_bEnableSpeedometer = isChecked;
 
-            desc.setText(isChecked ? "فعال (سرعت‌سنج عقربه‌ای لانچر نمایش داده می‌شود)" :
+            desc.setText(isChecked ? "Ativado (o velocímetro de ponteiro do launcher será exibido)" :
 
-                    "غیرفعال جهت جلوگیری از تداخل با سرعت‌سنج سرور (پیشنهادی)");
+                    "Desativado para não atrapalhar o velocímetro do servidor (recomendado)");
 
             desc.setTextColor(isChecked ? 0xFF81C784 : 0xFF9E9E9E);
 
