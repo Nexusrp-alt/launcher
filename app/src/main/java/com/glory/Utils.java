@@ -83,6 +83,16 @@ public class Utils extends AppCompatActivity {
             try {
                 Wini w = new Wini(settings);
                 w.put("client", "server", serverId);
+                // Nexus RP: grava também o host e a porta do servidor escolhido
+                try {
+                    for (com.glory.launcher.network.Server s : App.getInstance().getServerList()) {
+                        if (s.getID() != null && s.getID() == serverId) {
+                            w.put("client", "host", s.getIP());
+                            w.put("client", "port", String.valueOf(s.getPort()));
+                            break;
+                        }
+                    }
+                } catch (Exception ignored) {}
                 String nick = com.glory.launcher.util.NicknameHelper.getNickname(context);
                 if (nick != null && !nick.isEmpty()) {
                     w.put("client", "name", nick);
@@ -255,15 +265,25 @@ public class Utils extends AppCompatActivity {
         } catch (Exception ignored) {}
 
         String[] candidates = new String[] {
-            "/storage/emulated/0/GloryMobile/files/",
-            "/storage/emulated/0/GloryMobile/",
+            "/storage/emulated/0/NexusMobile/files/",
+            "/storage/emulated/0/NexusMobile/",
             "/storage/emulated/0/GTA/files/",
             "/storage/emulated/0/GTA/",
             extRoot.isEmpty() ? "" : extRoot + "/GTA/files/",
             extRoot.isEmpty() ? "" : extRoot + "/GTA/",
             "/sdcard/GTA/files/",
             "/sdcard/GTA/",
-            extRoot.isEmpty() ? "" : extRoot + "/Android/data/com.gloryrp.app/files/", extRoot + "/Android/data/com.glory.game/files/"
+            extRoot.isEmpty() ? "" : extRoot + "/Android/data/com.nexus.launcher/files/", extRoot + "/Android/data/com.nexus.launcher/files/",
+            // Dados que já existem no celular de outro launcher ou do GTA SA original:
+            // SAMP Launcher Unity e GTA San Andreas (Rockstar).
+            "/storage/emulated/0/Android/data/com.sampunity.game/files/",
+            extRoot.isEmpty() ? "" : extRoot + "/Android/data/com.sampunity.game/files/",
+            "/storage/emulated/0/Android/data/com.rockstargames.gtasa/files/",
+            extRoot.isEmpty() ? "" : extRoot + "/Android/data/com.rockstargames.gtasa/files/",
+            "/storage/emulated/0/SAMP/",
+            "/storage/emulated/0/SAMP/files/",
+            extRoot.isEmpty() ? "" : extRoot + "/SAMP/",
+            extRoot.isEmpty() ? "" : extRoot + "/SAMP/files/"
         };
 
         for (String candidate : candidates) {
@@ -292,9 +312,9 @@ public class Utils extends AppCompatActivity {
 
                 String iniContent = "[client]\n"
                         + "name=" + nick + "\n"
-                        + "server=0\n"
-                        + "host=play.glory-rp.ir\n"
-                        + "port=7777\n"
+                        + "server=1\n"
+                        + "host=179.198.105.167\n"
+                        + "port=7711\n"
                         + "version=0.3.7\n"
                         + "password=\n"
                         + "autoaim=0\n\n"
@@ -331,12 +351,12 @@ public class Utils extends AppCompatActivity {
     public static String getDiagnosisInfo(Context context) {
         StringBuilder sb = new StringBuilder();
         boolean perm = hasStoragePermission(context);
-        sb.append("دسترسی حافظه (Storage Permission): ").append(perm ? "تایید شده (OK)" : "رد شده (DENIED!)").append("\n\n");
+        sb.append("Acesso ao armazenamento (Storage Permission): ").append(perm ? "Permitido (OK)" : "Negado (DENIED!)").append("\n\n");
 
-        sb.append("بررسی پوشه‌ها:\n");
+        sb.append("Verificando pastas:\n");
         String[] checks = new String[] {
-            "/storage/emulated/0/GloryMobile/",
-            "/storage/emulated/0/GloryMobile/files/",
+            "/storage/emulated/0/NexusMobile/",
+            "/storage/emulated/0/NexusMobile/files/",
             "/storage/emulated/0/GTA/",
             "/storage/emulated/0/GTA/files/"
         };
@@ -344,12 +364,12 @@ public class Utils extends AppCompatActivity {
             File f = new File(p);
             sb.append("• ").append(p).append(" -> ");
             if (!f.exists()) {
-                sb.append("وجود ندارد (not found)\n");
+                sb.append("não existe (not found)\n");
             } else {
-                sb.append("پوشه هست. محتویات: ");
+                sb.append("A pasta existe. Conteúdo: ");
                 String[] list = f.list();
                 if (list == null) {
-                    sb.append("عدم دسترسی به خواندن!\n");
+                    sb.append("sem acesso de leitura!\n");
                 } else {
                     sb.append(java.util.Arrays.toString(list)).append("\n");
                 }
