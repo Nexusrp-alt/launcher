@@ -15,7 +15,6 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.VideoView;
 
-
 import android.util.Log;
 
 import java.io.*;
@@ -30,7 +29,6 @@ public class LoadGameActivity extends AppCompatActivity {
     private TextView currentFileText;
     private TextView downloadProgressText;
     private VideoView introVideoView;
-    
 
     private static final String CACHE_URL = "https://www.dropbox.com/scl/fi/u8y9e01rnrngvpl6bw0s4/cache.zip?rlkey=kz6qoesrulpwsr8jmegqkim9r&st=hps2dq1o&dl=1";
     private static final String CACHE_ZIP_PATH = Environment.getExternalStorageDirectory() + "/Android/data/com.glory.game/cache.zip";
@@ -52,7 +50,6 @@ public class LoadGameActivity extends AppCompatActivity {
 
         setContentView(R.layout.launcher_load_game_activity);
 
-        
         trackScreenView("LoadGameActivity");
 
         boolean isReinstall = getIntent().getBooleanExtra("is_reinstall", false);
@@ -110,54 +107,19 @@ public class LoadGameActivity extends AppCompatActivity {
     }
 
     private void trackScreenView(String screenName) {
-        try {
-            Bundle bundle = new Bundle();
-            
-            
-            
-        } catch (Exception e) {
-            
-        }
+        // Nexus RP: sem Firebase (analytics removido)
     }
 
     private void trackInstallStarted(boolean isReinstall) {
-        try {
-            Bundle bundle = new Bundle();
-            bundle.putString("install_type", isReinstall ? "reinstall" : "first_install");
-            bundle.putString("cache_url", CACHE_URL);
-            bundle.putBoolean("is_reinstall", isReinstall);
-            
-            
-        } catch (Exception e) {
-            
-        }
+        // Nexus RP: sem Firebase (analytics removido)
     }
 
     private void trackInstallProgress(int progress, String stage) {
-        try {
-            Bundle bundle = new Bundle();
-            bundle.putInt("progress", progress);
-            bundle.putString("stage", stage);
-            
-        } catch (Exception e) {
-            
-        }
+        // Nexus RP: sem Firebase (analytics removido)
     }
 
     private void trackInstallCompleted(boolean success, String errorMessage, boolean isReinstall) {
-        try {
-            Bundle bundle = new Bundle();
-            bundle.putString("status", success ? "success" : "failed");
-            bundle.putBoolean("is_reinstall", isReinstall);
-            if (!success) {
-                bundle.putString("error_message", errorMessage);
-            }
-            bundle.putString("install_type", isReinstall ? "reinstall" : "first_install");
-            
-            
-        } catch (Exception e) {
-            
-        }
+        // Nexus RP: sem Firebase (analytics removido)
     }
 
     private void initViews() {
