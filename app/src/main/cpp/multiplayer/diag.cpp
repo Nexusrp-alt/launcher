@@ -58,7 +58,7 @@ static void GetDiagPath(char* outPath, size_t outSize, const char* filename)
     if (g_pszStorage && g_pszStorage[0]) {
         snprintf(outPath, outSize, "%s%s", g_pszStorage, filename);
     } else {
-        snprintf(outPath, outSize, "/storage/emulated/0/GloryMobile/%s", filename);
+        snprintf(outPath, outSize, "/storage/emulated/0/NexusMobile/%s", filename);
     }
 }
 
