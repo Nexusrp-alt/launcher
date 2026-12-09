@@ -10,7 +10,6 @@ import android.view.View;
 import android.view.WindowManager;
 import android.widget.Toast;
 
-
 import com.joom.paranoid.Obfuscate;
 import com.glory.game.ui.AttachEdit;
 import com.glory.game.ui.CustomKeyboard;
@@ -106,8 +105,6 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
     }
 
     public void exitGame() {
-        
-
         finishAndRemoveTask();
         System.exit(0);
     }
