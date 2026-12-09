@@ -1,0 +1,38 @@
+<resources>
+    <string name="app_name">Nexus</string>
+    <string name="players_list_header_dialog">Lista de jogadores</string>
+    <string name="players_list_header_first_column">ID</string>
+    <string name="players_list_header_fourth_column">Ping</string>
+    <string name="players_list_header_second_column">Nome</string>
+    <string name="players_list_header_third_column">Nível</string>
+    <string name="players_list_search_hint">Buscar jogador...</string>
+    <string name="buildVersion">Build v1.0 (arm64-v8a)</string>
+    <string name="enterNik">Digite seu nome de usuário</string>
+    <string name="minLengthNik">O nome precisa ter no mínimo 4 letras</string>
+    <string name="mustContains_">O nome precisa ter "_" (exemplo: Nome_Sobrenome)</string>
+    <string name="nik">Nome_Sobrenome</string>
+    <string name="game_files_not_found_title">Arquivos do jogo não encontrados</string>
+    <string name="game_files_not_found_desc">Arquivos do jogo não encontrados!\n\nColoque a pasta de dados neste caminho:\n/storage/emulated/0/NexusMobile/\n\nCom as pastas: anim, audio, data, models, texdb e SAMP\nDepois de colocar os arquivos, abra o jogo de novo.</string>
+    <string name="dialog_ok">OK</string>
+
+    <!-- Launcher Home Strings -->
+    <string name="home_menu">Menu</string>
+    <string name="home_play">Entrar no jogo</string>
+    <string name="home_nickname_hint">Nome de usuário</string>
+    <string name="home_data_status_title">Status dos dados do jogo</string>
+    <string name="home_data_complete">Dados encontrados</string>
+    <string name="home_data_incomplete">Dados incompletos</string>
+    <string name="home_data_missing">Dados não encontrados</string>
+    <string name="home_download_prompt">Quer que a gente baixe os dados para você?</string>
+    <string name="home_settings_soon">O menu e as configurações estarão disponíveis em breve</string>
+    <string name="home_data_needed_toast">Para entrar, primeiro instale os dados completos do jogo</string>
+    <string name="home_downloader_soon">O download automático dos dados estará disponível em breve</string>
+    <string name="desc_telegram">Discord do Nexus RP</string>
+    <string name="desc_soroush">Discord do Nexus RP</string>
+    <string name="desc_aparat">Discord do Nexus RP</string>
+    <string name="desc_website">Discord do Nexus RP</string>
+    <string name="desc_settings">Configurações e menu</string>
+    <string name="desc_edit_nick">Editar nome de usuário</string>
+    <string name="desc_play">Botão para entrar no jogo</string>
+    <string name="desc_data_status">Status dos dados do jogo</string>
+</resources>
