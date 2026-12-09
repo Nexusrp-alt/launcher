@@ -30,7 +30,6 @@ import com.glory.game.SAMP;
 import com.glory.game.ui.LoadingScreen;
 import com.glory.launcher.api.API;
 
-
 import org.ini4j.Wini;
 
 import java.io.File;
@@ -39,7 +38,6 @@ import java.io.IOException;
 public class HomeActivity extends AppCompatActivity {
     private static final String TAG = "HomeActivity";
     private Handler handler = new Handler(Looper.getMainLooper());
-    
 
     private EditText nicknameEditText;
     private ConstraintLayout donateButton, logButton, playButton;
@@ -67,7 +65,6 @@ public class HomeActivity extends AppCompatActivity {
 
             Log.d(TAG, "ContentView set");
 
-            
 
             initLoadingScreen();
 
@@ -99,20 +96,6 @@ public class HomeActivity extends AppCompatActivity {
             prefs.edit().remove("from_game_return").apply();
         }
         return fromGame;
-    }
-
-    
-        try {
-            
-            
-                trackAppOpen();
-            } else {
-                
-            }
-        } catch (Exception e) {
-            
-            
-        }
     }
 
     private void initLoadingScreen() {
@@ -279,53 +262,15 @@ public class HomeActivity extends AppCompatActivity {
     }
 
     private void trackAppOpen() {
-        
-            
-            return;
-        }
-
-        try {
-            Bundle bundle = new Bundle();
-            
-            
-            
-            Log.d(TAG, "App open event logged");
-        } catch (Exception e) {
-            Log.e(TAG, "Error logging app open: " + e.getMessage());
-        }
+        // Nexus RP: sem Firebase (analytics removido)
     }
 
     private void trackButtonClick(String buttonName) {
-        
-            
-            return;
-        }
-
-        try {
-            Bundle bundle = new Bundle();
-            bundle.putString("button_name", buttonName);
-            bundle.putString("screen", "HomeActivity");
-            
-            Log.d(TAG, "Button click: " + buttonName);
-        } catch (Exception e) {
-            Log.e(TAG, "Error logging button click: " + e.getMessage());
-        }
+        // Nexus RP: sem Firebase (analytics removido)
     }
 
     private void trackGameLaunch() {
-        
-            
-            return;
-        }
-
-        try {
-            Bundle bundle = new Bundle();
-            bundle.putBoolean("cache_installed", isCacheInstalled());
-            
-            Log.d(TAG, "Game launch event logged");
-        } catch (Exception e) {
-            Log.e(TAG, "Error logging game launch: " + e.getMessage());
-        }
+        // Nexus RP: sem Firebase (analytics removido)
     }
 
     private void initViews() {
@@ -671,19 +616,7 @@ public class HomeActivity extends AppCompatActivity {
     }
 
     private void trackCacheInstallStarted() {
-        
-            
-            return;
-        }
-
-        try {
-            Bundle bundle = new Bundle();
-            bundle.putString("install_type", "cache_installation");
-            
-            Log.d(TAG, "Cache install started");
-        } catch (Exception e) {
-            Log.e(TAG, "Error logging install start: " + e.getMessage());
-        }
+        // Nexus RP: sem Firebase (analytics removido)
     }
 
     public static void hideKeyboard(Activity activity) {
