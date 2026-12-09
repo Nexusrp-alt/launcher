@@ -29,7 +29,7 @@ import com.glory.game.R;
 import com.glory.game.SAMP;
 import com.glory.game.ui.LoadingScreen;
 import com.glory.launcher.api.API;
-import com.google.firebase.analytics.FirebaseAnalytics;
+
 
 import org.ini4j.Wini;
 
@@ -39,7 +39,7 @@ import java.io.IOException;
 public class HomeActivity extends AppCompatActivity {
     private static final String TAG = "HomeActivity";
     private Handler handler = new Handler(Looper.getMainLooper());
-    private FirebaseAnalytics mFirebaseAnalytics;
+    
 
     private EditText nicknameEditText;
     private ConstraintLayout donateButton, logButton, playButton;
@@ -67,7 +67,7 @@ public class HomeActivity extends AppCompatActivity {
 
             Log.d(TAG, "ContentView set");
 
-            initFirebaseAnalytics();
+            
 
             initLoadingScreen();
 
@@ -101,17 +101,17 @@ public class HomeActivity extends AppCompatActivity {
         return fromGame;
     }
 
-    private void initFirebaseAnalytics() {
+    
         try {
-            mFirebaseAnalytics = FirebaseAnalytics.getInstance(this);
-            if (mFirebaseAnalytics != null) {
+            
+            
                 trackAppOpen();
             } else {
-                Log.w(TAG, "FirebaseAnalytics is null");
+                
             }
         } catch (Exception e) {
-            Log.e(TAG, "Error getting FirebaseAnalytics: " + e.getMessage());
-            mFirebaseAnalytics = null;
+            
+            
         }
     }
 
@@ -279,16 +279,16 @@ public class HomeActivity extends AppCompatActivity {
     }
 
     private void trackAppOpen() {
-        if (mFirebaseAnalytics == null) {
-            Log.w(TAG, "FirebaseAnalytics is null, skipping app open event");
+        
+            
             return;
         }
 
         try {
             Bundle bundle = new Bundle();
-            bundle.putString(FirebaseAnalytics.Param.SCREEN_NAME, "HomeActivity");
-            bundle.putString(FirebaseAnalytics.Param.SCREEN_CLASS, "HomeActivity");
-            mFirebaseAnalytics.logEvent(FirebaseAnalytics.Event.APP_OPEN, bundle);
+            
+            
+            
             Log.d(TAG, "App open event logged");
         } catch (Exception e) {
             Log.e(TAG, "Error logging app open: " + e.getMessage());
@@ -296,8 +296,8 @@ public class HomeActivity extends AppCompatActivity {
     }
 
     private void trackButtonClick(String buttonName) {
-        if (mFirebaseAnalytics == null) {
-            Log.w(TAG, "FirebaseAnalytics is null, skipping button click event");
+        
+            
             return;
         }
 
@@ -305,7 +305,7 @@ public class HomeActivity extends AppCompatActivity {
             Bundle bundle = new Bundle();
             bundle.putString("button_name", buttonName);
             bundle.putString("screen", "HomeActivity");
-            mFirebaseAnalytics.logEvent("button_click", bundle);
+            
             Log.d(TAG, "Button click: " + buttonName);
         } catch (Exception e) {
             Log.e(TAG, "Error logging button click: " + e.getMessage());
@@ -313,15 +313,15 @@ public class HomeActivity extends AppCompatActivity {
     }
 
     private void trackGameLaunch() {
-        if (mFirebaseAnalytics == null) {
-            Log.w(TAG, "FirebaseAnalytics is null, skipping game launch event");
+        
+            
             return;
         }
 
         try {
             Bundle bundle = new Bundle();
             bundle.putBoolean("cache_installed", isCacheInstalled());
-            mFirebaseAnalytics.logEvent("game_launch", bundle);
+            
             Log.d(TAG, "Game launch event logged");
         } catch (Exception e) {
             Log.e(TAG, "Error logging game launch: " + e.getMessage());
@@ -671,15 +671,15 @@ public class HomeActivity extends AppCompatActivity {
     }
 
     private void trackCacheInstallStarted() {
-        if (mFirebaseAnalytics == null) {
-            Log.w(TAG, "FirebaseAnalytics is null, skipping cache install event");
+        
+            
             return;
         }
 
         try {
             Bundle bundle = new Bundle();
             bundle.putString("install_type", "cache_installation");
-            mFirebaseAnalytics.logEvent("install_started", bundle);
+            
             Log.d(TAG, "Cache install started");
         } catch (Exception e) {
             Log.e(TAG, "Error logging install start: " + e.getMessage());
