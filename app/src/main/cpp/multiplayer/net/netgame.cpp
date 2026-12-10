@@ -508,7 +508,7 @@ void CNetGame::ShutdownForGameModeRestart()
 	MicroIcon::Hide();
 	Network::OnRaknetDisconnect();
 
-	if (pUI) pUI->chat()->addInfoMessage("Server dar hale restart shodan ast...");
+	if (pUI) pUI->chat()->addInfoMessage("O servidor esta reiniciando...");
 }
 
 int iVehiclePoolProcessFlag = 0;
@@ -548,7 +548,7 @@ void CNetGame::ProcessConnecting()
 	if (GetTickCount() - m_dwLastConnectAttempt > 1000/*3000*/)
 	{
 		//if (pUI) pUI->chat()->addDebugMessage("Connecting to %s:%d...", m_szHostOrIp, m_iPort);
-		if (pUI) pUI->chat()->addDebugMessage("Dar hale vasl shodan be server...");
+		if (pUI) pUI->chat()->addDebugMessage("Conectando ao servidor...");
 
 		m_pRakClient->Connect(m_szHostOrIp, m_iPort, 0, 0, 2);
 
@@ -587,7 +587,7 @@ void CNetGame::Packet_AuthKey(Packet *pkt)
 // 0.3.7
 void CNetGame::Packet_ConnectAttemptFailed(Packet *pkt)
 {
-	if (pUI) pUI->chat()->addDebugMessage("Server pasokh nadad. Mojadadan talash mishavad...");
+	if (pUI) pUI->chat()->addDebugMessage("O servidor nao respondeu. Tentando de novo...");
 	if (pAudioStream) { //add new
 		pAudioStream->Stop(true);
 	}
@@ -601,7 +601,7 @@ void CNetGame::Packet_ConnectAttemptFailed(Packet *pkt)
 // 0.3.7
 void CNetGame::Packet_NoFreeIncomingConnections(Packet *pkt)
 {
-	if(pUI) pUI->chat()->addDebugMessage("Server por ast. Mojadadan talash mishavad...");
+	if(pUI) pUI->chat()->addDebugMessage("O servidor esta cheio. Tentando de novo...");
 	SpeakerList::Hide(); //addnew
 	MicroIcon::Hide();
 	SetGameState(GAMESTATE_WAIT_CONNECT);
@@ -612,7 +612,7 @@ void CNetGame::Packet_NoFreeIncomingConnections(Packet *pkt)
 // 0.3.7
 void CNetGame::Packet_DisconnectionNotification(Packet *pkt)
 {
-	if (pUI) pUI->chat()->addDebugMessage("Server etesal ra ghat kard.");
+	if (pUI) pUI->chat()->addDebugMessage("O servidor fechou a conexao.");
 	if (pAudioStream) {
 		pAudioStream->Stop(true);
 	}
@@ -639,7 +639,7 @@ void CNetGame::Packet_ConnectionSucceeded(Packet *pkt)
 	bsSuccAuth.Read(uiChallenge);
 	uiChallenge ^= iVersion;
 
-	if (pUI) pUI->chat()->addDebugMessage("Motesel shodid. Dar hale vorood be bazi...");
+	if (pUI) pUI->chat()->addDebugMessage("Conectado. Entrando no jogo...");
 
 	SetGameState(GAMESTATE_AWAIT_JOIN);
 
@@ -677,17 +677,17 @@ void CNetGame::Packet_ConnectionSucceeded(Packet *pkt)
 // 0.3.7
 void CNetGame::Packet_FailedInitializeEncription(Packet *pkt)
 {
-	if (pUI) pUI->chat()->addDebugMessage("Khata dar sakhte ramznevisi.");
+	if (pUI) pUI->chat()->addDebugMessage("Erro ao criar a criptografia.");
 }
 // 0.3.7
 void CNetGame::Packet_ConnectionBanned(Packet *pkt)
 {
-	if (pUI) pUI->chat()->addDebugMessage("Shoma az in server mahroom (Ban) hastid.");
+	if (pUI) pUI->chat()->addDebugMessage("Voce foi banido deste servidor.");
 }
 // 0.3.7
 void CNetGame::Packet_InvalidPassword(Packet *pkt)
 {
-	if (pUI) pUI->chat()->addDebugMessage("Ramze vurood be server eshtebah ast.");
+	if (pUI) pUI->chat()->addDebugMessage("A senha do servidor esta errada.");
 	m_pRakClient->Disconnect(0);
 }
 // 0.3.7
@@ -697,7 +697,7 @@ void CNetGame::Packet_ConnectionLost(Packet *pkt)
 		m_pRakClient->Disconnect(0);
 	}
 
-	if (pUI) pUI->chat()->addDebugMessage("Etesal ghat shod. Talashe mojadad baraye etesal...");
+	if (pUI) pUI->chat()->addDebugMessage("Conexao perdida. Tentando conectar de novo...");
 	ShutdownForGameModeRestart();
 
 	CPlayerPool *pPlayerPool = GetPlayerPool();
