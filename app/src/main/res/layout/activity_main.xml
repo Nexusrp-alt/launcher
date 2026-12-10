@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/loadingapp">
+    android:background="@drawable/nexus_bg_app">
 
     <!-- TOP BAR: Nickname Box (Start Corner) -->
     <LinearLayout
@@ -129,7 +129,7 @@
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
         android:text="@string/home_download_prompt"
-        android:textColor="@color/btn_download_text_dark"
+        android:textColor="#FFFFFF"
         android:textSize="12sp"
         android:visibility="gone"
         app:layout_constraintEnd_toEndOf="@+id/card_game_data"
@@ -196,6 +196,20 @@
             android:src="@drawable/ic_icon_web_1" />
     </LinearLayout>
 
+    <!-- Logo Nexus -->
+    <ImageView
+        android:id="@+id/iv_main_logo"
+        android:layout_width="170dp"
+        android:layout_height="110dp"
+        android:contentDescription="Nexus RP"
+        android:scaleType="fitCenter"
+        app:srcCompat="@drawable/logobg"
+        app:layout_constraintBottom_toTopOf="@+id/btn_play"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/card_game_data"
+        app:layout_constraintVertical_bias="0.4" />
+
     <!-- BOTTOM: Primary Play Button -->
     <LinearLayout
         android:id="@+id/btn_play"
@@ -223,7 +237,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="@font/montserrat_bold"
             android:text="@string/home_play"
-            android:textColor="#14091F"
+            android:textColor="#FFFFFF"
             android:textSize="17sp" />
     </LinearLayout>
 

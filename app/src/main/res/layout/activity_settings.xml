@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0F1117"
+    android:background="#14091F"
     android:layoutDirection="rtl">
 
     <!-- Header Toolbar -->
@@ -12,7 +12,7 @@
         android:id="@+id/settings_header"
         android:layout_width="match_parent"
         android:layout_height="56dp"
-        android:background="#161822"
+        android:background="#1F1230"
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
         app:layout_constraintEnd_toEndOf="parent"
@@ -87,7 +87,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/montserrat_semibold"
                 android:text="Layout da interface e do HUD (Estilo do HUD)"
-                android:textColor="#FFA000"
+                android:textColor="#00E5FF"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -139,7 +139,7 @@
                             android:id="@+id/radio_hud_nexus"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:buttonTint="#FFA000"
+                            android:buttonTint="#00E5FF"
                             android:checked="true"
                             android:clickable="false" />
                     </LinearLayout>
@@ -187,7 +187,7 @@
                             android:id="@+id/radio_hud_classic"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:buttonTint="#FFA000"
+                            android:buttonTint="#00E5FF"
                             android:checked="false"
                             android:clickable="false" />
                     </LinearLayout>
@@ -214,7 +214,7 @@
                 android:layout_marginTop="20dp"
                 android:fontFamily="@font/montserrat_semibold"
                 android:text="Taxa de quadros e desempenho"
-                android:textColor="#FFA000"
+                android:textColor="#00E5FF"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -260,7 +260,7 @@
                         android:layout_weight="1"
                         android:background="@drawable/settings_pill_selected_bg"
                         android:text="60 FPS"
-                        android:textColor="#101014"
+                        android:textColor="#FFFFFF"
                         android:textSize="12sp"
                         android:textStyle="bold" />
 
@@ -292,7 +292,7 @@
                     android:layout_height="1dp"
                     android:layout_marginTop="12dp"
                     android:layout_marginBottom="10dp"
-                    android:background="#262A38" />
+                    android:background="#3A2A55" />
 
                 <!-- FPS Counter Toggle -->
                 <LinearLayout
@@ -335,7 +335,7 @@
                     android:layout_height="1dp"
                     android:layout_marginTop="10dp"
                     android:layout_marginBottom="10dp"
-                    android:background="#262A38" />
+                    android:background="#3A2A55" />
 
                 <!-- Fast Connect Toggle -->
                 <LinearLayout
@@ -386,7 +386,7 @@
                 android:layout_marginTop="20dp"
                 android:fontFamily="@font/montserrat_semibold"
                 android:text="Janela do chat"
-                android:textColor="#FFA000"
+                android:textColor="#00E5FF"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -437,7 +437,7 @@
                     android:layout_height="1dp"
                     android:layout_marginTop="10dp"
                     android:layout_marginBottom="10dp"
-                    android:background="#262A38" />
+                    android:background="#3A2A55" />
 
                 <!-- Chat Box Width -->
                 <LinearLayout
@@ -478,7 +478,7 @@
                     android:layout_height="1dp"
                     android:layout_marginTop="10dp"
                     android:layout_marginBottom="10dp"
-                    android:background="#262A38" />
+                    android:background="#3A2A55" />
 
                 <!-- Chat Lines Count -->
                 <LinearLayout
@@ -526,7 +526,7 @@
                 android:layout_marginTop="20dp"
                 android:fontFamily="@font/montserrat_semibold"
                 android:text="Som e comunicação (Áudio e voz)"
-                android:textColor="#FFA000"
+                android:textColor="#00E5FF"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -608,7 +608,7 @@
                     android:background="@drawable/nexus_btn_primary_amber"
                     android:fontFamily="@font/montserrat_semibold"
                     android:text="Salvar configurações"
-                    android:textColor="#101014"
+                    android:textColor="#FFFFFF"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 

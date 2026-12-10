@@ -2,8 +2,8 @@
 <androidx.constraintlayout.widget.ConstraintLayout android:focusable="true" android:clickable="true" android:layout_width="fill_parent" android:layout_height="fill_parent"
   xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
     <FrameLayout android:layout_width="fill_parent" android:layout_height="fill_parent">
-        <ImageView android:background="#ff1d1620" android:layout_width="fill_parent" android:layout_height="fill_parent" android:scaleType="fitXY" />
-        <ImageView android:layout_width="fill_parent" android:layout_height="fill_parent" android:scaleType="fitXY" app:srcCompat="@drawable/bg_splash" />
+        <ImageView android:background="#14091F" android:layout_width="fill_parent" android:layout_height="fill_parent" android:scaleType="fitXY" />
+        <ImageView android:layout_width="fill_parent" android:layout_height="fill_parent" android:scaleType="fitXY" app:srcCompat="@drawable/nexus_bg_app" />
     </FrameLayout>
     <TextView android:textSize="@dimen/_14sdp" android:textColor="#ffffffff" android:id="@+id/textView" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/_30sdp" android:text="Ajuda" android:fontFamily="@font/montserrat_bold" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintStart_toStartOf="parent" app:layout_constraintTop_toTopOf="parent" />
     <ImageButton android:id="@+id/btn_close" android:background="@drawable/ic_exit_help" android:layout_width="@dimen/_20sdp" android:layout_height="@dimen/_20sdp" app:layout_constraintBottom_toBottomOf="@+id/textView" app:layout_constraintEnd_toEndOf="@+id/linearLayout10" app:layout_constraintTop_toTopOf="@+id/textView" />

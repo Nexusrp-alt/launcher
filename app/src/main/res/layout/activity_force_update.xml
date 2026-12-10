@@ -12,7 +12,7 @@
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:scaleType="centerCrop"
-        android:src="@drawable/launcher_home_background"
+        android:src="@drawable/bg_choose_server_photo"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -98,7 +98,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Sua versão: 1.0.0 ← Nova versão: 1.0.1"
-                android:textColor="#F5A30A"
+                android:textColor="#00E5FF"
                 android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>

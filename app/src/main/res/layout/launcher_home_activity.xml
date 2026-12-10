@@ -1,195 +1,291 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+<!-- Nexus RP v1.9 — Home (HomeActivity). Identidade Nexus: fundo escuro violeta + neon violeta/ciano.
+     IDs preservados: mk, name, donate_btn, log_btn, play_btn, tg_btn, vk_btn, web_btn. -->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
+
+    <!-- Fundo: gradiente Nexus (violeta escuro + brilho ciano) -->
     <ImageView
         android:id="@+id/mk"
-        android:background="@drawable/launcher_home_background"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:scaleType="center"/>
+        android:background="@drawable/nexus_bg_app"
+        android:scaleType="centerCrop" />
 
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:background="@drawable/launcher_home_name_bg"
+    <!-- Logo Nexus -->
+    <ImageView
+        android:id="@+id/iv_home_logo"
         android:layout_width="0dp"
         android:layout_height="0dp"
+        android:layout_marginTop="12dp"
+        android:contentDescription="Nexus RP"
+        android:scaleType="fitCenter"
+        app:srcCompat="@drawable/logobg"
         app:layout_constraintEnd_toEndOf="@+id/delimiter_v_line"
-        app:layout_constraintHeight_percent="0.1"
+        app:layout_constraintHeight_percent="0.30"
         app:layout_constraintStart_toStartOf="@+id/start_v_line"
-        app:layout_constraintTop_toTopOf="@+id/start_h_line">
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintWidth_percent="0.20" />
+
+    <TextView
+        android:id="@+id/tv_home_tagline"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/montserrat_semibold"
+        android:text="ROLEPLAY BRASILEIRO"
+        android:textColor="#00E5FF"
+        android:textSize="11sp"
+        android:letterSpacing="0.2"
+        app:layout_constraintEnd_toEndOf="@+id/iv_home_logo"
+        app:layout_constraintStart_toStartOf="@+id/iv_home_logo"
+        app:layout_constraintTop_toBottomOf="@+id/iv_home_logo" />
+
+    <!-- Cartão do nick -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/card_nickname"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="@drawable/nexus_bg_input"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        app:layout_constraintEnd_toEndOf="@+id/delimiter_v_line"
+        app:layout_constraintHeight_percent="0.11"
+        app:layout_constraintStart_toStartOf="@+id/start_v_line"
+        app:layout_constraintTop_toBottomOf="@+id/tv_home_tagline">
+
+        <ImageView
+            android:id="@+id/iv_home_user_icon"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:src="@drawable/ic_user"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
         <EditText
-            android:textSize="@dimen/_8sdp"
-            android:textStyle="italic"
-            android:textColor="#ffffffff"
-            android:textColorHint="#797b80"
-            android:gravity="center"
             android:id="@+id/name"
-            android:background="@android:color/transparent"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
             android:layout_width="0dp"
             android:layout_height="match_parent"
+            android:layout_marginStart="10dp"
+            android:background="@android:color/transparent"
+            android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_@,."
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:fontFamily="@font/montserrat_semibold"
+            android:gravity="center_vertical"
             android:hint="Nome_Sobrenome"
+            android:imeOptions="flagNoExtractUi|flagNoFullscreen|actionDone"
             android:maxLines="1"
             android:singleLine="true"
-            android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_@,."
-            android:imeOptions="flagNoExtractUi|flagNoFullscreen|actionDone"
-            android:fontFamily="@font/montserrat_semibold"
+            android:textColor="#FFFFFFFF"
+            android:textColorHint="#7A7395"
+            android:textSize="15sp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"/>
+            app:layout_constraintStart_toEndOf="@+id/iv_home_user_icon"
+            app:layout_constraintTop_toTopOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <!-- Loja -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/donate_btn"
-        android:background="@drawable/launcher_home_info_bg"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        app:layout_constraintHeight_percent="0.125"
+        android:background="@drawable/nexus_bg_card"
+        android:clickable="true"
+        android:focusable="true"
+        android:foreground="?android:attr/selectableItemBackground"
+        app:layout_constraintEnd_toStartOf="@+id/log_btn"
+        app:layout_constraintHeight_percent="0.13"
+        app:layout_constraintHorizontal_chainStyle="spread"
         app:layout_constraintStart_toStartOf="@+id/start_v_line"
-        app:layout_constraintTop_toTopOf="@+id/end_h_line"
-        app:layout_constraintWidth_percent="0.3">
-        <LinearLayout
-            android:gravity="center"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent">
-            <ImageView
-                android:background="@drawable/launcher_home_donate_ic"
-                android:layout_width="@dimen/_20sdp"
-                android:layout_height="@dimen/_20sdp"/>
-            <TextView
-                android:textSize="@dimen/_9sdp"
-                android:textColor="#ffffff"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Loja"
-                android:textAllCaps="true"
-                android:fontFamily="@font/montserrat_semibold"
-                android:layout_marginStart="@dimen/_5sdp"/>
-        </LinearLayout>
-    </androidx.constraintlayout.widget.ConstraintLayout>
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:id="@+id/log_btn"
-        android:background="@drawable/launcher_home_info_bg"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintHeight_percent="0.125"
-        app:layout_constraintStart_toStartOf="@+id/start_v_line"
-        app:layout_constraintTop_toBottomOf="@+id/donate_btn"
-        app:layout_constraintWidth_percent="0.3">
-        <LinearLayout
-            android:gravity="center"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent">
-            <ImageView
-                android:background="@drawable/launcher_home_log_ic"
-                android:layout_width="@dimen/_20sdp"
-                android:layout_height="@dimen/_20sdp"/>
-            <TextView
-                android:textSize="@dimen/_9sdp"
-                android:textColor="#50ffffff"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Enviar relatório"
-                android:textAllCaps="true"
-                android:fontFamily="@font/montserrat_semibold"
-                android:layout_marginStart="@dimen/_20sdp"/>
-        </LinearLayout>
-    </androidx.constraintlayout.widget.ConstraintLayout>
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:id="@+id/play_btn"
-        android:background="@drawable/launcher_home_play"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        app:layout_constraintBottom_toBottomOf="@+id/log_btn"
-        app:layout_constraintEnd_toStartOf="@+id/end_v_line"
-        app:layout_constraintHeight_percent="0.125"
-        app:layout_constraintWidth_percent="0.2">
+        app:layout_constraintTop_toBottomOf="@+id/card_nickname">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:gravity="center"
-            tools:layout_editor_absoluteX="0dp"
-            tools:layout_editor_absoluteY="0dp">
+            android:orientation="horizontal">
 
             <ImageView
-                android:layout_width="@dimen/_15sdp"
-                android:layout_height="@dimen/_15sdp"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:background="@drawable/launcher_home_donate_ic" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:fontFamily="@font/montserrat_bold"
+                android:text="Loja"
+                android:textAllCaps="true"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <!-- Enviar relatório -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/log_btn"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="@drawable/nexus_bg_card"
+        android:clickable="true"
+        android:focusable="true"
+        android:foreground="?android:attr/selectableItemBackground"
+        app:layout_constraintBottom_toBottomOf="@+id/donate_btn"
+        app:layout_constraintEnd_toEndOf="@+id/delimiter_v_line"
+        app:layout_constraintStart_toEndOf="@+id/donate_btn"
+        app:layout_constraintTop_toTopOf="@+id/donate_btn">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:background="@drawable/launcher_home_log_ic" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:fontFamily="@font/montserrat_semibold"
+                android:text="Enviar relatório"
+                android:textAllCaps="true"
+                android:textColor="#C3B5D9"
+                android:textSize="11sp" />
+        </LinearLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <!-- Botão JOGAR — destaque violeta -> ciano -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/play_btn"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="@drawable/nexus_btn_primary_selector"
+        android:clickable="true"
+        android:focusable="true"
+        android:foreground="?android:attr/selectableItemBackground"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toStartOf="@+id/end_v_line"
+        app:layout_constraintHeight_percent="0.16"
+        app:layout_constraintTop_toTopOf="@+id/end_h_line"
+        app:layout_constraintWidth_percent="0.22">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
                 android:background="@drawable/launcher_home_play_ic" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/_5sdp"
-                android:fontFamily="@font/montserrat_semibold"
+                android:layout_marginStart="8dp"
+                android:fontFamily="@font/montserrat_bold"
                 android:text="Iniciar jogo"
                 android:textAllCaps="true"
-                android:textColor="#ffffffff"
-                android:textSize="@dimen/_11sdp" />
+                android:textColor="#FFFFFF"
+                android:textSize="15sp" />
         </LinearLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <!-- Redes sociais -->
     <LinearLayout
-        android:gravity="end|center_vertical"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center"
         android:orientation="vertical"
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="@+id/end_v_line"
-        app:layout_constraintWidth_percent="0.1">
+        app:layout_constraintTop_toTopOf="parent">
+
         <ImageView
             android:id="@+id/tg_btn"
-            android:background="@drawable/launcher_home_tg"
-            android:layout_width="@dimen/_40sdp"
-            android:layout_height="@dimen/_40sdp"/>
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/btn_round_social_bg"
+            android:padding="10dp"
+            android:src="@drawable/telegram" />
+
         <ImageView
             android:id="@+id/vk_btn"
-            android:background="@drawable/launcher_home_vk"
-            android:layout_width="@dimen/_40sdp"
-            android:layout_height="@dimen/_40sdp"
-            android:layout_marginTop="@dimen/_5sdp"/>
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/btn_round_social_bg"
+            android:padding="10dp"
+            android:src="@drawable/instagram" />
+
         <ImageView
             android:id="@+id/web_btn"
-            android:background="@drawable/launcher_home_web"
-            android:layout_width="@dimen/_40sdp"
-            android:layout_height="@dimen/_40sdp"
-            android:layout_marginTop="@dimen/_5sdp"/>
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/btn_round_social_bg"
+            android:padding="10dp"
+            android:src="@drawable/ic_icon_web_1" />
     </LinearLayout>
+
+    <!-- Versão -->
+    <TextView
+        android:id="@+id/tv_home_version"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp"
+        android:fontFamily="@font/montserrat_semibold"
+        android:text="Nexus RP • v1.9"
+        android:textColor="#7A7395"
+        android:textSize="11sp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="@+id/start_v_line" />
+
     <androidx.constraintlayout.widget.Guideline
-        android:orientation="horizontal"
         android:id="@+id/start_h_line"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        app:layout_constraintGuide_percent="0.05"/>
-    <androidx.constraintlayout.widget.Guideline
         android:orientation="horizontal"
+        app:layout_constraintGuide_percent="0.05" />
+    <androidx.constraintlayout.widget.Guideline
         android:id="@+id/end_h_line"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        app:layout_constraintGuide_percent="0.7"/>
+        android:orientation="horizontal"
+        app:layout_constraintGuide_percent="0.7" />
     <androidx.constraintlayout.widget.Guideline
-        android:orientation="vertical"
         android:id="@+id/start_v_line"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        app:layout_constraintGuide_percent="0.02"/>
-    <androidx.constraintlayout.widget.Guideline
         android:orientation="vertical"
+        app:layout_constraintGuide_percent="0.04" />
+    <androidx.constraintlayout.widget.Guideline
         android:id="@+id/delimiter_v_line"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        app:layout_constraintGuide_percent="0.25"/>
-    <androidx.constraintlayout.widget.Guideline
         android:orientation="vertical"
+        app:layout_constraintGuide_percent="0.38" />
+    <androidx.constraintlayout.widget.Guideline
         android:id="@+id/center_v_line"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        app:layout_constraintGuide_percent="0.4"/>
-    <androidx.constraintlayout.widget.Guideline
         android:orientation="vertical"
+        app:layout_constraintGuide_percent="0.45" />
+    <androidx.constraintlayout.widget.Guideline
         android:id="@+id/end_v_line"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        app:layout_constraintGuide_percent="0.98"/>
+        android:orientation="vertical"
+        app:layout_constraintGuide_percent="0.96" />
 </androidx.constraintlayout.widget.ConstraintLayout>

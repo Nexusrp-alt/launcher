@@ -1,21 +1,61 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Nexus RP v1.9 — Primeiro acesso / criar nick (StartActivity). IDs preservados:
+     imageView2, textView, editTextTextPersonName, button_clear_block, button_update,
+     fragment_help, textView3, help_btn, imageButton5. -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:tools="http://schemas.android.com/tools"
-    android:background="@drawable/bg_splash" android:layout_width="fill_parent" android:layout_height="fill_parent"
+    android:background="@drawable/nexus_bg_app" android:layout_width="fill_parent" android:layout_height="fill_parent"
     xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <ImageView
         android:id="@+id/imageView2"
-        android:layout_width="@dimen/_150sdp"
-        android:layout_height="@dimen/_70sdp"
-        android:layout_marginTop="4dp"
-        android:visibility="gone"
+        android:layout_width="150dp"
+        android:layout_height="90dp"
+        android:layout_marginTop="24dp"
+        android:visibility="visible"
+        android:contentDescription="Nexus RP"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:srcCompat="@drawable/logobg" />
 
-    <TextView android:textSize="@dimen/_18sdp" android:textColor="#ffffffff" android:id="@+id/textView" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/_30sdp" android:text="Bem-vindo" android:fontFamily="@font/proxima_nova_semibold" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintStart_toStartOf="parent" app:layout_constraintTop_toBottomOf="@+id/imageView2" />
-    <EditText android:textSize="@dimen/_12sdp" android:textColor="#ffffffff" android:textColorHint="#806a7ba7" android:id="@+id/editTextTextPersonName" android:background="@drawable/ic_bg_edit" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/_25sdp" android:text="" android:hint="Nome_Sobrenome" android:singleLine="true" android:maxLength="20" android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890_@.][_-=)($" android:inputType="text" android:imeOptions="actionDone|flagForceAscii" android:fontFamily="@font/proxima_nova_semibold" android:paddingStart="@dimen/_40sdp" android:paddingEnd="@dimen/_40sdp" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintStart_toStartOf="parent" app:layout_constraintTop_toBottomOf="@+id/textView" />
+    <TextView android:textSize="22sp" android:textColor="#ffffffff" android:id="@+id/textView" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="Bem-vindo" android:textAllCaps="true" android:letterSpacing="0.15" android:fontFamily="@font/montserrat_bold" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintStart_toStartOf="parent" app:layout_constraintTop_toBottomOf="@+id/imageView2" />
+
+    <TextView
+        android:id="@+id/textView3"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:fontFamily="@font/montserrat_semibold"
+        android:gravity="center"
+        android:text="Digite seu nick no formato Nome_Sobrenome\npara começar a jogar!"
+        android:textColor="#C3B5D9"
+        android:textSize="13sp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/textView" />
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/card_nick_input"
+        android:layout_width="0dp"
+        android:layout_height="56dp"
+        android:layout_marginTop="24dp"
+        android:background="@drawable/nexus_bg_input"
+        app:layout_constraintEnd_toEndOf="@+id/button_update"
+        app:layout_constraintStart_toStartOf="@+id/button_update"
+        app:layout_constraintTop_toBottomOf="@+id/textView3">
+
+        <ImageView
+            android:id="@+id/iv_start_user_icon"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_marginStart="16dp"
+            android:src="@drawable/ic_user"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <EditText android:textSize="15sp" android:textColor="#ffffffff" android:textColorHint="#7A7395" android:id="@+id/editTextTextPersonName" android:background="@android:color/transparent" android:layout_width="0dp" android:layout_height="match_parent" android:layout_marginStart="10dp" android:text="" android:hint="Nome_Sobrenome" android:singleLine="true" android:maxLength="20" android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890_@.][_-=)($" android:inputType="text" android:imeOptions="actionDone|flagForceAscii" android:fontFamily="@font/montserrat_semibold" android:paddingStart="8dp" android:paddingEnd="16dp" app:layout_constraintBottom_toBottomOf="parent" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintStart_toEndOf="@+id/iv_start_user_icon" app:layout_constraintTop_toTopOf="parent" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
     <LinearLayout
         android:id="@+id/button_clear_block"
@@ -24,42 +64,27 @@
         android:layout_marginTop="24dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/textView3">
+        app:layout_constraintTop_toBottomOf="@+id/card_nick_input">
 
         <Button
             android:id="@+id/button_update"
-            android:layout_width="@dimen/_230sdp"
-            android:layout_height="@dimen/_50sdp"
-            android:layout_marginTop="@dimen/_50sdp"
-            android:background="@drawable/button_gradient_pushed"
+            android:layout_width="280dp"
+            android:layout_height="52dp"
+            android:background="@drawable/nexus_btn_primary_selector"
             android:drawableEnd="@drawable/ic_icon_right_strelka"
-            android:fontFamily="@font/montserrat_semibold"
-            android:paddingStart="@dimen/_20sdp"
-            android:paddingEnd="@dimen/_20sdp"
+            android:fontFamily="@font/montserrat_bold"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
             android:text="Continuar"
             android:textAllCaps="false"
             android:textColor="#ffffffff"
-            android:textSize="@dimen/_13sdp" />
+            android:textSize="16sp" />
 
         <FrameLayout
             android:id="@+id/fragment_help"
             android:layout_width="fill_parent"
             android:layout_height="fill_parent" />
     </LinearLayout>
-
-    <TextView
-        android:id="@+id/textView3"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:fontFamily="@font/montserrat_semibold"
-        android:gravity="center"
-        android:text="Iltimos, o‘yin nickingizni kiriting\no‘rnatishni boshlash uchun belgilangan formatda!"
-        android:textColor="#99737c95"
-        android:textSize="@dimen/_10sdp"
-        app:layout_constraintEnd_toEndOf="@+id/editTextTextPersonName"
-        app:layout_constraintStart_toStartOf="@+id/editTextTextPersonName"
-        app:layout_constraintTop_toBottomOf="@+id/editTextTextPersonName" />
 
     <LinearLayout
         android:id="@+id/help_btn"

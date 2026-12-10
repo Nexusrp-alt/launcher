@@ -1,26 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Nexus RP v1.9 — Tela de carregamento (DownloadActivity). IDs preservados:
+     textView, imageView, progress, progressBarUnzip, progressView, textView2, textView15. -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_splash">
+    android:background="@drawable/nexus_bg_app">
 
     <TextView
         android:id="@+id/textView"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:fontFamily="@font/proxima_nova_semibold"
+        android:fontFamily="@font/montserrat_bold"
         android:text="Carregando..."
         android:textAllCaps="true"
+        android:letterSpacing="0.15"
         android:textColor="#ffffffff"
-        android:textSize="@dimen/_14sdp"
+        android:textSize="20sp"
         app:layout_constraintBottom_toTopOf="@+id/imageView"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.497"
+        app:layout_constraintHorizontal_bias="0.5"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_bias="0.646" />
+        app:layout_constraintVertical_bias="0.6" />
 
     <ImageView
         android:id="@+id/imageView"
@@ -36,14 +39,14 @@
 
     <FrameLayout
         android:id="@+id/progress"
-        android:layout_width="@dimen/_200sdp"
-        android:layout_height="@dimen/_6sdp"
+        android:layout_width="220dp"
+        android:layout_height="8dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.08"
+        app:layout_constraintHorizontal_bias="0.5"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/imageView"
-        app:layout_constraintVertical_bias="0.76">
+        app:layout_constraintVertical_bias="0.7">
 
         <com.akexorcist.roundcornerprogressbar.indeterminate.IndeterminateCenteredRoundCornerProgressBar
             android:id="@+id/progressBarUnzip"
@@ -51,21 +54,21 @@
             android:layout_height="match_parent"
             android:visibility="gone"
             app:rcAnimationSpeedScale="4.75"
-            app:rcBackgroundColor="#2c123d"
-            app:rcProgressColor="#B84BDE" />
+            app:rcBackgroundColor="#2B1D3D"
+            app:rcProgressColor="#A100FF" />
 
         <com.akexorcist.roundcornerprogressbar.RoundCornerProgressBar
             android:id="@+id/progressView"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            app:rcBackgroundColor="#F21A2436"
+            app:rcBackgroundColor="#2B1D3D"
             app:rcMax="100.0"
             app:rcProgress="0.0"
-            app:rcProgressColor="#B3B84BDE"
+            app:rcProgressColor="#A100FF"
             app:rcRadius="10.0dip"
             app:rcReverse="false"
             app:rcSecondaryProgress="0.0"
-            app:rcSecondaryProgressColor="#ffffffff" />
+            app:rcSecondaryProgressColor="#00E5FF" />
 
     </FrameLayout>
 
@@ -75,10 +78,10 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="4dp"
         android:layout_marginTop="8dp"
-        android:fontFamily="@font/proxima_nova_semibold"
+        android:fontFamily="@font/montserrat_semibold"
         android:text="Baixando os arquivos do jogo..."
-        android:textColor="#EBEDF1"
-        android:textSize="@dimen/_10sdp"
+        android:textColor="#C3B5D9"
+        android:textSize="13sp"
         app:layout_constraintStart_toStartOf="@+id/progress"
         app:layout_constraintTop_toBottomOf="@+id/progress" />
 
@@ -86,10 +89,10 @@
         android:id="@+id/textView15"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:fontFamily="@font/proxima_nova_semibold"
+        android:fontFamily="@font/montserrat_bold"
         android:text="10%"
-        android:textColor="#EDEEEF"
-        android:textSize="@dimen/_10sdp"
+        android:textColor="#00E5FF"
+        android:textSize="13sp"
         app:layout_constraintBottom_toBottomOf="@+id/textView2"
         app:layout_constraintEnd_toEndOf="@+id/progress"
         app:layout_constraintTop_toTopOf="@+id/textView2" />
