@@ -426,9 +426,12 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
             destImg.delete();
         }
         // 1. Arquivos corretos embutidos no APK do launcher (assets/samp/).
-        copyAssetFile("samp/main.scm", destScm);
-        copyAssetFile("samp/script.img", destImg);
-        copyAssetFile("samp/SAMP.ide", new File(sampDir, "SAMP.ide"));
+        // v1.9 (endurecimento): SEMPRE sobrescreve — apaga o destino
+        // antes de copiar, para nenhum resto da v1.7 sobreviver (mesmo
+        // um main.scm/script.img pequeno ou corrompido).
+        copyAssetFileOverwrite("samp/main.scm", destScm);
+        copyAssetFileOverwrite("samp/script.img", destImg);
+        copyAssetFileOverwrite("samp/SAMP.ide", new File(sampDir, "SAMP.ide"));
         // 2. Pasta SAMP/ de outro jogo/launcher já instalado no aparelho.
         // Só aceita arquivo pequeno (o script do SA-MP tem ~95 KB e o
         // script.img ~180 KB); arquivo grande é o do modo história.
@@ -462,6 +465,33 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
         // 3. Último recurso: o script do APK do GTA (modo história).
         copyAssetFile("data/script/mainV1.scm", destScm);
         copyAssetFile("data/script/scriptv1.img", destImg);
+    }
+
+    // v1.9 (endurecimento): copia do asset SEMPRE sobrescrevendo o
+    // destino (apaga antes de copiar), para nenhum resto da v1.7
+    // sobreviver. Só apaga o destino se o asset existir de verdade no
+    // APK; se o asset não existir, o destino fica intacto para os
+    // passos 2 e 3 usarem.
+    private void copyAssetFileOverwrite(String assetPath, File dest) {
+        InputStream probe = null;
+        try {
+            probe = getAssets().open(assetPath);
+        } catch (IOException e) {
+            copyLog.append(assetPath).append(": asset ausente no APK, destino mantido\n");
+            return;
+        } finally {
+            try {
+                if (probe != null) {
+                    probe.close();
+                }
+            } catch (IOException ignored) {
+            }
+        }
+        if (dest.exists()) {
+            copyLog.append(dest.getName()).append(": apagado para sobrescrever com o asset\n");
+            dest.delete();
+        }
+        copyAssetFile(assetPath, dest);
     }
 
     // Como copyDiskFile, mas só copia se o arquivo de origem for pequeno
