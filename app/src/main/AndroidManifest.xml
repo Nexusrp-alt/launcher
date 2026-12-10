@@ -48,7 +48,6 @@
     <application
         android:name="com.glory.App"
         android:allowBackup="false"
-        android:gwpAsanMode="always"
         android:requestLegacyExternalStorage="true"
         android:banner="@mipmap/ic_launcher"
         android:hardwareAccelerated="true"
