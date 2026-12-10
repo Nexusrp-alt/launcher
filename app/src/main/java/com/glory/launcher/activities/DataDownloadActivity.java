@@ -53,8 +53,16 @@ public class DataDownloadActivity extends AppCompatActivity implements DataDownl
         initViews();
         setupListeners();
 
-        LauncherManifest manifest = ManifestManager.getInstance().getManifest(this);
-        DataDownloadService.start(this, manifest);
+        // Só arranca o serviço se não há um download em andamento/pausado:
+        // antes, reabrir a tela (ex.: voltar e entrar de novo) mandava
+        // ACTION_START, que zera isPaused e enfileirava um segundo pipeline
+        // — uma pausa feita pelo usuário era desfeita sozinha.
+        DataDownloadService.ProgressInfo cur = DataDownloadService.getCurrentProgress();
+        if (cur == null || cur.step == DataDownloadService.DownloadStep.IDLE
+                || cur.step == DataDownloadService.DownloadStep.ERROR) {
+            LauncherManifest manifest = ManifestManager.getInstance().getManifest(this);
+            DataDownloadService.start(this, manifest);
+        }
     }
 
     private void initViews() {
