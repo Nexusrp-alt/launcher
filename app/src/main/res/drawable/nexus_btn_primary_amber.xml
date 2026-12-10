@@ -2,19 +2,19 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_pressed="true">
         <shape android:shape="rectangle">
-            <corners android:radius="12dp" />
+            <corners android:radius="14dp" />
             <gradient
-                android:startColor="#D98A00"
-                android:endColor="#C07600"
+                android:startColor="#7A00CC"
+                android:endColor="#00A8C4"
                 android:angle="0" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
-            <corners android:radius="12dp" />
+            <corners android:radius="14dp" />
             <gradient
-                android:startColor="#F5A30A"
-                android:endColor="#FFB733"
+                android:startColor="#A100FF"
+                android:endColor="#00E5FF"
                 android:angle="0" />
         </shape>
     </item>

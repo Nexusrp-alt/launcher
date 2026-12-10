@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Base: deep violet gradient, dark at the bottom -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="linear"
+                android:angle="270"
+                android:startColor="#2A1A40"
+                android:endColor="#0D0614" />
+        </shape>
+    </item>
+    <!-- Soft violet glow, top-center -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="radial"
+                android:gradientRadius="75%p"
+                android:centerX="50%"
+                android:centerY="18%"
+                android:startColor="#556A1B9A"
+                android:centerColor="#1E320D50"
+                android:endColor="#0014091F" />
+        </shape>
+    </item>
+    <!-- Faint cyan glow, bottom-center -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="radial"
+                android:gradientRadius="70%p"
+                android:centerX="50%"
+                android:centerY="100%"
+                android:startColor="#2600E5FF"
+                android:centerColor="#0D00B8D4"
+                android:endColor="#000D0614" />
+        </shape>
+    </item>
+</layer-list>

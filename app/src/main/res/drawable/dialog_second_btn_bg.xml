@@ -2,8 +2,8 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape>
-            <corners android:radius="@dimen/_2sdp"/>
-            <stroke android:width="@dimen/_1sdp" android:color="#3bffffff"/>
+            <corners android:radius="12dp"/>
+            <stroke android:width="@dimen/_1sdp" android:color="#80A100FF"/>
         </shape>
     </item>
 </layer-list>

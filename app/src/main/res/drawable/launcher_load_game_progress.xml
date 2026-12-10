@@ -10,7 +10,10 @@
         <clip>
             <shape>
                 <corners android:radius="@dimen/_4sdp"/>
-                <solid android:color="#ff9e00"/>
+                <gradient
+                    android:startColor="#A100FF"
+                    android:endColor="#00E5FF"
+                    android:angle="0" />
             </shape>
         </clip>
     </item>

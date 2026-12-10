@@ -2,13 +2,19 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_pressed="true">
         <shape android:shape="rectangle">
-            <solid android:color="@color/btn_download_green_pressed" />
+            <gradient
+                android:startColor="#7A00CC"
+                android:endColor="#00A8C4"
+                android:angle="0" />
             <corners android:radius="12dp" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="@color/btn_download_green" />
+            <gradient
+                android:startColor="#A100FF"
+                android:endColor="#00E5FF"
+                android:angle="0" />
             <corners android:radius="12dp" />
         </shape>
     </item>

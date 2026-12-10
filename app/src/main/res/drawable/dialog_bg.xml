@@ -4,13 +4,13 @@
     <item>
         <shape android:shape="rectangle" android:useLevel="false">
             <solid android:color="#f21a2436" />
-            <corners android:radius="8.0dip" />
+            <corners android:radius="20.0dip" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
             <gradient android:startColor="#b38e24aa" android:angle="225.0" android:type="linear" android:centerX="0.25" android:centerColor="@android:color/transparent" />
-            <corners android:radius="8.0dip" />
+            <corners android:radius="20.0dip" />
         </shape>
     </item>
 </layer-list>

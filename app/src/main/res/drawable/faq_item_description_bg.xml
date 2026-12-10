@@ -3,8 +3,8 @@
   xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape>
-            <corners android:radius="@dimen/_4sdp" />
-            <solid android:color="#40212e4f" />
+            <corners android:radius="16dp" />
+            <solid android:color="#402A1B3B" />
         </shape>
     </item>
 </layer-list>
