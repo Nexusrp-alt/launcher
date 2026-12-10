@@ -11,9 +11,11 @@ import android.view.WindowManager;
 import android.widget.Toast;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Locale;
 
 import com.joom.paranoid.Obfuscate;
 import com.glory.game.ui.AttachEdit;
@@ -313,6 +315,18 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
     // Asset ausente no APK = pula, não é falha. Roda em todo "Entrar no
     // jogo", então quem já baixou os dados (como o Isaque) se conserta sem
     // baixar 1,7 GB de novo.
+    // Crash 2026-12-10 (v1.6, novo diag_log.txt): o jogo passou do CText e
+    // quebrou em cHandlingDataMgr::LoadHandlingData. O hook NvFOpen
+    // (hooks.cpp) redireciona 7 arquivos para a pasta SAMP/, que NUNCA
+    // existiu no celular: o download de game.zip que a fornecia morreu com
+    // a API antiga do launcher. Esta versão cria os 7 arquivos SAMP/ a
+    // partir do que já existe no aparelho (OBB extraído + assets do APK),
+    // sem baixar nada. Também copia os .gxt em maiúsculo (TEXT/AMERICAN.GXT)
+    // porque as strings do libGTASA.so estão em maiúsculo, e fontes
+    // arial.ttf/arial_bold.ttf (materialtextgenerator as lê de fonts/).
+    // Tudo o que é copiado fica registrado em NexusMobile/copy_log.txt.
+    private StringBuilder copyLog = new StringBuilder();
+
     private void copyMissingApkFiles() {
         String base;
         try {
@@ -325,10 +339,14 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
             return;
         }
         File baseDir = new File(base);
+        copyLog.setLength(0);
+        copyLog.append("Nexus copy_log ").append(new java.util.Date().toString()).append("\n");
+        copyLog.append("pasta do jogo: ").append(base).append("\n");
         // .gxt nos dois casos: o nome exato da pasta que o nativo espera
         // (minúsculo ou maiúsculo) não dá para confirmar sem o teste.
         copyAssetDir("Text", new File(baseDir, "text"));
         copyAssetDir("Text", new File(baseDir, "Text"));
+        copyUpperGxt(baseDir);
         copyAssetDir("data", new File(baseDir, "data"));
         copyAssetDir("Fonts", new File(baseDir, "Fonts"));
         copyAssetDir("Textures/fonts", new File(baseDir, "Textures/fonts"));
@@ -336,6 +354,129 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
         copyAssetFile("audio/audio_data.xml", new File(baseDir, "audio/audio_data.xml"));
         copyAssetFile("scache.txt", new File(baseDir, "scache.txt"));
         copyAssetFile("assetfile.txt", new File(baseDir, "assetfile.txt"));
+        copySampFiles(baseDir);
+        copyAssetFile("Fonts/HELVETICANEUELT-MEDIUMCOND.TTF", new File(baseDir, "fonts/arial.ttf"));
+        copyAssetFile("Fonts/HELVETICANEUELT-MEDIUMCOND.TTF", new File(baseDir, "fonts/arial_bold.ttf"));
+        writeCopyLog(baseDir);
+    }
+
+    // Arquivos que o hook NvFOpen redireciona para SAMP/ (hooks.cpp:3391+):
+    // main.scm, script.img, peds.ide, vehicles.ide, gta.dat, handling.cfg,
+    // weapon.dat. Fontes: OBB já extraído em data/ e assets do APK.
+    private void copySampFiles(File baseDir) {
+        File sampDir = new File(baseDir, "SAMP");
+        copyAssetFile("data/script/mainV1.scm", new File(sampDir, "main.scm"));
+        copyAssetFile("data/script/scriptv1.img", new File(sampDir, "script.img"));
+        // O gta.dat do OBB também lista DATA\SCRIPT\SCRIPT.IMG (sem V1) —
+        // esse pedido NÃO casa o redirect do hook (só SCRIPTV1.IMG), então
+        // o arquivo precisa existir no caminho padrão.
+        copyAssetFile("data/script/scriptv1.img",
+                new File(new File(baseDir, "data/script"), "script.img"));
+        copyDiskFile(new File(baseDir, "data/gta.dat"), new File(sampDir, "gta.dat"));
+        copyDiskFile(new File(baseDir, "data/peds.ide"), new File(sampDir, "peds.ide"));
+        copyDiskFile(new File(baseDir, "data/vehicles.ide"), new File(sampDir, "vehicles.ide"));
+        copyDiskFile(new File(baseDir, "data/weapon.dat"), new File(sampDir, "weapon.dat"));
+        copyDiskFile(new File(baseDir, "data/handling.cfg"), new File(sampDir, "handling.cfg"));
+        copyAssetFile("data/handling.cfg", new File(sampDir, "handling.cfg"));
+    }
+
+    // .gxt em maiúsculo: as strings do libGTASA.so são AMERICAN.GXT etc.
+    private void copyUpperGxt(File baseDir) {
+        String[] names;
+        try {
+            names = getAssets().list("Text");
+        } catch (IOException e) {
+            return;
+        }
+        if (names == null) {
+            return;
+        }
+        for (String name : names) {
+            copyAssetFile("Text/" + name,
+                    new File(baseDir, "TEXT/" + name.toUpperCase(Locale.ROOT)));
+        }
+    }
+
+    private void copyDiskFile(File src, File dest) {
+        if (dest.exists()) {
+            copyLog.append(src.getName()).append(" -> SAMP: ja existia\n");
+            return;
+        }
+        if (!src.exists()) {
+            copyLog.append(src.getName()).append(" -> SAMP: origem ausente\n");
+            return;
+        }
+        InputStream in = null;
+        FileOutputStream out = null;
+        try {
+            in = new FileInputStream(src);
+            File parent = dest.getParentFile();
+            if (parent != null) {
+                parent.mkdirs();
+            }
+            out = new FileOutputStream(dest);
+            byte[] buf = new byte[8192];
+            int read;
+            while ((read = in.read(buf)) != -1) {
+                out.write(buf, 0, read);
+            }
+            out.flush();
+            copyLog.append(src.getName()).append(" -> SAMP: copiado do disco\n");
+            Log.i(TAG, "copyMissingApkFiles: copiado do disco " + src);
+        } catch (IOException e) {
+            copyLog.append(src.getName()).append(" -> SAMP: erro: ").append(e.getMessage()).append("\n");
+            Log.w(TAG, "copyMissingApkFiles: não copiou do disco " + src + ": " + e.getMessage());
+            if (dest.exists()) {
+                dest.delete();
+            }
+        } finally {
+            try {
+                if (in != null) {
+                    in.close();
+                }
+            } catch (IOException ignored) {
+            }
+            try {
+                if (out != null) {
+                    out.close();
+                }
+            } catch (IOException ignored) {
+            }
+        }
+    }
+
+    private void writeCopyLog(File baseDir) {
+        FileOutputStream out = null;
+        try {
+            out = new FileOutputStream(new File(baseDir, "copy_log.txt"), false);
+            out.write(copyLog.toString().getBytes("UTF-8"));
+            out.flush();
+        } catch (Exception ignored) {
+        } finally {
+            try {
+                if (out != null) {
+                    out.close();
+                }
+            } catch (IOException ignored) {
+            }
+        }
+    }
+
+    private void appendCopyLog(File baseDir, String line) {
+        FileOutputStream out = null;
+        try {
+            out = new FileOutputStream(new File(baseDir, "copy_log.txt"), true);
+            out.write((line + "\n").getBytes("UTF-8"));
+            out.flush();
+        } catch (Exception ignored) {
+        } finally {
+            try {
+                if (out != null) {
+                    out.close();
+                }
+            } catch (IOException ignored) {
+            }
+        }
     }
 
     private void copyAssetDir(String assetDir, File destDir) {
@@ -366,6 +507,7 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
 
     private void copyAssetFile(String assetPath, File dest) {
         if (dest.exists()) {
+            copyLog.append(assetPath).append(": ja existia\n");
             return;
         }
         InputStream in = null;
@@ -383,10 +525,12 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
                 out.write(buf, 0, read);
             }
             out.flush();
+            copyLog.append(assetPath).append(": copiado\n");
             Log.i(TAG, "copyMissingApkFiles: copiado " + assetPath);
         } catch (IOException e) {
             // Asset ausente no APK ou falha de escrita: apaga parcial e
             // deixa o pré-voo avisar, em vez de travar o jogo aqui.
+            copyLog.append(assetPath).append(": nao copiou: ").append(e.getMessage()).append("\n");
             Log.w(TAG, "copyMissingApkFiles: não copiou " + assetPath + ": " + e.getMessage());
             if (dest.exists()) {
                 dest.delete();
@@ -428,7 +572,14 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
                 "anim/cuts.img",
                 "audio/SFX/GENRL.osw",
                 "text/american.gxt",
-                "data/script/mainV1.scm"
+                "data/script/mainV1.scm",
+                "SAMP/main.scm",
+                "SAMP/script.img",
+                "SAMP/peds.ide",
+                "SAMP/vehicles.ide",
+                "SAMP/weapon.dat",
+                "SAMP/handling.cfg",
+                "SAMP/gta.dat"
         };
         for (String rel : required) {
             if (!new File(base, rel).exists()) {
@@ -460,12 +611,20 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
         String missingFile = findMissingGameFile();
         if (missingFile != null) {
             Log.e(TAG, "Dados do jogo incompletos, falta: " + missingFile);
+            try {
+                appendCopyLog(new File(GetGameBaseDirectory()), "pre-voo: FALTA " + missingFile);
+            } catch (Exception ignored) {
+            }
             Toast.makeText(this,
                     "Dados do jogo incompletos (falta " + missingFile
                             + "). Baixe os dados do jogo novamente.",
                     Toast.LENGTH_LONG).show();
             finish();
             return;
+        }
+        try {
+            appendCopyLog(new File(GetGameBaseDirectory()), "pre-voo: OK");
+        } catch (Exception ignored) {
         }
 
         // A checagem estava invertida: isSignatureValid() devolve true quando a
