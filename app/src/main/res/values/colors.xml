@@ -50,6 +50,21 @@
     <color name="text_muted">#7A7395</color>
     <color name="bg_social_round">#9914091F</color>
     <color name="bg_social_round_pressed">#CC3A2A55</color>
+    <!-- Nexus v1.9 Identity: dark violet base + neon violet/cyan -->
+    <color name="nexus_bg">#14091F</color>
+    <color name="nexus_bg_deep">#0D0614</color>
+    <color name="nexus_bg_top">#2A1A40</color>
+    <color name="nexus_card">#1F1230</color>
+    <color name="nexus_card_solid">#EB1F1230</color>
+    <color name="nexus_border">#4A2A6B</color>
+    <color name="nexus_border_soft">#3A2A55</color>
+    <color name="nexus_violet">#A100FF</color>
+    <color name="nexus_violet_light">#B84BDE</color>
+    <color name="nexus_violet_deep">#6A1B9A</color>
+    <color name="nexus_cyan">#00E5FF</color>
+    <color name="nexus_cyan_dark">#00B8D4</color>
+    <color name="nexus_text_secondary">#C3B5D9</color>
+    <color name="nexus_text_muted">#9E8FB2</color>
     <color name="colorWhite">#FFFFFF</color>
     <color name="colorWarning">#F31100</color>
     <color name="common_action_bar_splitter">#ffd2d2d2</color>
