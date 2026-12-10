@@ -10,6 +10,8 @@ import android.view.View;
 import android.view.WindowManager;
 import android.widget.Toast;
 
+import java.io.File;
+
 import com.joom.paranoid.Obfuscate;
 import com.glory.game.ui.AttachEdit;
 import com.glory.game.ui.CustomKeyboard;
@@ -221,12 +223,12 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
                     Log.d(TAG, "Loading...");
                     Thread.sleep(25000);
 
+                    // NÃO chamar initializeSAMP() aqui de novo: o onCreate já
+                    // chama direto (é só `new CJavaWrapper`, que guarda os
+                    // method IDs). A segunda chamada criava um segundo
+                    // CJavaWrapper, vazava o GlobalRef do primeiro e trocava
+                    // o pJavaWrapper nativo no meio do jogo.
                     Log.d(TAG, "Loading...");
-                    try {
-                        initializeSAMP();
-                    } catch (Exception e) {
-                        Log.e(TAG, "Error calling initializeSAMP: " + e.getMessage());
-                    }
 
                     Thread.sleep(25000);
 
@@ -260,9 +262,93 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
         }).start();
     }
 
+    // Crash 2026-12-10 ("Entrando no jogo..." -> app fecha sem mensagem):
+    // um crash Java aqui morria sem deixar rastro no celular. Grava o
+    // stack trace em crash_java.txt (pasta do app + NexusMobile), que o
+    // Isaque consegue mandar pelo gerenciador de arquivos, sem PC.
+    // Crash NATIVO (SIGSEGV no libGTASA) já vai para diag_log.txt pelo
+    // Diag_Init (main.cpp JNI_OnLoad) — este handler é só o lado Java.
+    private void installCrashLogHandler() {
+        final Thread.UncaughtExceptionHandler prev =
+                Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
+            try {
+                String text = "=== Nexus crash (Java) ===\n"
+                        + new java.util.Date().toString() + "\n"
+                        + Log.getStackTraceString(throwable) + "\n";
+                try {
+                    java.io.File dir = getExternalFilesDir(null);
+                    if (dir != null) {
+                        java.io.FileWriter w =
+                                new java.io.FileWriter(new java.io.File(dir, "crash_java.txt"), true);
+                        w.write(text);
+                        w.close();
+                    }
+                } catch (Exception ignored) {
+                }
+                try {
+                    java.io.FileWriter w2 = new java.io.FileWriter(
+                            new java.io.File("/storage/emulated/0/NexusMobile/crash_java.txt"), true);
+                    w2.write(text);
+                    w2.close();
+                } catch (Exception ignored) {
+                }
+            } catch (Exception ignored) {
+            }
+            if (prev != null) {
+                prev.uncaughtException(thread, throwable);
+            }
+        });
+    }
+
+    // Pré-voo (crash 2026-12-10): arquivos que o jogo PRECISA no
+    // armazenamento e que a checagem "Dados encontrados" não verifica (ela
+    // só olha se as pastas anim/, data/ e models/ existem). Sem um deles o
+    // libGTASA.so morre em SIGSEGV nativo na tela de loading, sem mensagem.
+    // Aborta aqui com aviso claro em vez de fechar sem explicação.
+    // (Os arquivos de script mainV1.scm/scriptv1.img NÃO entram aqui: o
+    // jogo os lê dos assets do APK via AAssetManager, e eles estão no APK.)
+    private String findMissingGameFile() {
+        String base;
+        try {
+            base = GetGameBaseDirectory();
+        } catch (Exception e) {
+            return null;
+        }
+        if (base == null || base.isEmpty()) {
+            return null;
+        }
+        String[] required = {
+                "data/gta.dat",
+                "texdb/gta3.img",
+                "anim/cuts.img",
+                "audio/SFX/GENRL.osw"
+        };
+        for (String rel : required) {
+            if (!new File(base, rel).exists()) {
+                return rel;
+            }
+        }
+        return null;
+    }
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         Log.i(TAG, "**** onCreate");
+
+        installCrashLogHandler();
+
+        String missingFile = findMissingGameFile();
+        if (missingFile != null) {
+            Log.e(TAG, "Dados do jogo incompletos, falta: " + missingFile);
+            Toast.makeText(this,
+                    "Dados do jogo incompletos (falta " + missingFile
+                            + "). Baixe os dados do jogo novamente.",
+                    Toast.LENGTH_LONG).show();
+            super.onCreate(savedInstanceState);
+            finish();
+            return;
+        }
 
         setFullScreenMode();
 
@@ -290,8 +376,17 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
 
         try {
             initializeSAMP();
-        } catch (UnsatisfiedLinkError e5) {
-            Log.e(TAG, e5.getMessage());
+        } catch (Throwable t) {
+            // Antes só pegava UnsatisfiedLinkError e CONTINUAVA com o
+            // pJavaWrapper nativo nulo — o jogo depois morria em SIGSEGV
+            // sem mensagem. Se a ponte nativa não subiu, o jogo não tem
+            // como funcionar: avisa e sai, com o erro registrado.
+            Log.e(TAG, "initializeSAMP falhou: " + t);
+            Toast.makeText(this,
+                    "Não foi possível iniciar o jogo. Veja o arquivo logs.txt.",
+                    Toast.LENGTH_LONG).show();
+            finish();
+            return;
         }
     }
 
