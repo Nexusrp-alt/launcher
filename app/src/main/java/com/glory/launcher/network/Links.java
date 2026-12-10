@@ -13,8 +13,8 @@ public class Links {
     public static final String TELEGRAM_SUPPORT = "https://discord.gg/SDWMWJ7YEV";
     public static final String TELEGRAM_TUTORIAL = "https://discord.gg/SDWMWJ7YEV";
     public static final String TELEGRAM_SHOP = "https://discord.gg/SDWMWJ7YEV";
-    public static final String APARAT = "https://www.aparat.com/YourChannel";
-    public static final String SOROUSH = "https://splus.ir/YourChannel";
+    public static final String APARAT = "https://discord.gg/SDWMWJ7YEV";
+    public static final String SOROUSH = "https://discord.gg/SDWMWJ7YEV";
     public static final String SITE = "https://discord.gg/SDWMWJ7YEV";
     public static final String WEBSITE = SITE;
     public static final String FORUM = "https://discord.gg/SDWMWJ7YEV";
