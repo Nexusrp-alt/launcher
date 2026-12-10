@@ -268,7 +268,11 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
 
         super.onCreate(savedInstanceState);
 
-        if (SignatureChecker.isSignatureValid(this, getPackageName())) {
+        // A checagem estava invertida: isSignatureValid() devolve true quando a
+        // assinatura confere (e sempre true quando nenhuma assinatura esperada
+        // está configurada), então o jogo era bloqueado SEMPRE. Só bloqueia
+        // quando a assinatura NÃO é válida.
+        if (!SignatureChecker.isSignatureValid(this, getPackageName())) {
             Toast.makeText(this, "Use original launcher! No remake", Toast.LENGTH_LONG).show();
             return;
         }
