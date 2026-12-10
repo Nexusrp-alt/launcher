@@ -324,6 +324,14 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
     // sem baixar nada. Também copia os .gxt em maiúsculo (TEXT/AMERICAN.GXT)
     // porque as strings do libGTASA.so estão em maiúsculo, e fontes
     // arial.ttf/arial_bold.ttf (materialtextgenerator as lê de fonts/).
+    // Crash 2026-12-10 (v1.7, vídeo 1): o jogo abre a intro do MODO
+    // HISTÓRIA ("Francis INTL. Airport, Liberty City, 1992") e trava na
+    // tela preta — nunca chega ao login do SA-MP. Causa: o SAMP/main.scm
+    // que a v1.7 copiava era o mainV1.scm do APK do GTA, que é o script
+    // do modo história (3,1 MB). O script certo do SA-MP (~95 KB) é
+    // procurado em copySampScript (assets/samp/ ou pasta SAMP/ de outro
+    // launcher no aparelho). Também copia models/cutscene.img do OBB
+    // (estava em texdb/cutscene.img), sem o qual a intro fica preta.
     // Tudo o que é copiado fica registrado em NexusMobile/copy_log.txt.
     private StringBuilder copyLog = new StringBuilder();
 
@@ -355,6 +363,11 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
         copyAssetFile("scache.txt", new File(baseDir, "scache.txt"));
         copyAssetFile("assetfile.txt", new File(baseDir, "assetfile.txt"));
         copySampFiles(baseDir);
+        // O gta.dat lista MODELS\CUTSCENE.IMG, que não existe em models/
+        // — o arquivo está em texdb/cutscene.img dentro do OBB. Sem ele a
+        // intro do modo história (e qualquer cutscene) fica na tela preta.
+        copyDiskFile(new File(baseDir, "texdb/cutscene.img"),
+                new File(new File(baseDir, "models"), "cutscene.img"));
         copyAssetFile("Fonts/HELVETICANEUELT-MEDIUMCOND.TTF", new File(baseDir, "fonts/arial.ttf"));
         copyAssetFile("Fonts/HELVETICANEUELT-MEDIUMCOND.TTF", new File(baseDir, "fonts/arial_bold.ttf"));
         writeCopyLog(baseDir);
@@ -363,10 +376,11 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
     // Arquivos que o hook NvFOpen redireciona para SAMP/ (hooks.cpp:3391+):
     // main.scm, script.img, peds.ide, vehicles.ide, gta.dat, handling.cfg,
     // weapon.dat. Fontes: OBB já extraído em data/ e assets do APK.
+    // O main.scm e o script.img têm tratamento próprio (copySampScript),
+    // porque o script do APK do GTA é o do MODO HISTÓRIA (ver abaixo).
     private void copySampFiles(File baseDir) {
         File sampDir = new File(baseDir, "SAMP");
-        copyAssetFile("data/script/mainV1.scm", new File(sampDir, "main.scm"));
-        copyAssetFile("data/script/scriptv1.img", new File(sampDir, "script.img"));
+        copySampScript(baseDir, sampDir);
         // O gta.dat do OBB também lista DATA\SCRIPT\SCRIPT.IMG (sem V1) —
         // esse pedido NÃO casa o redirect do hook (só SCRIPTV1.IMG), então
         // o arquivo precisa existir no caminho padrão.
@@ -378,6 +392,96 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
         copyDiskFile(new File(baseDir, "data/weapon.dat"), new File(sampDir, "weapon.dat"));
         copyDiskFile(new File(baseDir, "data/handling.cfg"), new File(sampDir, "handling.cfg"));
         copyAssetFile("data/handling.cfg", new File(sampDir, "handling.cfg"));
+    }
+
+    // CAUSA RAIZ DO NEXUS NÃO ABRIR (vídeo 1, 10/12 14:35): o jogo abre a
+    // intro do MODO HISTÓRIA ("Francis INTL. Airport, Liberty City,
+    // 1992") e trava na tela preta. O script que o jogo roda é o
+    // SAMP/main.scm (o hook redireciona mainV1.scm para lá), mas a v1.7
+    // copiava o mainV1.scm do APK do GTA — que é o script do modo
+    // história (3,1 MB, sem nada de SA-MP). O script certo do SA-MP
+    // (main.scm ~95 KB + script.img ~180 KB) vem no pacote de "game
+    // files" do SA-MP mobile. Procura ele nesta ordem:
+    // (1) assets/samp/ dentro do próprio APK do launcher (quando o
+    // arquivo correto for incluído); (2) pasta SAMP/ de outro
+    // launcher/jogo já instalado no celular (SAMP Launcher Unity, GTA
+    // original, pasta SAMP/ ou GTA/); (3) só como último recurso, o
+    // mainV1.scm do APK (modo história — o jogo abre a intro e trava).
+    // Se já existir um script do modo história (arquivo grande, da v1.7),
+    // ele é removido quando uma fonte correta aparece. Tudo fica no
+    // copy_log.txt.
+    private void copySampScript(File baseDir, File sampDir) {
+        File destScm = new File(sampDir, "main.scm");
+        File destImg = new File(sampDir, "script.img");
+        if (destScm.exists() && destScm.length() > 1000000) {
+            copyLog.append("main.scm: era o script do modo historia (stock, ")
+                    .append(String.valueOf(destScm.length()))
+                    .append(" bytes), removido\n");
+            destScm.delete();
+        }
+        if (destImg.exists() && destImg.length() > 300000) {
+            copyLog.append("script.img: era o do modo historia (stock, ")
+                    .append(String.valueOf(destImg.length()))
+                    .append(" bytes), removido\n");
+            destImg.delete();
+        }
+        // 1. Arquivos corretos embutidos no APK do launcher (assets/samp/).
+        copyAssetFile("samp/main.scm", destScm);
+        copyAssetFile("samp/script.img", destImg);
+        copyAssetFile("samp/SAMP.ide", new File(sampDir, "SAMP.ide"));
+        // 2. Pasta SAMP/ de outro jogo/launcher já instalado no aparelho.
+        // Só aceita arquivo pequeno (o script do SA-MP tem ~95 KB e o
+        // script.img ~180 KB); arquivo grande é o do modo história.
+        String[] otherBases = {
+                "/storage/emulated/0/Android/data/com.sampunity.game/files/",
+                "/storage/emulated/0/Android/data/com.rockstargames.gtasa/files/",
+                "/storage/emulated/0/SAMP/",
+                "/storage/emulated/0/SAMP/files/",
+                "/storage/emulated/0/GTA/",
+                "/storage/emulated/0/GTA/files/"
+        };
+        for (String other : otherBases) {
+            File otherBase = new File(other);
+            if (otherBase.getAbsolutePath().equals(baseDir.getAbsolutePath())) {
+                continue;
+            }
+            if (!destScm.exists()) {
+                copySmallDiskFile(new File(otherBase, "SAMP/main.scm"), destScm, 1000000);
+            }
+            if (!destImg.exists()) {
+                copySmallDiskFile(new File(otherBase, "SAMP/script.img"), destImg, 300000);
+            }
+            File destIde = new File(sampDir, "SAMP.ide");
+            if (!destIde.exists()) {
+                copyDiskFile(new File(otherBase, "SAMP/SAMP.ide"), destIde);
+            }
+            if (destScm.exists() && destImg.exists()) {
+                break;
+            }
+        }
+        // 3. Último recurso: o script do APK do GTA (modo história).
+        copyAssetFile("data/script/mainV1.scm", destScm);
+        copyAssetFile("data/script/scriptv1.img", destImg);
+    }
+
+    // Como copyDiskFile, mas só copia se o arquivo de origem for pequeno
+    // (tamanho máximo em bytes): o script do SA-MP é pequeno; o do modo
+    // história é grande e não serve.
+    private void copySmallDiskFile(File src, File dest, long maxBytes) {
+        if (dest.exists()) {
+            return;
+        }
+        if (!src.exists()) {
+            copyLog.append(src.getPath()).append(": origem ausente\n");
+            return;
+        }
+        if (src.length() > maxBytes) {
+            copyLog.append(src.getPath()).append(": ignorado, tamanho ")
+                    .append(String.valueOf(src.length()))
+                    .append(" (parece o do modo historia)\n");
+            return;
+        }
+        copyDiskFile(src, dest);
     }
 
     // .gxt em maiúsculo: as strings do libGTASA.so são AMERICAN.GXT etc.
@@ -579,7 +683,8 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
                 "SAMP/vehicles.ide",
                 "SAMP/weapon.dat",
                 "SAMP/handling.cfg",
-                "SAMP/gta.dat"
+                "SAMP/gta.dat",
+                "models/cutscene.img"
         };
         for (String rel : required) {
             if (!new File(base, rel).exists()) {
