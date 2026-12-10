@@ -200,6 +200,11 @@ public class DataDownloadService extends Service {
             }
         } else if (ACTION_CANCEL.equals(action)) {
             isCancelled = true;
+            // Marca IDLE para a tela de download poder recomeçar ao reabrir:
+            // sem isso o passo ficava preso em DOWNLOADING e a guarda do
+            // onCreate não deixava o serviço arrancar de novo.
+            updateProgress(DownloadStep.IDLE, currentProgress.bytesDownloaded, currentProgress.totalBytes,
+                    currentProgress.percent, 0, 0, "");
             stopForeground(true);
             stopSelf();
         }
@@ -478,10 +483,17 @@ public class DataDownloadService extends Service {
     }
 
     /** Bytes já baixados de um arquivo: arquivo completo, soma das partes
-     *  ou o .part do download de uma conexão só. */
+     *  ou o .part do download de uma conexão só. Um arquivo "completo" com
+     *  tamanho diferente do manifest é lixo (ex.: manifest trocou) e conta
+     *  como 0 — antes ele inflava o progresso acima do total. */
     private long countExistingBytes(LauncherManifest.DataFile df, File tmpDir) {
         File completeFile = new File(tmpDir, df.getName());
-        if (completeFile.exists()) return completeFile.length();
+        if (completeFile.exists()) {
+            if (df.getSize() <= 0 || completeFile.length() == df.getSize()) {
+                return completeFile.length();
+            }
+            return 0;
+        }
         long sum = 0;
         boolean anyPart = false;
         for (int i = 0; i < PARALLEL_MAX_PARTS; i++) {
@@ -535,6 +547,10 @@ public class DataDownloadService extends Service {
             long existing = pf.exists() ? pf.length() : 0;
             long partLen = partEnds[i] - partStarts[i] + 1;
             if (existing > partLen) {
+                // Parte maior que o esperado (corrompida): os bytes dela já
+                // foram contados na varredura inicial, então abate do total
+                // antes de apagar — sem isso o progresso passava de 100%.
+                overallDownloaded.addAndGet(-existing);
                 pf.delete();
                 existing = 0;
             }
