@@ -28,9 +28,12 @@ public class GameLaunchHelper {
     public static void executePlayFlow(Activity activity, int serverId, OnNicknameUpdatedListener nickListener) {
         if (activity == null || activity.isFinishing()) return;
 
-        // 1. Data Gate
+        // 1. Data Gate — INCOMPLETO também bloqueia: entrar no jogo com
+        // dados parciais (ex.: só o OBB principal extraído) faz o SAMP
+        // fechar ao entrar. O diálogo leva ao download, que retoma.
         MainActivity.GameDataStatus status = MainActivity.evaluateGameDataStatus(activity);
-        if (status == MainActivity.GameDataStatus.MISSING) {
+        if (status == MainActivity.GameDataStatus.MISSING
+                || status == MainActivity.GameDataStatus.INCOMPLETE) {
             new AlertDialog.Builder(activity)
                 .setTitle("Dados do jogo não encontrados")
                 .setMessage("Para entrar no jogo, primeiro é preciso instalar os dados do jogo.")
@@ -47,7 +50,9 @@ public class GameLaunchHelper {
         if (manifest != null && manifest.getLauncher() != null) {
             int remoteVerCode = manifest.getLauncher().getVersionCode();
             int currentVerCode = BuildConfig.VERSION_CODE;
-            if (remoteVerCode > 0 && remoteVerCode != currentVerCode) {
+            // Só força quando o remoto é MAIS NOVO (ver MainActivity:
+            // "!=" forçava downgrade quando o manifest remoto estava velho).
+            if (remoteVerCode > 0 && remoteVerCode > currentVerCode) {
                 if (BuildConfig.DEBUG) {
                     Log.i(TAG, "Forced update check (DEBUG build, not blocking): " + remoteVerCode + " vs " + currentVerCode);
                 } else {
