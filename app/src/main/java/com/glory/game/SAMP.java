@@ -11,6 +11,9 @@ import android.view.WindowManager;
 import android.widget.Toast;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 
 import com.joom.paranoid.Obfuscate;
 import com.glory.game.ui.AttachEdit;
@@ -301,13 +304,114 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
         });
     }
 
+    // Crash 2026-12-10 (v1.5, diag_log.txt): SIGSEGV em CText::Load porque
+    // text/*.gxt não existe na pasta do jogo. Os .gxt vêm dentro do APK do
+    // GTA (assets/Text/) e também já vêm dentro do próprio APK do launcher,
+    // mas nunca eram copiados para a pasta do jogo. O mesmo vale para os
+    // outros arquivos que só existem no APK (script, ShopUVs, fontes, xml).
+    // Copia tudo o que faltar, sem sobrescrever nada que o OBB já trouxe.
+    // Asset ausente no APK = pula, não é falha. Roda em todo "Entrar no
+    // jogo", então quem já baixou os dados (como o Isaque) se conserta sem
+    // baixar 1,7 GB de novo.
+    private void copyMissingApkFiles() {
+        String base;
+        try {
+            base = GetGameBaseDirectory();
+        } catch (Exception e) {
+            Log.e(TAG, "copyMissingApkFiles: sem pasta do jogo: " + e);
+            return;
+        }
+        if (base == null || base.isEmpty()) {
+            return;
+        }
+        File baseDir = new File(base);
+        // .gxt nos dois casos: o nome exato da pasta que o nativo espera
+        // (minúsculo ou maiúsculo) não dá para confirmar sem o teste.
+        copyAssetDir("Text", new File(baseDir, "text"));
+        copyAssetDir("Text", new File(baseDir, "Text"));
+        copyAssetDir("data", new File(baseDir, "data"));
+        copyAssetDir("Fonts", new File(baseDir, "Fonts"));
+        copyAssetDir("Textures/fonts", new File(baseDir, "Textures/fonts"));
+        copyAssetDir("xml", new File(baseDir, "xml"));
+        copyAssetFile("audio/audio_data.xml", new File(baseDir, "audio/audio_data.xml"));
+        copyAssetFile("scache.txt", new File(baseDir, "scache.txt"));
+        copyAssetFile("assetfile.txt", new File(baseDir, "assetfile.txt"));
+    }
+
+    private void copyAssetDir(String assetDir, File destDir) {
+        String[] names;
+        try {
+            names = getAssets().list(assetDir);
+        } catch (IOException e) {
+            return;
+        }
+        if (names == null || names.length == 0) {
+            return;
+        }
+        for (String name : names) {
+            String assetPath = assetDir + "/" + name;
+            File dest = new File(destDir, name);
+            // Subpasta: desce um nível (ex.: data/script/).
+            try {
+                String[] sub = getAssets().list(assetPath);
+                if (sub != null && sub.length > 0) {
+                    copyAssetDir(assetPath, dest);
+                    continue;
+                }
+            } catch (IOException ignored) {
+            }
+            copyAssetFile(assetPath, dest);
+        }
+    }
+
+    private void copyAssetFile(String assetPath, File dest) {
+        if (dest.exists()) {
+            return;
+        }
+        InputStream in = null;
+        FileOutputStream out = null;
+        try {
+            in = getAssets().open(assetPath);
+            File parent = dest.getParentFile();
+            if (parent != null) {
+                parent.mkdirs();
+            }
+            out = new FileOutputStream(dest);
+            byte[] buf = new byte[8192];
+            int read;
+            while ((read = in.read(buf)) != -1) {
+                out.write(buf, 0, read);
+            }
+            out.flush();
+            Log.i(TAG, "copyMissingApkFiles: copiado " + assetPath);
+        } catch (IOException e) {
+            // Asset ausente no APK ou falha de escrita: apaga parcial e
+            // deixa o pré-voo avisar, em vez de travar o jogo aqui.
+            Log.w(TAG, "copyMissingApkFiles: não copiou " + assetPath + ": " + e.getMessage());
+            if (dest.exists()) {
+                dest.delete();
+            }
+        } finally {
+            try {
+                if (in != null) {
+                    in.close();
+                }
+            } catch (IOException ignored) {
+            }
+            try {
+                if (out != null) {
+                    out.close();
+                }
+            } catch (IOException ignored) {
+            }
+        }
+    }
+
     // Pré-voo (crash 2026-12-10): arquivos que o jogo PRECISA no
     // armazenamento e que a checagem "Dados encontrados" não verifica (ela
     // só olha se as pastas anim/, data/ e models/ existem). Sem um deles o
     // libGTASA.so morre em SIGSEGV nativo na tela de loading, sem mensagem.
     // Aborta aqui com aviso claro em vez de fechar sem explicação.
-    // (Os arquivos de script mainV1.scm/scriptv1.img NÃO entram aqui: o
-    // jogo os lê dos assets do APK via AAssetManager, e eles estão no APK.)
     private String findMissingGameFile() {
         String base;
         try {
@@ -322,7 +426,9 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
                 "data/gta.dat",
                 "texdb/gta3.img",
                 "anim/cuts.img",
-                "audio/SFX/GENRL.osw"
+                "audio/SFX/GENRL.osw",
+                "text/american.gxt",
+                "data/script/mainV1.scm"
         };
         for (String rel : required) {
             if (!new File(base, rel).exists()) {
@@ -338,6 +444,19 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
 
         installCrashLogHandler();
 
+        setFullScreenMode();
+
+        super.onCreate(savedInstanceState);
+
+        // Crash 2026-12-10 (v1.5): o jogo fechava em SIGSEGV em CText::Load
+        // porque text/*.gxt não existe na pasta do jogo — os OBBs não trazem
+        // .gxt nenhum e o launcher nunca copiava os que já vêm dentro do
+        // próprio APK (assets/Text/). Copia os arquivos que só existem no
+        // APK para a pasta do jogo, só se faltarem (nunca sobrescreve o OBB).
+        // Depois da cópia o pré-voo confere de novo: se ainda faltar algo,
+        // mostra o aviso em vez de deixar fechar sem explicação.
+        copyMissingApkFiles();
+
         String missingFile = findMissingGameFile();
         if (missingFile != null) {
             Log.e(TAG, "Dados do jogo incompletos, falta: " + missingFile);
@@ -345,14 +464,9 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
                     "Dados do jogo incompletos (falta " + missingFile
                             + "). Baixe os dados do jogo novamente.",
                     Toast.LENGTH_LONG).show();
-            super.onCreate(savedInstanceState);
             finish();
             return;
         }
-
-        setFullScreenMode();
-
-        super.onCreate(savedInstanceState);
 
         // A checagem estava invertida: isSignatureValid() devolve true quando a
         // assinatura confere (e sempre true quando nenhuma assinatura esperada
