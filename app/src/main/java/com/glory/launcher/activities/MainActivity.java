@@ -344,7 +344,15 @@ public class MainActivity extends AppCompatActivity {
 
             boolean interrupted = hasInterruptedInstall(dir);
 
-            if (count > maxPresentCount || (count == maxPresentCount && selectedDir == null) || interrupted) {
+            // Uma pasta com instalação interrompida só pode desempatar quando
+            // tem TANTAS pastas quanto a melhor até aqui — nunca pode roubar
+            // a seleção de uma pasta mais completa. Antes, qualquer .nexus_tmp
+            // num diretório candidato zerava a contagem e marcava INCOMPLETO
+            // mesmo com os dados inteiros no NexusMobile (e ainda arrastava
+            // o GAME_PATH para o diretório errado).
+            if (count > maxPresentCount
+                    || (count == maxPresentCount && selectedDir == null)
+                    || (interrupted && count == maxPresentCount && !selectedInterrupted)) {
                 maxPresentCount = count;
                 selectedDir = dir;
                 selectedInterrupted = interrupted;
