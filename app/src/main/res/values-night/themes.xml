@@ -2,15 +2,21 @@
     <!-- Base application theme. -->
     <style name="Theme.SAMPLauncher" parent="Theme.MaterialComponents.DayNight.DarkActionBar">
         <!-- Primary brand color. -->
-        <item name="colorPrimary">@color/purple_200</item>
-        <item name="colorPrimaryVariant">@color/purple_700</item>
+        <item name="colorPrimary">@color/nexus_violet_light</item>
+        <item name="colorPrimaryVariant">@color/nexus_violet_deep</item>
         <item name="colorOnPrimary">@color/black</item>
         <!-- Secondary brand color. -->
-        <item name="colorSecondary">@color/teal_200</item>
-        <item name="colorSecondaryVariant">@color/teal_200</item>
+        <item name="colorSecondary">@color/nexus_cyan</item>
+        <item name="colorSecondaryVariant">@color/nexus_cyan_dark</item>
         <item name="colorOnSecondary">@color/black</item>
+        <!-- Accent used by switches, checkboxes and progress. -->
+        <item name="colorAccent">@color/nexus_violet_light</item>
+        <item name="colorControlActivated">@color/nexus_cyan</item>
         <!-- Status bar color. -->
-        <item name="android:statusBarColor" tools:targetApi="l">?attr/colorPrimaryVariant</item>
+        <item name="android:statusBarColor" tools:targetApi="l">@color/nexus_bg_deep</item>
+        <item name="android:navigationBarColor">@color/nexus_bg_deep</item>
+        <item name="android:windowBackground">@color/nexus_bg</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="M">false</item>
         <!-- Customize your theme here. -->
     </style>
 </resources>
