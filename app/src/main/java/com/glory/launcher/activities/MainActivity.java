@@ -238,7 +238,10 @@ public class MainActivity extends AppCompatActivity {
         int remoteVerCode = manifest.getLauncher().getVersionCode();
         int currentVerCode = BuildConfig.VERSION_CODE;
 
-        if (remoteVerCode > 0 && remoteVerCode != currentVerCode) {
+        // Só força atualização quando o remoto é MAIS NOVO: com "!=" um
+        // manifest remoto desatualizado (ex.: v1.3 publicada, aparelho já
+        // na v1.4) forçava um DOWNGRADE para o APK antigo.
+        if (remoteVerCode > 0 && remoteVerCode > currentVerCode) {
             if (BuildConfig.DEBUG) {
                 Log.i(TAG, "Launcher version mismatch (DEBUG build, not blocking): " + currentVerCode + " vs " + remoteVerCode);
             } else {
@@ -280,11 +283,28 @@ public class MainActivity extends AppCompatActivity {
         if (files == null || files.length == 0) return false;
         for (File f : files) {
             String name = f.getName().toLowerCase(Locale.US);
-            if (name.endsWith(".zip") || name.endsWith(".part") || name.endsWith(".tmp") || name.contains("extract")) {
+            if (name.endsWith(".zip") || name.endsWith(".7z") || name.endsWith(".part") || name.endsWith(".tmp") || name.contains("extract")) {
                 return true;
             }
         }
         return false;
+    }
+
+    // Arquivos-sentinela provados nos OBBs reais do pacote (main + patch):
+    // o OBB principal sozinho já cria anim/data/models/texdb, e só o patch
+    // traz data/gta.dat e texdb/gta3.img. Sem eles, as 5 pastas existem mas
+    // os dados estão incompletos (pausa na etapa 2 da extração) e o jogo
+    // fecha ao entrar. Tamanhos mínimos detectam arquivo truncado.
+    // (models/gta3.img NÃO existe no pacote mobile — é texdb/gta3.img.)
+    private static boolean hasRequiredGameFiles(File dir) {
+        return fileAtLeast(new File(dir, "anim/ped.ifp"), 1000000L)
+                && fileAtLeast(new File(dir, "models/effects.fxp"), 500000L)
+                && fileAtLeast(new File(dir, "data/gta.dat"), 1000L)
+                && fileAtLeast(new File(dir, "texdb/gta3.img"), 100000000L);
+    }
+
+    private static boolean fileAtLeast(File f, long minBytes) {
+        return f != null && f.isFile() && f.length() >= minBytes;
     }
 
     public static GameDataStatus evaluateGameDataStatus(Context context) {
@@ -344,15 +364,15 @@ public class MainActivity extends AppCompatActivity {
 
             boolean interrupted = hasInterruptedInstall(dir);
 
-            // Uma pasta com instalação interrompida só pode desempatar quando
-            // tem TANTAS pastas quanto a melhor até aqui — nunca pode roubar
-            // a seleção de uma pasta mais completa. Antes, qualquer .nexus_tmp
-            // num diretório candidato zerava a contagem e marcava INCOMPLETO
-            // mesmo com os dados inteiros no NexusMobile (e ainda arrastava
-            // o GAME_PATH para o diretório errado).
+            // Uma pasta com instalação interrompida NUNCA pode roubar a seleção
+            // de uma pasta limpa com a mesma contagem — só o contrário: uma
+            // pasta limpa desempata contra uma interrompida. Antes, a cláusula
+            // invertida deixava um .nexus_tmp órfão num diretório parcial
+            // (ex.: /GTA/ com 4 pastas) roubar a seleção do NexusMobile com
+            // as mesmas 4 pastas e marcar INCOMPLETO com os dados inteiros.
             if (count > maxPresentCount
                     || (count == maxPresentCount && selectedDir == null)
-                    || (interrupted && count == maxPresentCount && !selectedInterrupted)) {
+                    || (!interrupted && count == maxPresentCount && selectedInterrupted)) {
                 maxPresentCount = count;
                 selectedDir = dir;
                 selectedInterrupted = interrupted;
@@ -385,6 +405,12 @@ public class MainActivity extends AppCompatActivity {
 
         if (maxPresentCount == 5) {
             if (selectedInterrupted) {
+                return GameDataStatus.INCOMPLETE;
+            }
+            // 5 pastas não bastam: sem os arquivos-sentinela (vindos do OBB
+            // de patch, etapa 2) os dados estão incompletos e o jogo fecha
+            // ao entrar — marcar INCOMPLETO em vez de COMPLETO falso.
+            if (!hasRequiredGameFiles(selectedDir)) {
                 return GameDataStatus.INCOMPLETE;
             }
             return GameDataStatus.COMPLETE;
