@@ -88,18 +88,18 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleVer_releaseRelease --max-workers=2 --console=plain --stacktrace
 
-      - name: Renomear o APK para nexus-1.4.apk
-        run: cp app/build/outputs/apk/ver_release/release/mobile-game-release.apk app/build/outputs/apk/ver_release/release/nexus-1.4.apk
+      - name: Renomear o APK para nexus-1.5.apk
+        run: cp app/build/outputs/apk/ver_release/release/mobile-game-release.apk app/build/outputs/apk/ver_release/release/nexus-1.5.apk
 
       - name: Publicar o APK como artefato
         uses: actions/upload-artifact@v4
         with:
           name: nexus-launcher-apk
-          path: app/build/outputs/apk/ver_release/release/nexus-1.4.apk
+          path: app/build/outputs/apk/ver_release/release/nexus-1.5.apk
           if-no-files-found: error
 
       - name: Anexar o APK ao Release (só quando for tag v*)
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: app/build/outputs/apk/ver_release/release/nexus-1.4.apk
+          files: app/build/outputs/apk/ver_release/release/nexus-1.5.apk
