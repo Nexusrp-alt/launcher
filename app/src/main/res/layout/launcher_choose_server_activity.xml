@@ -61,7 +61,7 @@
             app:layout_constraintTop_toTopOf="@+id/imageView1"
             app:layout_constraintBottom_toBottomOf="@+id/imageView1" />
 
-        <!-- Left Card: Forum ("Entrar no fórum") -->
+        <!-- Left Card: Forum ("Entrar no fórum") — menor e esmaecido: não é o jogo -->
         <ImageView
             android:id="@+id/play_crime_btn"
             android:layout_width="0dp"
@@ -70,16 +70,17 @@
             android:contentDescription="Entrar no fórum"
             android:clickable="true"
             android:focusable="true"
+            android:alpha="0.7"
             android:foreground="?android:attr/selectableItemBackground"
             android:scaleType="fitCenter"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toStartOf="@+id/play_gold_btn"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintWidth_percent="0.30"
-            app:layout_constraintHeight_percent="0.75" />
+            app:layout_constraintWidth_percent="0.27"
+            app:layout_constraintHeight_percent="0.65" />
 
-        <!-- Middle Card: Play Game ("Entrar no jogo") -->
+        <!-- Middle Card: Play Game ("Entrar no jogo") — o maior e em destaque: é o jogo -->
         <ImageView
             android:id="@+id/play_gold_btn"
             android:layout_width="0dp"
@@ -94,10 +95,10 @@
             app:layout_constraintEnd_toStartOf="@+id/play_rubl_btn"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintWidth_percent="0.30"
-            app:layout_constraintHeight_percent="0.75" />
+            app:layout_constraintWidth_percent="0.36"
+            app:layout_constraintHeight_percent="0.85" />
 
-        <!-- Right Card: Website ("Entrar no site") -->
+        <!-- Right Card: Website ("Entrar no site") — menor e esmaecido: não é o jogo -->
         <ImageView
             android:id="@+id/play_rubl_btn"
             android:layout_width="0dp"
@@ -106,14 +107,15 @@
             android:contentDescription="Entrar no site"
             android:clickable="true"
             android:focusable="true"
+            android:alpha="0.7"
             android:foreground="?android:attr/selectableItemBackground"
             android:scaleType="fitCenter"
             app:layout_constraintStart_toEndOf="@+id/play_gold_btn"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintWidth_percent="0.30"
-            app:layout_constraintHeight_percent="0.75" />
+            app:layout_constraintWidth_percent="0.27"
+            app:layout_constraintHeight_percent="0.65" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
