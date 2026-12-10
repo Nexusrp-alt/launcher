@@ -12,9 +12,9 @@
     "requiredFiles": []
   },
   "launcher": {
-    "apkUrl": "https://github.com/Nexusrp-alt/launcher/releases/download/v1.9/nexus-1.9.apk",
-    "versionCode": 9,
-    "versionName": "1.9"
+    "apkUrl": "https://github.com/Nexusrp-alt/launcher/releases/download/v1.10/nexus-1.10.apk",
+    "versionCode": 10,
+    "versionName": "1.10"
   },
   "schema": 2
 }
