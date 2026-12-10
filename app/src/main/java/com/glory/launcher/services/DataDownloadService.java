@@ -229,6 +229,15 @@ public class DataDownloadService extends Service {
             return;
         }
 
+        // Dados já instalados e completos: não baixa nada de novo. Sem isso,
+        // qualquer "Instalação incompleta" na tela inicial — mesmo por engano
+        // do verificador — fazia o usuário baixar os 1,7 GB outra vez, porque
+        // o zip já tinha sido apagado após a extração.
+        if (MainActivity.evaluateGameDataStatus(this) == MainActivity.GameDataStatus.COMPLETE) {
+            dispatchComplete();
+            return;
+        }
+
         String gamePath = Config.GAME_PATH;
         if (gamePath == null || gamePath.isEmpty()) {
             gamePath = "/storage/emulated/0/NexusMobile/";
@@ -271,8 +280,6 @@ public class DataDownloadService extends Service {
             }
             extractionFailures = 0;
         }
-
-        updateProgress(DownloadStep.CHECKING_SPACE, 0, 0, 0, 0, 0, "Verificando espaço de armazenamento...");
 
         String baseUrl = dataInfo.getBaseUrl();
         if (baseUrl == null) baseUrl = "";
@@ -331,6 +338,13 @@ public class DataDownloadService extends Service {
             overallBytesDownloaded.addAndGet(countExistingBytes(df, tmpDir));
         }
 
+        // Mostra o que já existe no disco em vez de zerar a tela: sem isso,
+        // cada retomada exibia "0 byte de 0 byte" e parecia que tudo o que
+        // já tinha baixado se perdeu, quando as partes estavam intactas.
+        updateProgress(DownloadStep.CHECKING_SPACE, overallBytesDownloaded.get(), overallTotalBytes,
+                overallTotalBytes > 0 ? (int) ((overallBytesDownloaded.get() * 100) / overallTotalBytes) : 0,
+                0, 0, "Verificando espaço de armazenamento...");
+
         for (int i = 0; i < files.size(); i++) {
             if (isCancelled) return;
             if (isPaused) return;
@@ -354,11 +368,39 @@ public class DataDownloadService extends Service {
                 boolean hasSinglePart = partFile.exists() && partFile.length() > 0;
                 if (hasPartFiles || (!hasSinglePart && df.getSize() > 0
                         && serverSupportsRange(baseUrl + df.getName()))) {
-                    downloadSuccess = downloadFileParallel(df, baseUrl, tmpDir,
-                            overallBytesDownloaded, overallTotalBytes);
-                    if (!downloadSuccess && (isPaused || isCancelled)) return;
+                    // Retomada por parte: uma falha passageira de UMA parte
+                    // (espelho lento, conexão cortada) não pode jogar fora
+                    // tudo o que já baixou. Tenta o paralelo 3 vezes — cada
+                    // parte continua de onde parou no disco — e só depois
+                    // cai para o download de uma conexão só.
+                    for (int attempt = 0; attempt < 3 && !downloadSuccess; attempt++) {
+                        if (isPaused || isCancelled) return;
+                        downloadSuccess = downloadFileParallel(df, baseUrl, tmpDir,
+                                overallBytesDownloaded, overallTotalBytes);
+                        if (!downloadSuccess && (isPaused || isCancelled)) return;
+                        if (!downloadSuccess && attempt < 2) {
+                            try {
+                                Thread.sleep(1000L * (attempt + 1));
+                            } catch (InterruptedException ignored) {}
+                        }
+                    }
                 }
                 if (!downloadSuccess) {
+                    // Antes de recomeçar do zero numa conexão só, apaga as
+                    // partes que não serão usadas e tira os bytes delas da
+                    // contagem total — senão o progresso passa de 100% e os
+                    // bytes das partes seriam contados duas vezes.
+                    long stalePartBytes = 0;
+                    for (int partIdx = 0; partIdx < PARALLEL_MAX_PARTS; partIdx++) {
+                        File pf = partFileFor(tmpDir, df.getName(), partIdx);
+                        if (pf.exists()) {
+                            stalePartBytes += pf.length();
+                            pf.delete();
+                        }
+                    }
+                    if (stalePartBytes > 0) {
+                        overallBytesDownloaded.addAndGet(-stalePartBytes);
+                    }
                     downloadSuccess = downloadFileSingle(df, baseUrl, tmpDir,
                             overallBytesDownloaded, overallTotalBytes);
                     if (!downloadSuccess) return; // erro já avisado, ou pausa/cancelamento
@@ -564,7 +606,9 @@ public class DataDownloadService extends Service {
                 conn = (HttpURLConnection) new URL(fileUrl).openConnection();
                 conn.setRequestMethod("GET");
                 conn.setConnectTimeout(10000);
-                conn.setReadTimeout(15000);
+                // 30 s de leitura: o espelho do archive.org trava por mais de
+                // 15 s quando está lento, e cada timeout matava a parte.
+                conn.setReadTimeout(30000);
                 conn.setRequestProperty("User-Agent", ManifestManager.getUserAgent());
                 conn.setRequestProperty("Range", "bytes=" + (start + existing) + "-" + end);
 
@@ -699,7 +743,9 @@ public class DataDownloadService extends Service {
                 conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("GET");
                 conn.setConnectTimeout(10000);
-                conn.setReadTimeout(15000);
+                // 30 s de leitura: o espelho do archive.org trava por mais de
+                // 15 s quando está lento, e cada timeout matava o download.
+                conn.setReadTimeout(30000);
                 conn.setRequestProperty("User-Agent", ManifestManager.getUserAgent());
 
                 if (existingBytes > 0) {
@@ -818,10 +864,18 @@ public class DataDownloadService extends Service {
             }
 
             try {
+                boolean extracted;
                 if (isSevenZFile(df.getName())) {
-                    extractSevenZCompletely(zipFile, gameDir, dataInfo.getExtractedSize());
+                    extracted = extractSevenZCompletely(zipFile, gameDir, dataInfo.getExtractedSize());
                 } else {
-                    extractZipCompletely(zipFile, gameDir, dataInfo.getExtractedSize());
+                    extracted = extractZipCompletely(zipFile, gameDir, dataInfo.getExtractedSize());
+                }
+                if (!extracted) {
+                    // Pausa/cancelamento no meio da extração: NÃO apaga o zip
+                    // e NÃO mostra erro. O zip fica guardado e, na retomada,
+                    // o download é pulado (o zip já está completo) e a
+                    // extração recomeça — sem baixar 1,7 GB outra vez.
+                    return;
                 }
             } catch (Exception e) {
                 extractionFailures++;
@@ -852,6 +906,13 @@ public class DataDownloadService extends Service {
             return;
         }
 
+        dispatchComplete();
+    }
+
+    /** Marca a instalação como concluída (progresso 100%, notificação e
+     *  aviso aos listeners). Usado tanto no fim da extração quanto no
+     *  atalho de "dados já instalados" no início do pipeline. */
+    private void dispatchComplete() {
         updateProgress(DownloadStep.COMPLETED, currentProgress.totalBytes, currentProgress.totalBytes,
                 100, 0, 0, "Instalação dos dados do jogo concluída com sucesso");
 
@@ -866,7 +927,10 @@ public class DataDownloadService extends Service {
         });
     }
 
-    private void extractZipCompletely(File zipFile, File targetDir, long expectedExtractedSize) throws Exception {
+    /** Extrai um ZIP por completo. Devolve false quando a extração foi
+     *  interrompida por pausa/cancelamento (o zip fica guardado para a
+     *  retomada) e true quando terminou; erro continua sendo exceção. */
+    private boolean extractZipCompletely(File zipFile, File targetDir, long expectedExtractedSize) throws Exception {
         ZipFile zf = null;
         try {
             zf = new ZipFile(zipFile);
@@ -931,7 +995,7 @@ public class DataDownloadService extends Service {
             byte[] buffer = new byte[32 * 1024];
 
             while (enExtract.hasMoreElements()) {
-                if (isCancelled || isPaused) return;
+                if (isCancelled || isPaused) return false;
 
                 ZipEntry entry = enExtract.nextElement();
                 String rawName = entry.getName().replace('\\', '/');
@@ -979,7 +1043,7 @@ public class DataDownloadService extends Service {
                         while ((read = is.read(buffer)) != -1) {
                             if (isCancelled || isPaused) {
                                 tmpNewFile.delete();
-                                return;
+                                return false;
                             }
                             os.write(buffer, 0, read);
                             crc32.update(buffer, 0, read);
@@ -1060,6 +1124,7 @@ public class DataDownloadService extends Service {
                 } catch (Exception ignored) {}
             }
         }
+        return true;
     }
 
     private static boolean isSevenZFile(String name) {
@@ -1088,8 +1153,10 @@ public class DataDownloadService extends Service {
      *    depois disso, a tentativa de recuperação 1 (re-extrair sem baixar)
      *    não encontra o .7z e o download recomeça do zero — falha rara, pois
      *    os arquivos já passaram na verificação de SHA-256 e CRC32.
+     *  - Devolve false quando a extração foi interrompida por
+     *    pausa/cancelamento (igual ao extractZipCompletely) e true no fim.
      */
-    private void extractSevenZCompletely(File sevenZFile, File targetDir, long expectedExtractedSize) throws Exception {
+    private boolean extractSevenZCompletely(File sevenZFile, File targetDir, long expectedExtractedSize) throws Exception {
         List<File> obbFiles = new ArrayList<>();
         long sevenZSize = sevenZFile.length();
         long totalBytesExtracted = 0;
@@ -1103,7 +1170,7 @@ public class DataDownloadService extends Service {
             byte[] buffer = new byte[64 * 1024];
 
             while ((entry = szf.getNextEntry()) != null) {
-                if (isCancelled || isPaused) return;
+                if (isCancelled || isPaused) return false;
 
                 String rawName = entry.getName().replace('\\', '/');
                 while (rawName.startsWith("/")) rawName = rawName.substring(1);
@@ -1156,7 +1223,7 @@ public class DataDownloadService extends Service {
                     while ((read = szf.read(buffer)) != -1) {
                         if (isCancelled || isPaused) {
                             tmpNewFile.delete();
-                            return;
+                            return false;
                         }
                         os.write(buffer, 0, read);
                         crc32.update(buffer, 0, read);
@@ -1233,14 +1300,15 @@ public class DataDownloadService extends Service {
         Collections.sort(obbFiles, (a, b) -> a.getName().compareToIgnoreCase(b.getName()));
 
         for (File obb : obbFiles) {
-            if (isCancelled || isPaused) return;
+            if (isCancelled || isPaused) return false;
             Log.i(TAG_EXTRACT, "Extraindo OBB: " + obb.getName());
-            extractZipCompletely(obb, targetDir, expectedExtractedSize);
+            if (!extractZipCompletely(obb, targetDir, expectedExtractedSize)) return false;
             // Apaga o OBB logo após extrair para liberar espaço
             if (obb.exists()) obb.delete();
         }
 
         Log.i(TAG_EXTRACT, "Extração dos OBBs concluída");
+        return true;
     }
 
     private long queryFileSize(String fileUrl) {
