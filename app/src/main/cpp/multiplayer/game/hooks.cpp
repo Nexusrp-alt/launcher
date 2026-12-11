@@ -662,6 +662,109 @@ void Render2dStuff()
 
 
 
+    // Nexus v1.14 — botoes de acao grandes e legiveis (referencia de
+    // ergonomia do video do Isaque em 2026-12-11, sem copiar arte):
+    // mirar (alvo) em cima a direita, atirar (bala) no meio, correr
+    // (boneco) grande no canto inferior, camera pequena na borda.
+    // Os pictogramas sao os do proprio GTA; aqui so reposicionamos,
+    // aumentamos (raio em unidades de 448 de altura: diametro de
+    // 80-88 = ~18-20% da altura da tela, tamanho de dedo de verdade),
+    // ampliamos a area de toque (retangulo acolchoado 30% maior que o
+    // desenho) e tingimos nas cores do Nexus com alfa cheio para nao
+    // sumir em fundo claro. Mesmo padrao por frame do radar acima.
+    // Nao mexe em CONFIG/CELULAR/NEXUS (fileira superior esquerda do
+    // renderKeys) nem no radar. O tamanho do botao de atirar respeita
+    // o ajuste do editor de HUD (fButtonAttackSize, antes lido e
+    // nunca aplicado) e a posicao personalizada do editor, se houver.
+    if (CTouchInterface::m_pWidgets && RsGlobal && RsGlobal->maximumHeight > 0) {
+
+        float virtW = 448.0f * (float)RsGlobal->maximumWidth / (float)RsGlobal->maximumHeight;
+
+        float mult = (float)RsGlobal->maximumHeight / 448.0f;
+
+        auto nexusBotao = [&](int id, float xFrac, float y448, float raio, CRGBA cor) {
+
+            auto w = CTouchInterface::m_pWidgets[id];
+
+            if (!w) return;
+
+            float cx = xFrac * virtW;
+
+            float cy = y448;
+
+            // Nunca deixar o botao sair da tela virtual.
+            if (cx - raio < 2.0f) cx = raio + 2.0f;
+            if (cx + raio > virtW - 2.0f) cx = virtW - 2.0f - raio;
+            if (cy - raio < 2.0f) cy = raio + 2.0f;
+            if (cy + raio > 446.0f) cy = 446.0f - raio;
+
+            w->m_fOriginX = cx;
+            w->m_fOriginY = cy;
+            w->m_fScaleX = raio;
+            w->m_fScaleY = raio;
+            w->m_Color = cor;
+
+            w->m_RectScreen.left   = (cx - raio) * mult;
+            w->m_RectScreen.right  = (cx + raio) * mult;
+            w->m_RectScreen.top    = (cy - raio) * mult;
+            w->m_RectScreen.bottom = (cy + raio) * mult;
+
+            float toque = raio * 1.30f;
+            w->m_RectPaddedScreen.left   = (cx - toque) * mult;
+            w->m_RectPaddedScreen.right  = (cx + toque) * mult;
+            w->m_RectPaddedScreen.top    = (cy - toque) * mult;
+            w->m_RectPaddedScreen.bottom = (cy + toque) * mult;
+
+        };
+
+        const CRGBA cianoNexus(0, 229, 255, 255);
+        const CRGBA violetaNexus(190, 90, 255, 255);
+        const CRGBA branco(255, 255, 255, 255);
+
+        // Mirar: alvo grande na direita, acima do atirar.
+        nexusBotao(WidgetIDs::WIDGET_ENTER_TARGETING, 0.905f, 168.0f, 40.0f, cianoNexus);
+        nexusBotao(WidgetIDs::WIDGET_EXIT_TARGETING,  0.905f, 168.0f, 40.0f, cianoNexus);
+
+        // Atirar: bala no meio-direita, onde o polegar alcanca sem
+        // cobrir o correr. Posicao/tamanho do editor de HUD valem
+        // quando o jogador personalizou (x em 1920, y em 1080).
+        {
+            float xFrac = 0.795f;
+            float y448 = 282.0f;
+            float raio = 40.0f;
+            bool aplicar = true;
+            if (pSettings) {
+                float tam = pSettings->Get().fButtonAttackSize;
+                if (tam > 0.0f) {
+                    float fator = tam / 100.0f;
+                    if (fator < 0.6f) fator = 0.6f;
+                    if (fator > 1.8f) fator = 1.8f;
+                    raio = 40.0f * fator;
+                }
+                float ex = pSettings->Get().fButtonAttackX;
+                float ey = pSettings->Get().fButtonAttackY;
+                if (ex > 0.0f && ey > 0.0f) {
+                    xFrac = ex / 1920.0f;
+                    y448 = (ey / 1080.0f) * 448.0f;
+                    if (xFrac < 0.5f) xFrac = 0.5f;
+                    if (xFrac > 0.97f) xFrac = 0.97f;
+                }
+                if (pSettings->Get().iButtonAttackNew == 0) aplicar = false;
+            }
+            if (aplicar)
+                nexusBotao(WidgetIDs::WIDGET_ATTACK, xFrac, y448, raio, violetaNexus);
+        }
+
+        // Correr: boneco maior de todos, canto inferior direito.
+        nexusBotao(WidgetIDs::WIDGET_BUTTON_SPRINT, 0.895f, 372.0f, 44.0f, cianoNexus);
+
+        // Camera: pequena na borda, entre mirar e correr, sem embolar.
+        nexusBotao(WidgetIDs::WIDGET_CAM_TOGGLE, 0.962f, 252.0f, 24.0f, branco);
+
+    }
+
+
+
     // Reset CEntryExitManager::ms_exitEnterState so CHud::DrawRadar and CRadar::DrawMap never get skipped
 
     *(uint32_t*)(g_libGTASA + (VER_x32 ? 0x7a1eac : 0x982090)) = 0;
