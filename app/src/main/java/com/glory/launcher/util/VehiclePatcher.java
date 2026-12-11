@@ -67,7 +67,7 @@ public final class VehiclePatcher {
     /** Versao do patch de veiculos embutido neste APK. Subir quando os
      *  DFFs dos assets mudarem depois de ja publicados (o marcador no
      *  celular guarda a versao aplicada). */
-    public static final int PATCH_VERSION = 1;
+    public static final int PATCH_VERSION = 2;
 
     /** Caminho do IMG dentro da pasta do jogo (o mesmo do manifest). */
     public static final String IMG_RELATIVE_PATH = "texdb/gta3.img";
@@ -116,9 +116,10 @@ public final class VehiclePatcher {
 
     /**
      * true quando vale mostrar "preparando veiculos" e chamar
-     * ensurePatch(): IMG presente e valido, patch ainda nao aplicado e
-     * espaco suficiente. Qualquer duvida devolve false (o jogo abre com
-     * os modelos originais, sem travar o jogador).
+     * ensurePatch(): IMG presente e valido e patch ainda nao aplicado
+     * (inclusive sem espaco: ensurePatch avisa SKIPPED_NO_SPACE e o
+     * jogador e avisado na tela). Qualquer outra duvida devolve false
+     * (o jogo abre com os modelos originais, sem travar o jogador).
      */
     public static boolean needsPatch(Context context, File gameDir) {
         synchronized (LOCK) {
@@ -130,13 +131,10 @@ public final class VehiclePatcher {
                 ImgDirectory dir = parseDirectory(img);
                 if (!hasEntries(dir, assets)) return false;
                 if (isApplied(img, dir, assets)) return false;
-                long needed = rebuiltSize(dir, assets) + SPACE_MARGIN_BYTES;
-                long free = StorageSpaceChecker.freeBytes(img.getParentFile());
-                if (free >= 0 && free < needed) {
-                    Log.w(TAG, "Sem espaco para o patch de veiculos: livre="
-                            + free + " necessario=" + needed);
-                    return false;
-                }
+                // v1.16: falta de espaco NAO retorna false aqui -- senao o
+                // patch era pulado em silencio e o jogador nunca sabia.
+                // Retornando true, ensurePatch() devolve SKIPPED_NO_SPACE
+                // e o fluxo de jogar avisa para liberar ~300 MB.
                 return true;
             } catch (Exception e) {
                 Log.w(TAG, "needsPatch falhou, seguindo sem patch: " + e.getMessage());

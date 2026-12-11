@@ -132,8 +132,13 @@ public class GameLaunchHelper {
                         } catch (Exception ignored) {
                         }
                         if (activity.isFinishing() || activity.isDestroyed()) return;
-                        if (result == VehiclePatcher.Result.FAILED
-                                || result == VehiclePatcher.Result.SKIPPED_NO_SPACE) {
+                        if (result == VehiclePatcher.Result.SKIPPED_NO_SPACE) {
+                            Toasty.warning(activity,
+                                    "Sem espaço no celular para instalar a moto e o carro "
+                                            + "brasileiros: libere uns 300 MB e entre de novo. "
+                                            + "O jogo abre normal, com os veículos antigos.",
+                                    Toast.LENGTH_LONG).show();
+                        } else if (result == VehiclePatcher.Result.FAILED) {
                             Toasty.warning(activity,
                                     "Não deu para instalar os veículos brasileiros agora; "
                                             + "o jogo abre normal.",
