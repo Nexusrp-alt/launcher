@@ -73,13 +73,22 @@ void readVehiclesAudioSettings()
 
 void ApplyFPSPatch(uint8_t fps)
 {
+    // B1: teto sao — so os valores que a tela oferece (30/60/90/120).
+    // Qualquer outro valor gravado no settings.ini cai para 60.
+    if (fps != 30 && fps != 60 && fps != 90 && fps != 120) fps = 60;
 #if VER_x32
     CHook::WriteMemory(g_libGTASA + 0x005E49E0, (uintptr_t)& fps, 1);
 	CHook::WriteMemory(g_libGTASA + 0x005E492E, (uintptr_t)& fps, 1);
 #else
-    CHook::WriteMemory(g_libGTASA + 0x70A38C, "\xE9\x0F\x1E\x32", 4);
-    CHook::WriteMemory(g_libGTASA + 0x70A43C, "\xE8\x0F\x1E\x32", 4);
-    CHook::WriteMemory(g_libGTASA + 0x70A458, "\xE9\x0F\x1E\x32", 4);
+    // Antes: ORR w8/w9, wzr, #60 fixo nos 3 pontos — o parametro era
+    // ignorado e os botoes 30/90/120 nao faziam nada. Agora MOVZ
+    // w<reg>, #fps (0x52800000 | fps<<5 | reg), mesma semantica
+    // (registrador zerado + valor), usando o FPSLimit lido do ini.
+    uint32_t movW9 = 0x52800000u | ((uint32_t)fps << 5) | 9u;
+    uint32_t movW8 = 0x52800000u | ((uint32_t)fps << 5) | 8u;
+    CHook::WriteMemory(g_libGTASA + 0x70A38C, (uintptr_t)&movW9, 4);
+    CHook::WriteMemory(g_libGTASA + 0x70A43C, (uintptr_t)&movW8, 4);
+    CHook::WriteMemory(g_libGTASA + 0x70A458, (uintptr_t)&movW9, 4);
 #endif
 
     FLog("New fps limit = %d", fps);

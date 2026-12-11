@@ -595,13 +595,15 @@ void Render2dStuff()
                 ? (448.0f * (float)RsGlobal->maximumWidth / (float)RsGlobal->maximumHeight)
                 : 800.0f;
 
-            centerX = virtWidth - 85.0f;
-
-            centerY = 75.0f;
-
+            // B7: margem direita de 45 unid. virtuais (antes o circulo
+            // encostava a 45 da borda, mas em tela com notch/cutout ou
+            // cantos arredondados a borda util e menor e o radar cortava).
+            // Com cutout ligado no ini, afasta mais 25 unid. da borda.
+            float safeRight = (pSettings && pSettings->Get().iCutout) ? 70.0f : 45.0f;
             radiusX = 40.0f;
-
             radiusY = 40.0f;
+            centerX = virtWidth - safeRight - radiusX;
+            centerY = 35.0f + radiusY;
 
         }
 
@@ -620,6 +622,17 @@ void Render2dStuff()
         }
 
 
+
+        // B7: nunca deixar o circulo sair da tela virtual (448 de altura).
+        {
+            float virtW = (RsGlobal && RsGlobal->maximumHeight > 0)
+                ? (448.0f * (float)RsGlobal->maximumWidth / (float)RsGlobal->maximumHeight)
+                : 800.0f;
+            if (centerX - radiusX < 4.0f) centerX = radiusX + 4.0f;
+            if (centerX + radiusX > virtW - 4.0f) centerX = virtW - 4.0f - radiusX;
+            if (centerY - radiusY < 4.0f) centerY = radiusY + 4.0f;
+            if (centerY + radiusY > 444.0f) centerY = 444.0f - radiusY;
+        }
 
         radar->m_fOriginX = centerX;
 
@@ -3342,7 +3355,7 @@ void NvUtilInit_hook()
 
 
 
-    ApplyFPSPatch(999);
+    ApplyFPSPatch(pSettings ? (uint8_t)pSettings->Get().iFPSCount : (uint8_t)60);
 
 }
 
