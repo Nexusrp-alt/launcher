@@ -9,19 +9,75 @@
         "size": 1721012307
       }
     ],
-    "requiredFiles": []
+    "requiredFiles": [
+      {
+        "path": "anim/ped.ifp",
+        "size": 1433248,
+        "sha256": "f7483f49080a0f833dc73ef09aa2224f99a9e90757fa5c2b7db5505cbef33eac"
+      },
+      {
+        "path": "models/effects.fxp",
+        "size": 616708,
+        "sha256": "95c1915d39fd8df2292f6ec78b9476d4b3f86a65af5c0c0d222b6534adf44679"
+      },
+      {
+        "path": "data/gta.dat",
+        "size": 3776,
+        "sha256": "391881940700b84d9d4a263374a9543e04ec816f3f76f54fdbcabe533f094c01"
+      },
+      {
+        "path": "data/handling.cfg",
+        "size": 64532,
+        "sha256": "1309562b6cc6fb0c9983190383e62ded03d033f42eb1bf8f6b858cb93073e22f"
+      },
+      {
+        "path": "texdb/gta3.img",
+        "size": 283521024,
+        "sha256": "103902ea06b479b146d54255e7a8f949b162d790f3de81c67f6c67ea07f34a3f"
+      },
+      {
+        "path": "texdb/gta_int.img",
+        "size": 44836864,
+        "sha256": "8734b103d0b3004042f36902d15246af53c59a7c42773f1a44fc7cc21d21c5cf"
+      },
+      {
+        "path": "texdb/player.img",
+        "size": 16412672,
+        "sha256": "8283bef75a863a98198ad6b1e78b082efcbc46d4b5015a69e35c78f4500149df"
+      },
+      {
+        "path": "texdb/cutscene.img",
+        "size": 16029696,
+        "sha256": "2c14266a47364899b654c224571773483b1127e878ca49a86662af59ee3edc3c"
+      },
+      {
+        "path": "texdb/mobile/mobile.etc.dat",
+        "size": 8712314,
+        "sha256": "2c61dc817b97157b3ab0ddd2cc8fbc8dd92a427a814c3e07e396cda0154bfd9d"
+      },
+      {
+        "path": "texdb/txd/txd.etc.dat",
+        "size": 9422056,
+        "sha256": "334da08bbea999d761e2b0fd1e438b904d4fed634c34fe8dabe741d087602d92"
+      }
+    ]
   },
   "launcher": {
-    "apkUrl": "https://github.com/Nexusrp-alt/launcher/releases/download/v1.12/nexus-1.12.apk",
-    "versionCode": 12,
-    "versionName": "1.12"
+    "apkUrl": "https://github.com/Nexusrp-alt/launcher/releases/download/v1.13/nexus-1.13.apk",
+    "versionCode": 13,
+    "versionName": "1.13"
   },
   "changelog": {
-    "versionCode": 12,
-    "versionName": "1.12",
+    "versionCode": 13,
+    "versionName": "1.13",
     "items": [
-      "Apertar no mapa abre as configuracoes do Nexus",
-      "Botao CONFIG visivel na tela do jogo"
+      "Botao CELULAR na tela do jogo: abre o celular do Nexus com um toque",
+      "Tela inicial nova: mostra se o servidor esta online e quantos jogadores tem",
+      "Botoes do jogo nas cores do Nexus e textos corrigidos em portugues",
+      "Guia Como jogar atualizado, incluindo celular e configuracoes",
+      "Limite de FPS, fonte/largura/linhas do chat e teclado com acentos funcionando",
+      "Download protegido: so no Wi-Fi (opcao nas configuracoes) e aviso de tamanho",
+      "Verificar arquivos confere os arquivos importantes um a um"
     ]
   },
   "schema": 2
