@@ -60,23 +60,27 @@
         "size": 9422056,
         "sha256": "334da08bbea999d761e2b0fd1e438b904d4fed634c34fe8dabe741d087602d92"
       }
-    ]
+    ],
+    "vehiclePatch": {
+      "version": 1,
+      "imgPath": "texdb/gta3.img",
+      "note": "v1.15: o launcher embute a moto e o carro brasileiros do Nexus no APK e substitui sanchez.dff/elegy.dff dentro do texdb/gta3.img instalado. Por isso o gta3.img no celular muda de tamanho e SHA-256 em relacao ao requiredFiles acima, que continua listando o ORIGINAL de proposito (prova do pacote e do reparo). O verificador e o reparo do launcher aceitam o IMG com patch pelo marcador texdb/.nexus-vehicle-patch + estrutura IMG valida; se o reparo restaurar o IMG original, o patch e reaplicado em seguida. Este campo e informativo: versoes antigas do launcher ignoram."
+    }
   },
   "launcher": {
-    "apkUrl": "https://github.com/Nexusrp-alt/launcher/releases/download/v1.14/nexus-1.14.apk",
-    "versionCode": 14,
-    "versionName": "1.14"
+    "apkUrl": "https://github.com/Nexusrp-alt/launcher/releases/download/v1.15/nexus-1.15.apk",
+    "versionCode": 15,
+    "versionName": "1.15"
   },
   "changelog": {
-    "versionCode": 14,
-    "versionName": "1.14",
+    "versionCode": 15,
+    "versionName": "1.15",
     "items": [
-      "Botoes de mirar, atirar e correr grandes e legiveis, no lugar do polegar",
-      "Mirar em cima a direita, atirar no meio e correr grande no canto, nas cores do Nexus",
-      "Area de toque dos botoes maior que o desenho: mais facil de acertar com o dedo",
-      "Ajuste de tamanho/posicao do botao de atirar no editor de HUD funcionando de verdade",
-      "Botao de camera pequeno na borda, sem embolar com os outros",
-      "Fabricar arma na favela mostra o progresso na bancada"
+      "Moto e carro brasileiros proprios do Nexus, feitos para o servidor",
+      "Os veiculos novos instalam sozinhos ao entrar no jogo, sem baixar os dados de novo",
+      "Verificar arquivos nao desfaz os veiculos brasileiros",
+      "Se reparar ou reinstalar os dados, os veiculos brasileiros voltam sozinhos",
+      "Botoes grandes de mirar, atirar e correr continuam como na versao anterior"
     ]
   },
   "schema": 2
