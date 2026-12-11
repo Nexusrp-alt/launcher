@@ -349,11 +349,11 @@ KeyboardLayout::Row::Key::Key(ExtendedKey extended_key)
 			this->setCaption(std::string("123"));
 			break;
 		case ExtendedKey::LANG_ENG:
-			this->setCaption(std::string("ENG"));
+			this->setCaption(std::string("ABC"));
 			break;
 
 		case ExtendedKey::LANG_RU:
-			this->setCaption(std::string("RUS"));
+			this->setCaption(std::string("PT")); // B7: era RUS, virou acentos PT-BR
 	}
 
 	m_extendedKey = extended_key;
@@ -492,11 +492,8 @@ void KeyboardLayoutLowerENG::performLayout()
 	m_rows[0]->addKey(std::string ("p"), 'p');
 
 	ImVec2 keySize = ImVec2(width() / 10, UISettings::keyboardRowHeight());
-	float padding = keySize.x / 2;
-	m_rows[1]->setPadding(0.0f);
+	m_rows[1]->setPadding(0.0f); // B7: 10 teclas com Ã§/Ã‡, sem padding lateral
 	m_rows[1]->setSpacing(0.0f);
-	m_rows[1]->setPaddingLeft(padding);
-	m_rows[1]->setPaddingRight(padding);
 	m_rows[1]->addKey(std::string ("a"), 'a');
 	m_rows[1]->addKey(std::string ("s"), 's');
 	m_rows[1]->addKey(std::string ("d"), 'd');
@@ -506,6 +503,7 @@ void KeyboardLayoutLowerENG::performLayout()
 	m_rows[1]->addKey(std::string ("j"), 'j');
 	m_rows[1]->addKey(std::string ("k"), 'k');
 	m_rows[1]->addKey(std::string ("l"), 'l');
+	m_rows[1]->addKey(std::string ("\xC3\xA7"), (char)0xE7); // Ã§ (B7)
 
 	m_rows[2]->setPadding(0.0f);
 	m_rows[2]->setSpacing(0.0f);
@@ -560,11 +558,8 @@ void KeyboardLayoutUpperENG::performLayout()
 	m_rows[0]->addKey(std::string ("P"), 'P');
 
 	ImVec2 keySize = ImVec2(width() / 10, UISettings::keyboardRowHeight());
-	float padding = keySize.x / 2;
-	m_rows[1]->setPadding(0.0f);
+	m_rows[1]->setPadding(0.0f); // B7: 10 teclas com Ã§/Ã‡, sem padding lateral
 	m_rows[1]->setSpacing(0.0f);
-	m_rows[1]->setPaddingLeft(padding);
-	m_rows[1]->setPaddingRight(padding);
 	m_rows[1]->addKey(std::string ("A"), 'A');
 	m_rows[1]->addKey(std::string ("S"), 'S');
 	m_rows[1]->addKey(std::string ("D"), 'D');
@@ -574,6 +569,7 @@ void KeyboardLayoutUpperENG::performLayout()
 	m_rows[1]->addKey(std::string ("J"), 'J');
 	m_rows[1]->addKey(std::string ("K"), 'K');
 	m_rows[1]->addKey(std::string ("L"), 'L');
+	m_rows[1]->addKey(std::string ("\xC3\x87"), (char)0xC7); // Ã‡ (B7)
 
 	m_rows[2]->setPadding(0.0f);
 	m_rows[2]->setSpacing(0.0f);
@@ -611,62 +607,54 @@ KeyboardLayoutLowerRU::KeyboardLayoutLowerRU()
 
 void KeyboardLayoutLowerRU::performLayout()
 {
+	// B7: layout PT-BR de acentos (antes era russo). Valor da tecla =
+	// byte latin-1/cp1252, que e o que o servidor SA-MP entende.
 	m_rows[0]->setPadding(0.0f);
 	m_rows[0]->setSpacing(0.0f);
-	m_rows[0]->addKey(Encoding::cp2utf("é"), 'é');
-	m_rows[0]->addKey(Encoding::cp2utf("ö"), 'ö');
-	m_rows[0]->addKey(Encoding::cp2utf("ó"), 'ó');
-	m_rows[0]->addKey(Encoding::cp2utf("ê"), 'ê');
-	m_rows[0]->addKey(Encoding::cp2utf("å"), 'å');
-	m_rows[0]->addKey(Encoding::cp2utf("í"), 'í');
-	m_rows[0]->addKey(Encoding::cp2utf("ã"), 'ã');
-	m_rows[0]->addKey(Encoding::cp2utf("ø"), 'ø');
-	m_rows[0]->addKey(Encoding::cp2utf("ù"), 'ù');
-	m_rows[0]->addKey(Encoding::cp2utf("ç"), 'ç');
-	m_rows[0]->addKey(Encoding::cp2utf("õ"), 'õ');
-
+	m_rows[0]->addKey(std::string("Ã¡"), (char)0xE1);
+	m_rows[0]->addKey(std::string("Ã "), (char)0xE0);
+	m_rows[0]->addKey(std::string("Ã¢"), (char)0xE2);
+	m_rows[0]->addKey(std::string("Ã£"), (char)0xE3);
+	m_rows[0]->addKey(std::string("Ã©"), (char)0xE9);
+	m_rows[0]->addKey(std::string("Ãª"), (char)0xEA);
+	m_rows[0]->addKey(std::string("Ã­"), (char)0xED);
+	m_rows[0]->addKey(std::string("Ã³"), (char)0xF3);
+	m_rows[0]->addKey(std::string("Ã´"), (char)0xF4);
+	m_rows[0]->addKey(std::string("Ãµ"), (char)0xF5);
 	m_rows[1]->setPadding(0.0f);
 	m_rows[1]->setSpacing(0.0f);
-	m_rows[1]->addKey(Encoding::cp2utf("ô"), 'ô');
-	m_rows[1]->addKey(Encoding::cp2utf("û"), 'û');
-	m_rows[1]->addKey(Encoding::cp2utf("â"), 'â');
-	m_rows[1]->addKey(Encoding::cp2utf("à"), 'à');
-	m_rows[1]->addKey(Encoding::cp2utf("ï"), 'ï');
-	m_rows[1]->addKey(Encoding::cp2utf("ð"), 'ð');
-	m_rows[1]->addKey(Encoding::cp2utf("î"), 'î');
-	m_rows[1]->addKey(Encoding::cp2utf("ë"), 'ë');
-	m_rows[1]->addKey(Encoding::cp2utf("ä"), 'ä');
-	m_rows[1]->addKey(Encoding::cp2utf("æ"), 'æ');
-	m_rows[1]->addKey(Encoding::cp2utf("ý"), 'ý');
-
-	ImVec2 keySize = ImVec2(width() / 11, UISettings::keyboardRowHeight());
+	m_rows[1]->addKey(std::string("Ãº"), (char)0xFA);
+	m_rows[1]->addKey(std::string("Ã§"), (char)0xE7);
+	m_rows[1]->addKey(std::string("Ã¼"), (char)0xFC);
+	m_rows[1]->addKey(std::string("Ã±"), (char)0xF1);
+	m_rows[1]->addKey(std::string("Ã¤"), (char)0xE4);
+	m_rows[1]->addKey(std::string("Ã«"), (char)0xEB);
+	m_rows[1]->addKey(std::string("Ã¯"), (char)0xEF);
+	m_rows[1]->addKey(std::string("Ã¶"), (char)0xF6);
+	m_rows[1]->addKey(std::string("Ã¹"), (char)0xF9);
+	m_rows[1]->addKey(std::string("Ã¬"), (char)0xEC);
 	m_rows[2]->setPadding(0.0f);
 	m_rows[2]->setSpacing(0.0f);
+	ImVec2 keySize = ImVec2(width() / 10, UISettings::keyboardRowHeight());
 	m_rows[2]->addKey(ExtendedKey::SHIFT_ON)->setFixedSize(ImVec2(keySize.x * 1.5f, 0.0f));
-	m_rows[2]->addKey(Encoding::cp2utf("ÿ"), 'ÿ');
-	m_rows[2]->addKey(Encoding::cp2utf("÷"), '÷');
-	m_rows[2]->addKey(Encoding::cp2utf("ñ"), 'ñ');
-	m_rows[2]->addKey(Encoding::cp2utf("ì"), 'ì');
-	m_rows[2]->addKey(Encoding::cp2utf("è"), 'è');
-	m_rows[2]->addKey(Encoding::cp2utf("ò"), 'ò');
-	m_rows[2]->addKey(Encoding::cp2utf("ü"), 'ü');
-	m_rows[2]->addKey(Encoding::cp2utf("á"), 'á');
-	m_rows[2]->addKey(Encoding::cp2utf("þ"), 'þ');
+	m_rows[2]->addKey(std::string("Ã²"), (char)0xF2);
+	m_rows[2]->addKey(std::string("Ã¨"), (char)0xE8);
+	m_rows[2]->addKey(std::string("Ã½"), (char)0xFD);
+	m_rows[2]->addKey(std::string("Ã¿"), (char)0xFF);
+	m_rows[2]->addKey(std::string("Âº"), (char)0xBA);
+	m_rows[2]->addKey(std::string("Âª"), (char)0xAA);
+	m_rows[2]->addKey(std::string("Â°"), (char)0xB0);
 	m_rows[2]->addKey(ExtendedKey::BACKSPACE)->setFixedSize(ImVec2(keySize.x * 1.5f, 0.0f));
-
 	m_rows[3]->setPadding(0.0f);
 	m_rows[3]->setSpacing(0.0f);
-	//m_rows[4]->addKey(std::string ("/", '/')->setFixedSize(ImVec2(keySize.x * 1.5f, 0.0f));
-	//m_rows[4]->addKey(ExtendedKey::NUM);
-	//m_rows[4]->addKey(ExtendedKey::LANG_ENG);
 	m_rows[3]->addKey(ExtendedKey::NUM);
 	m_rows[3]->addKey(ExtendedKey::LANG_ENG);
 	m_rows[3]->addKey(ExtendedKey::LANG_RU);
-	m_rows[3]->addKey(ExtendedKey::SPACE)->setFixedSize(ImVec2(keySize.x * 3, 0.0f));
-	m_rows[3]->addKey(std::string ("/"), '/'); //m_rows[4]->addKey(std::string (",", ',');
-	m_rows[3]->addKey(std::string ("?"), '?');
-	m_rows[3]->addKey(std::string ("."), '.');
-	m_rows[3]->addKey(ExtendedKey::SEND)->setFixedSize(ImVec2(keySize.x * 1.5f, 0.0f));
+	m_rows[3]->addKey(ExtendedKey::SPACE)->setFixedSize(ImVec2((width() / 10) * 3, 0.0f));
+	m_rows[3]->addKey(std::string(","), ',');
+	m_rows[3]->addKey(std::string("!"), '!');
+	m_rows[3]->addKey(std::string("."), '.');
+	m_rows[3]->addKey(ExtendedKey::SEND)->setFixedSize(ImVec2((width() / 10) * 1.5f, 0.0f));
 
 	KeyboardLayout::performLayout();
 }
@@ -681,62 +669,54 @@ KeyboardLayoutUpperRU::KeyboardLayoutUpperRU()
 
 void KeyboardLayoutUpperRU::performLayout()
 {
+	// B7: layout PT-BR de acentos (antes era russo). Valor da tecla =
+	// byte latin-1/cp1252, que e o que o servidor SA-MP entende.
 	m_rows[0]->setPadding(0.0f);
 	m_rows[0]->setSpacing(0.0f);
-	m_rows[0]->addKey(Encoding::cp2utf("É"), 'É');
-	m_rows[0]->addKey(Encoding::cp2utf("Ö"), 'Ö');
-	m_rows[0]->addKey(Encoding::cp2utf("Ó"), 'Ó');
-	m_rows[0]->addKey(Encoding::cp2utf("Ê"), 'Ê');
-	m_rows[0]->addKey(Encoding::cp2utf("Å"), 'Å');
-	m_rows[0]->addKey(Encoding::cp2utf("Í"), 'Í');
-	m_rows[0]->addKey(Encoding::cp2utf("Ã"), 'Ã');
-	m_rows[0]->addKey(Encoding::cp2utf("Ø"), 'Ø');
-	m_rows[0]->addKey(Encoding::cp2utf("Ù"), 'Ù');
-	m_rows[0]->addKey(Encoding::cp2utf("Ç"), 'Ç');
-	m_rows[0]->addKey(Encoding::cp2utf("Õ"), 'Õ');
-
+	m_rows[0]->addKey(std::string("Ã"), (char)0xC1);
+	m_rows[0]->addKey(std::string("Ã€"), (char)0xC0);
+	m_rows[0]->addKey(std::string("Ã‚"), (char)0xC2);
+	m_rows[0]->addKey(std::string("Ãƒ"), (char)0xC3);
+	m_rows[0]->addKey(std::string("Ã‰"), (char)0xC9);
+	m_rows[0]->addKey(std::string("ÃŠ"), (char)0xCA);
+	m_rows[0]->addKey(std::string("Ã"), (char)0xCD);
+	m_rows[0]->addKey(std::string("Ã“"), (char)0xD3);
+	m_rows[0]->addKey(std::string("Ã”"), (char)0xD4);
+	m_rows[0]->addKey(std::string("Ã•"), (char)0xD5);
 	m_rows[1]->setPadding(0.0f);
 	m_rows[1]->setSpacing(0.0f);
-	m_rows[1]->addKey(Encoding::cp2utf("Ô"), 'Ô');
-	m_rows[1]->addKey(Encoding::cp2utf("Û"), 'Û');
-	m_rows[1]->addKey(Encoding::cp2utf("Â"), 'Â');
-	m_rows[1]->addKey(Encoding::cp2utf("À"), 'À');
-	m_rows[1]->addKey(Encoding::cp2utf("Ï"), 'Ï');
-	m_rows[1]->addKey(Encoding::cp2utf("Ð"), 'Ð');
-	m_rows[1]->addKey(Encoding::cp2utf("Î"), 'Î');
-	m_rows[1]->addKey(Encoding::cp2utf("Ë"), 'Ë');
-	m_rows[1]->addKey(Encoding::cp2utf("Ä"), 'Ä');
-	m_rows[1]->addKey(Encoding::cp2utf("Æ"), 'Æ');
-	m_rows[1]->addKey(Encoding::cp2utf("Ý"), 'Ý');
-
-	ImVec2 keySize = ImVec2(width() / 11, UISettings::keyboardRowHeight());
+	m_rows[1]->addKey(std::string("Ãš"), (char)0xDA);
+	m_rows[1]->addKey(std::string("Ã‡"), (char)0xC7);
+	m_rows[1]->addKey(std::string("Ãœ"), (char)0xDC);
+	m_rows[1]->addKey(std::string("Ã‘"), (char)0xD1);
+	m_rows[1]->addKey(std::string("Ã„"), (char)0xC4);
+	m_rows[1]->addKey(std::string("Ã‹"), (char)0xCB);
+	m_rows[1]->addKey(std::string("Ã"), (char)0xCF);
+	m_rows[1]->addKey(std::string("Ã–"), (char)0xD6);
+	m_rows[1]->addKey(std::string("Ã™"), (char)0xD9);
+	m_rows[1]->addKey(std::string("ÃŒ"), (char)0xCC);
 	m_rows[2]->setPadding(0.0f);
 	m_rows[2]->setSpacing(0.0f);
-	m_rows[2]->addKey(ExtendedKey::SHIFT_ON)->setFixedSize(ImVec2(keySize.x * 1.5f, 0.0f));
-	m_rows[2]->addKey(Encoding::cp2utf("ß"), 'ß');
-	m_rows[2]->addKey(Encoding::cp2utf("×"), '×');
-	m_rows[2]->addKey(Encoding::cp2utf("Ñ"), 'Ñ');
-	m_rows[2]->addKey(Encoding::cp2utf("Ì"), 'Ì');
-	m_rows[2]->addKey(Encoding::cp2utf("È"), 'È');
-	m_rows[2]->addKey(Encoding::cp2utf("Ò"), 'Ò');
-	m_rows[2]->addKey(Encoding::cp2utf("Ü"), 'Ü');
-	m_rows[2]->addKey(Encoding::cp2utf("Á"), 'Á');
-	m_rows[2]->addKey(Encoding::cp2utf("Þ"), 'Þ');
+	ImVec2 keySize = ImVec2(width() / 10, UISettings::keyboardRowHeight());
+	m_rows[2]->addKey(ExtendedKey::SHIFT_OFF)->setFixedSize(ImVec2(keySize.x * 1.5f, 0.0f));
+	m_rows[2]->addKey(std::string("Ã’"), (char)0xD2);
+	m_rows[2]->addKey(std::string("Ãˆ"), (char)0xC8);
+	m_rows[2]->addKey(std::string("Ã"), (char)0xDD);
+	m_rows[2]->addKey(std::string("Âº"), (char)0xBA);
+	m_rows[2]->addKey(std::string("Âª"), (char)0xAA);
+	m_rows[2]->addKey(std::string("Â°"), (char)0xB0);
+	m_rows[2]->addKey(std::string("Â§"), (char)0xA7);
 	m_rows[2]->addKey(ExtendedKey::BACKSPACE)->setFixedSize(ImVec2(keySize.x * 1.5f, 0.0f));
-
 	m_rows[3]->setPadding(0.0f);
 	m_rows[3]->setSpacing(0.0f);
-	//m_rows[4]->addKey(std::string ("/", '/')->setFixedSize(ImVec2(keySize.x * 1.5f, 0.0f));
-	//m_rows[4]->addKey(ExtendedKey::NUM);
-	//m_rows[4]->addKey(ExtendedKey::LANG_ENG);
 	m_rows[3]->addKey(ExtendedKey::NUM);
 	m_rows[3]->addKey(ExtendedKey::LANG_ENG);
 	m_rows[3]->addKey(ExtendedKey::LANG_RU);
-	m_rows[3]->addKey(ExtendedKey::SPACE)->setFixedSize(ImVec2(keySize.x * 3, 0.0f));
-	m_rows[3]->addKey(std::string ("/"), '/'); //m_rows[4]->addKey(std::string (",", ',');
-	m_rows[3]->addKey(std::string ("?"), '?');
-	m_rows[3]->addKey(std::string ("."), '.');
-	m_rows[3]->addKey(ExtendedKey::SEND)->setFixedSize(ImVec2(keySize.x * 1.5f, 0.0f));
+	m_rows[3]->addKey(ExtendedKey::SPACE)->setFixedSize(ImVec2((width() / 10) * 3, 0.0f));
+	m_rows[3]->addKey(std::string(","), ',');
+	m_rows[3]->addKey(std::string("!"), '!');
+	m_rows[3]->addKey(std::string("."), '.');
+	m_rows[3]->addKey(ExtendedKey::SEND)->setFixedSize(ImVec2((width() / 10) * 1.5f, 0.0f));
 
 	KeyboardLayout::performLayout();
 }
