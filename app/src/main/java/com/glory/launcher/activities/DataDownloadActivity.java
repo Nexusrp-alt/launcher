@@ -85,25 +85,67 @@ public class DataDownloadActivity extends AppCompatActivity implements DataDownl
     private boolean startDownloadIfEnoughSpace(LauncherManifest manifest) {
         long neededBytes = StorageSpaceChecker.requiredBytes(manifest);
         if (neededBytes <= 0) {
-            DataDownloadService.start(this, manifest);
+            confirmDownload(manifest);
             return true;
         }
         long freeBytes = StorageSpaceChecker.freeBytes(new File(Config.GAME_PATH));
         if (freeBytes < 0 || freeBytes >= neededBytes) {
-            DataDownloadService.start(this, manifest);
+            confirmDownload(manifest);
             return true;
         }
         new AlertDialog.Builder(this)
-                .setTitle("Sem espaco livre suficiente")
+                .setTitle("Sem espaço livre suficiente")
                 .setMessage("Para baixar e instalar os dados do jogo precisa de "
-                        + PersianUtils.formatBytes(neededBytes) + " livres, mas o celular so tem "
+                        + PersianUtils.formatBytes(neededBytes) + " livres, mas o celular só tem "
                         + PersianUtils.formatBytes(freeBytes) + " livres.\n\n"
-                        + "Libere espaco (apague fotos, videos ou aplicativos que nao usa) "
-                        + "e tente de novo. O download nao foi iniciado.")
+                        + "Libere espaço (apague fotos, vídeos ou aplicativos que não usa) "
+                        + "e tente de novo. O download não foi iniciado.")
                 .setCancelable(false)
                 .setPositiveButton("Voltar", (dialog, which) -> finish())
                 .show();
         return false;
+    }
+
+    // B6: aviso de tamanho ANTES de baixar (1,7 GB) + trava de Wi-Fi.
+    private void confirmDownload(LauncherManifest manifest) {
+        long total = 0;
+        try {
+            if (manifest != null && manifest.getData() != null
+                    && manifest.getData().getFiles() != null) {
+                for (LauncherManifest.DataFile df : manifest.getData().getFiles()) {
+                    if (df != null) total += df.getSize();
+                }
+            }
+        } catch (Exception ignored) {}
+        String sizeText = total > 0 ? PersianUtils.formatBytes(total) : "1,7 GB";
+        boolean wifiOnly = DataDownloadService.isWifiOnlyEnabled(this);
+        boolean onWifi = DataDownloadService.isOnWifi(this);
+
+        if (wifiOnly && !onWifi) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Conecte no Wi-Fi para baixar")
+                    .setMessage("Os dados do jogo tem " + sizeText + ". A opcao "
+                            + "\"Baixar so no Wi-Fi\" esta ligada (Configuracoes) e voce "
+                            + "nao esta no Wi-Fi agora.\n\nConecte no Wi-Fi e tente de novo "
+                            + "para nao gastar os dados do chip.")
+                    .setCancelable(false)
+                    .setPositiveButton("Voltar", (dialog, which) -> finish())
+                    .show();
+            return;
+        }
+        String wifiText = onWifi
+                ? "Voce esta no Wi-Fi. Se o Wi-Fi cair, o download pausa sozinho."
+                : "Atencao: voce NAO esta no Wi-Fi. Baixar " + sizeText
+                        + " nos dados do chip pode acabar com seu plano.";
+        new AlertDialog.Builder(this)
+                .setTitle("Baixar dados do jogo (" + sizeText + ")")
+                .setMessage(wifiText + "\n\nDepois de baixar, o jogo ocupa cerca de "
+                        + "2,6 GB no celular. Se pausar, continua de onde parou.")
+                .setCancelable(false)
+                .setPositiveButton("Baixar agora",
+                        (dialog, which) -> DataDownloadService.start(this, manifest))
+                .setNegativeButton("Agora nao", (dialog, which) -> finish())
+                .show();
     }
 
     private void initViews() {

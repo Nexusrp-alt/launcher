@@ -142,6 +142,28 @@ public class VerifyRepairActivity extends AppCompatActivity {
             return;
         }
 
+        // B5/B6: verdade antes de reparar — sem pacote em cache valido,
+        // reparar pode baixar 1,7 GB. Com cache valido, nao baixa nada
+        // (restaura so o arquivo quebrado, ou re-extrai).
+        String repairText = needsDownload
+                ? "Reparar pode baixar 1,7 GB — use Wi-Fi. "
+                        + (DataDownloadService.isWifiOnlyEnabled(this)
+                                && !DataDownloadService.isOnWifi(this)
+                                ? "A opcao \"Baixar so no Wi-Fi\" esta ligada e voce nao "
+                                        + "esta no Wi-Fi: conecte antes de continuar."
+                                : "Se o Wi-Fi cair, o download pausa sozinho.")
+                : "O pacote ja esta no celular: o reparo nao baixa nada, "
+                        + "so restaura os arquivos quebrados.";
+        new AlertDialog.Builder(this)
+                .setTitle("Reparar arquivos")
+                .setMessage(repairText)
+                .setCancelable(false)
+                .setPositiveButton("Reparar", (dialog, which) -> startRepairNow(manifest))
+                .setNegativeButton("Agora nao", (dialog, which) -> dialog.dismiss())
+                .show();
+    }
+
+    private void startRepairNow(LauncherManifest manifest) {
         DataDownloadService.startRepair(this, manifest);
         // Avisa a tela de download que o reparo ja arrancou: sem isso a
         // guarda do onCreate dela poderia arrancar o pipeline normal junto
@@ -154,12 +176,12 @@ public class VerifyRepairActivity extends AppCompatActivity {
 
     private void showNoSpaceDialog(long neededBytes, long freeBytes) {
         new AlertDialog.Builder(this)
-                .setTitle("Sem espaco livre suficiente")
+                .setTitle("Sem espaço livre suficiente")
                 .setMessage("Para reparar os dados do jogo precisa de "
-                        + PersianUtils.formatBytes(neededBytes) + " livres, mas o celular so tem "
+                        + PersianUtils.formatBytes(neededBytes) + " livres, mas o celular só tem "
                         + PersianUtils.formatBytes(freeBytes) + " livres.\n\n"
-                        + "Libere espaco (apague fotos, videos ou aplicativos que nao usa) "
-                        + "e tente de novo. O reparo nao foi iniciado.")
+                        + "Libere espaço (apague fotos, vídeos ou aplicativos que não usa) "
+                        + "e tente de novo. O reparo não foi iniciado.")
                 .setCancelable(false)
                 .setPositiveButton("Voltar", (dialog, which) -> dialog.dismiss())
                 .show();

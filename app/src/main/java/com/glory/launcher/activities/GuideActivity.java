@@ -19,19 +19,22 @@ import com.glory.launcher.Preferences;
 public class GuideActivity extends AppCompatActivity {
 
     private static final String[] TITLES = {
-            "1. Baixe os dados",
-            "2. Escolha o servidor",
-            "3. Crie seu personagem"
+            "1. Baixe os dados do jogo",
+            "2. Escolha seu nome",
+            "3. Entre e faça login",
+            "4. Dentro do jogo"
     };
 
     private static final String[] TEXTS = {
-            "Na tela inicial, toque em Baixar dados e espere terminar. O celular precisa de uns 5 GB livres.",
-            "Com os dados prontos, toque em Entrar no jogo e escolha o servidor Nexus RP.",
-            "Digite seu nome no formato Nome_Sobrenome, crie seu personagem na Praca e bom jogo!"
+            "Na tela inicial, toque em Baixar dados do jogo e espere terminar. Use Wi-Fi: são 1,7 GB de download e o celular precisa de uns 5 GB livres.",
+            "Toque no seu nome no topo da tela e digite no formato Nome_Sobrenome. É esse nome que vira a sua conta no servidor.",
+            "Toque em JOGAR AGORA. Na primeira vez, crie sua conta com /registrar e depois entre sempre com /login e a sua senha.",
+            "Use os botões na tela: CELULAR abre seu celular (ligar, banco, Uber, emergência), CONFIG abre as configurações e tocar no mapa também abre as configurações. Bom jogo!"
     };
 
     private static final int[] IMAGES = {
             R.drawable.ic_data_missing,
+            R.drawable.ic_pencil_edit,
             R.drawable.ic_play_arrow,
             R.drawable.logobg
     };
@@ -86,6 +89,6 @@ public class GuideActivity extends AppCompatActivity {
         tvText.setText(TEXTS[step]);
         tvDots.setText((step + 1) + " de " + TITLES.length);
         btnBack.setVisibility(step == 0 ? View.GONE : View.VISIBLE);
-        btnNext.setText(step == TITLES.length - 1 ? "Comecar a jogar" : "Proximo");
+        btnNext.setText(step == TITLES.length - 1 ? "Começar a jogar" : "Próximo");
     }
 }

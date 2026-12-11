@@ -15,6 +15,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.SwitchCompat;
 
 import com.glory.launcher.Preferences;
+import com.glory.launcher.util.DiscordHelper;
 import com.glory.game.R;
 
 import java.io.BufferedReader;
@@ -32,7 +33,8 @@ public class SettingsActivity extends AppCompatActivity {
     private RadioButton radioHudNexus, radioHudClassic;
 
     private Button btnFps30, btnFps60, btnFps90, btnFps120;
-    private SwitchCompat switchFpsCounter, switchFastConnect, switchVoiceChat;
+    private SwitchCompat switchFpsCounter, switchFastConnect, switchWifiOnly;
+    private Button btnVoiceDiscord;
 
     private SeekBar seekbarChatFont, seekbarChatWidth, seekbarChatLines;
     private TextView tvChatFontLabel, tvChatWidthLabel, tvChatLinesLabel;
@@ -67,7 +69,8 @@ public class SettingsActivity extends AppCompatActivity {
 
         switchFpsCounter = findViewById(R.id.switch_fps_counter);
         switchFastConnect = findViewById(R.id.switch_fast_connect);
-        switchVoiceChat = findViewById(R.id.switch_voice_chat);
+        switchWifiOnly = findViewById(R.id.switch_wifi_only);
+        btnVoiceDiscord = findViewById(R.id.btn_voice_discord);
 
         seekbarChatFont = findViewById(R.id.seekbar_chat_font);
         seekbarChatWidth = findViewById(R.id.seekbar_chat_width);
@@ -106,8 +109,9 @@ public class SettingsActivity extends AppCompatActivity {
         boolean fastConnect = Preferences.getBoolean(this, Preferences.FAST_CONNECT, true);
         switchFastConnect.setChecked(fastConnect);
 
-        boolean voiceChat = Preferences.getBoolean(this, Preferences.VOICECHAT, true);
-        switchVoiceChat.setChecked(voiceChat);
+        // B6: baixar so no Wi-Fi, ligado por padrao
+        boolean wifiOnly = Preferences.getBoolean(this, Preferences.WIFI_ONLY_DOWNLOAD, true);
+        if (switchWifiOnly != null) switchWifiOnly.setChecked(wifiOnly);
 
         // 4. Chat settings
         int chatFont = 20;
@@ -208,6 +212,11 @@ public class SettingsActivity extends AppCompatActivity {
             @Override public void onStopTrackingTouch(SeekBar seekBar) {}
         });
 
+        // B3: voz e no Discord (dentro do jogo nao existe sem plugin)
+        if (btnVoiceDiscord != null) {
+            btnVoiceDiscord.setOnClickListener(v -> DiscordHelper.openVoiceChannel(this));
+        }
+
         // Save Button
         btnSave.setOnClickListener(v -> saveSettings());
 
@@ -249,7 +258,7 @@ public class SettingsActivity extends AppCompatActivity {
         Preferences.putString(this, Preferences.FPS_LIMIT, String.valueOf(selectedFps));
         if (switchFpsCounter != null) Preferences.putBoolean(this, Preferences.FPS_COUNTER, switchFpsCounter.isChecked());
         if (switchFastConnect != null) Preferences.putBoolean(this, Preferences.FAST_CONNECT, switchFastConnect.isChecked());
-        if (switchVoiceChat != null) Preferences.putBoolean(this, Preferences.VOICECHAT, switchVoiceChat.isChecked());
+        if (switchWifiOnly != null) Preferences.putBoolean(this, Preferences.WIFI_ONLY_DOWNLOAD, switchWifiOnly.isChecked());
 
         int chatFont = (seekbarChatFont != null) ? (14 + seekbarChatFont.getProgress()) : 20;
         int chatWidth = (seekbarChatWidth != null) ? (30 + seekbarChatWidth.getProgress()) : 45;
@@ -281,7 +290,7 @@ public class SettingsActivity extends AppCompatActivity {
 
         if (switchFpsCounter != null) switchFpsCounter.setChecked(false);
         if (switchFastConnect != null) switchFastConnect.setChecked(true);
-        if (switchVoiceChat != null) switchVoiceChat.setChecked(true);
+        if (switchWifiOnly != null) switchWifiOnly.setChecked(true);
 
         if (seekbarChatFont != null) seekbarChatFont.setProgress(6); // 20
         if (seekbarChatWidth != null) seekbarChatWidth.setProgress(15); // 45
@@ -312,17 +321,34 @@ public class SettingsActivity extends AppCompatActivity {
             if (iniFile != null && iniFile.exists()) {
                 List<String> lines = new ArrayList<>();
                 boolean foundHudType = false;
+                boolean foundFpsLimit = false, foundFps = false, foundChatLines = false;
+                boolean foundFontSize = false, foundChatSizeX = false;
                 boolean isClassic = "classic".equalsIgnoreCase(selectedHud);
+                // B2: largura do slider (%) vira fracao 0.30-0.70, que e o
+                // que o nativo espera em ChatSizeX (uisettings normaliza).
+                String chatSizeX = String.format(Locale.US, "%.6f", chatWidth / 100.0f);
                 try (BufferedReader reader = new BufferedReader(new FileReader(iniFile))) {
                     String line;
                     while ((line = reader.readLine()) != null) {
                         String trimmed = line.trim();
                         if (trimmed.startsWith("FPSLimit=")) {
                             lines.add("FPSLimit=" + fpsLimit);
+                            foundFpsLimit = true;
                         } else if (trimmed.startsWith("fps=")) {
                             lines.add("fps=" + (fpsCounter ? "1" : "0"));
+                            foundFps = true;
                         } else if (trimmed.startsWith("chatlines=")) {
                             lines.add("chatlines=" + chatLines);
+                            foundChatLines = true;
+                        } else if (trimmed.startsWith("FontSize=")) {
+                            // B2: antes o slider de fonte nunca chegava ao ini
+                            lines.add("FontSize=" + chatFontSize + ".000000");
+                            foundFontSize = true;
+                        } else if (trimmed.startsWith("ChatSizeX=")) {
+                            // B2: antes so o HUD classico forcava 1150 fixo;
+                            // agora vale o slider nos dois HUDs
+                            lines.add("ChatSizeX=" + chatSizeX);
+                            foundChatSizeX = true;
                         } else if (trimmed.startsWith("hud_type=")) {
                             lines.add("hud_type=" + selectedHud);
                             foundHudType = true;
@@ -330,16 +356,33 @@ public class SettingsActivity extends AppCompatActivity {
                             lines.add("ChatPosX=325.000000");
                         } else if (trimmed.startsWith("ChatPosY=") && isClassic) {
                             lines.add("ChatPosY=25.000000");
-                        } else if (trimmed.startsWith("ChatSizeX=") && isClassic) {
-                            lines.add("ChatSizeX=1150.000000");
                         } else {
                             lines.add(line);
                         }
                     }
                 }
 
-                if (!foundHudType) {
-                    lines.add("hud_type=" + selectedHud);
+                // B2: ini antigo pode nao ter as chaves — insere as que
+                // faltam logo depois do cabecalho [gui] (o nativo le da
+                // secao gui; no fim do arquivo cairia em outra secao).
+                List<String> missing = new ArrayList<>();
+                if (!foundHudType) missing.add("hud_type=" + selectedHud);
+                if (!foundFpsLimit) missing.add("FPSLimit=" + fpsLimit);
+                if (!foundFps) missing.add("fps=" + (fpsCounter ? "1" : "0"));
+                if (!foundChatLines) missing.add("chatlines=" + chatLines);
+                if (!foundFontSize) missing.add("FontSize=" + chatFontSize + ".000000");
+                if (!foundChatSizeX) missing.add("ChatSizeX=" + chatSizeX);
+                if (!missing.isEmpty()) {
+                    int guiIndex = -1;
+                    for (int i = 0; i < lines.size(); i++) {
+                        if (lines.get(i).trim().equalsIgnoreCase("[gui]")) { guiIndex = i; break; }
+                    }
+                    if (guiIndex >= 0) {
+                        lines.addAll(guiIndex + 1, missing);
+                    } else {
+                        lines.add("[gui]");
+                        lines.addAll(missing);
+                    }
                 }
 
                 try (FileWriter writer = new FileWriter(iniFile, false)) {

@@ -32,6 +32,7 @@ import android.view.MotionEvent;
 import com.glory.game.BuildConfig;
 import com.glory.game.R;
 import com.glory.launcher.network.Links;
+import com.glory.launcher.network.SampQuery;
 import com.glory.launcher.network.ManifestManager;
 import com.glory.launcher.Preferences;
 import com.glory.launcher.dialogs.WhatsNewDialog;
@@ -62,11 +63,15 @@ public class MainActivity extends AppCompatActivity {
     private ImageButton btnEditNickname;
     private View btnSettings;
 
-    // Social Rail
-    private ImageButton btnSocialTelegram;
-    private ImageButton btnSocialSoroush;
-    private ImageButton btnSocialAparat;
-    private ImageButton btnSocialWebsite;
+    // Social Rail (so o Discord oficial)
+    private ImageButton btnSocialDiscord;
+
+    // Cartao do servidor + versao
+    private View cardServer;
+    private TextView tvServerStatus;
+    private TextView tvServerPlayers;
+    private TextView tvHomeVersion;
+    private final ExecutorService serverCheckExecutor = Executors.newSingleThreadExecutor();
 
     // Data Status Card
     private View cardGameData;
@@ -107,6 +112,7 @@ public class MainActivity extends AppCompatActivity {
         super.onResume();
         refreshNickname();
         refreshGameDataStatusAsync();
+        refreshServerStatusAsync();
         checkManifestAndUpdate();
     }
 
@@ -116,10 +122,14 @@ public class MainActivity extends AppCompatActivity {
         btnEditNickname = findViewById(R.id.btn_edit_nickname);
         btnSettings = findViewById(R.id.btn_settings);
 
-        btnSocialTelegram = findViewById(R.id.btn_social_telegram);
-        btnSocialSoroush = findViewById(R.id.btn_social_soroush);
-        btnSocialAparat = findViewById(R.id.btn_social_aparat);
-        btnSocialWebsite = findViewById(R.id.btn_social_website);
+        btnSocialDiscord = findViewById(R.id.btn_social_discord);
+        cardServer = findViewById(R.id.card_server);
+        tvServerStatus = findViewById(R.id.tv_server_status);
+        tvServerPlayers = findViewById(R.id.tv_server_players);
+        tvHomeVersion = findViewById(R.id.tv_home_version);
+        if (tvHomeVersion != null) {
+            tvHomeVersion.setText("Nexus RP • v" + BuildConfig.VERSION_NAME);
+        }
 
         cardGameData = findViewById(R.id.card_game_data);
         ivStatusIcon = findViewById(R.id.iv_status_icon);
@@ -170,18 +180,13 @@ public class MainActivity extends AppCompatActivity {
             btnSettings.setOnClickListener(v -> openSettings());
         }
 
-        // Social Links
-        if (btnSocialTelegram != null) {
-            btnSocialTelegram.setOnClickListener(v -> openUrl(Links.TELEGRAM_CHANNEL));
+        // Discord oficial (unico link social: antes 4 icones diferentes
+        // abriam todos o mesmo Discord)
+        if (btnSocialDiscord != null) {
+            btnSocialDiscord.setOnClickListener(v -> DiscordHelper.openDiscord(MainActivity.this));
         }
-        if (btnSocialSoroush != null) {
-            btnSocialSoroush.setOnClickListener(v -> openUrl(Links.SOROUSH));
-        }
-        if (btnSocialAparat != null) {
-            btnSocialAparat.setOnClickListener(v -> openUrl(Links.APARAT));
-        }
-        if (btnSocialWebsite != null) {
-            btnSocialWebsite.setOnClickListener(v -> openUrl(Links.SITE));
+        if (cardServer != null) {
+            cardServer.setOnClickListener(v -> refreshServerStatusAsync());
         }
 
         // Game Data Download & Card Click
@@ -484,7 +489,8 @@ public class MainActivity extends AppCompatActivity {
                     btnDownloadData.setVisibility(View.VISIBLE);
                 } else {
                     tvStatusDesc.setText(R.string.home_data_incomplete);
-                    btnDownloadData.setVisibility(View.GONE);
+                    btnDownloadData.setText("Reparar dados do jogo");
+                    btnDownloadData.setVisibility(View.VISIBLE);
                 }
                 break;
 
@@ -492,10 +498,56 @@ public class MainActivity extends AppCompatActivity {
             default:
                 ivStatusIcon.setImageResource(R.drawable.ic_data_missing);
                 tvStatusDesc.setText(R.string.home_data_missing);
-                btnDownloadData.setText("Baixar dados");
+                btnDownloadData.setText(R.string.home_download_prompt);
                 btnDownloadData.setVisibility(View.VISIBLE);
                 break;
         }
+    }
+
+    // Cartao do servidor na tela inicial: consulta SA-MP (UDP "i") em
+    // segundo plano. SampQuery.getInfo() lanca excecao quando o servidor
+    // nao responde (timeout) — por isso o catch de Throwable e o texto
+    // honesto de "sem resposta", nunca um crash nem um "online" falso.
+    private void refreshServerStatusAsync() {
+        if (tvServerStatus == null) return;
+        tvServerStatus.setText("● Verificando o servidor...");
+        tvServerStatus.setTextColor(0xFFC3B5D9);
+        serverCheckExecutor.execute(() -> {
+            String statusText;
+            String playersText;
+            int statusColor;
+            SampQuery query = null;
+            try {
+                query = new SampQuery(Links.SERVER_IP, Links.SERVER_PORT);
+                String[] info = query.getInfo();
+                int players = Integer.parseInt(info[1]);
+                int maxPlayers = Integer.parseInt(info[2]);
+                statusText = "● Servidor online";
+                statusColor = 0xFF10B981;
+                playersText = players + " de " + maxPlayers + " jogadores • "
+                        + Links.SERVER_IP + ":" + Links.SERVER_PORT;
+            } catch (Throwable t) {
+                statusText = "● Servidor sem resposta";
+                statusColor = 0xFFEF4444;
+                playersText = "Confira sua internet e toque para tentar de novo";
+            } finally {
+                if (query != null) {
+                    try { query.close(); } catch (Throwable ignored) {}
+                }
+            }
+            final String fStatus = statusText;
+            final String fPlayers = playersText;
+            final int fColor = statusColor;
+            runOnUiThread(() -> {
+                if (tvServerStatus != null) {
+                    tvServerStatus.setText(fStatus);
+                    tvServerStatus.setTextColor(fColor);
+                }
+                if (tvServerPlayers != null) {
+                    tvServerPlayers.setText(fPlayers);
+                }
+            });
+        });
     }
 
     private void checkStoragePermission() {
@@ -545,5 +597,6 @@ public class MainActivity extends AppCompatActivity {
             handler.removeCallbacksAndMessages(null);
         }
         dataCheckExecutor.shutdownNow();
+        serverCheckExecutor.shutdownNow();
     }
 }
