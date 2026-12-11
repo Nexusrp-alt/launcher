@@ -191,7 +191,7 @@ public class HudEditorDialog extends Dialog {
 
             // Buttons & Controls
 
-            new ElementDef(Hud.HUD_SHOOT_BTN, Category.BUTTONS, "Botão de mirar e atirar", "Aim Fire Button", 1920, 1080, 250),
+            new ElementDef(Hud.HUD_SHOOT_BTN, Category.BUTTONS, "Botão de atirar (mirar e correr já vêm grandes)", "Aim Fire Button", 1920, 1080, 250),
 
             new ElementDef(Hud.HUD_TAB, Category.BUTTONS, "Botão Tab (lista de jogadores)", "Tab Button", 1920, 1080, 300),
 

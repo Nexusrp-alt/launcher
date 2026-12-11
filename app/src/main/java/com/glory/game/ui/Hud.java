@@ -926,6 +926,14 @@ public class Hud {
         applySimpleElement(HUD_EAT, eat_layout);
         applySimpleElement(HUD_TAB, hud_button_star);
         applyChatHud();
+        // v1.14: se o jogador personalizou o botao de atirar no editor
+        // de HUD, reaplica posicao/tamanho no nativo ao entrar (antes o
+        // ajuste so era enviado ao mexer no editor e o nativo nem usava).
+        if (hudPosX[HUD_SHOOT_BTN] >= 0f || hudPosY[HUD_SHOOT_BTN] >= 0f
+                || hudScaleX[HUD_SHOOT_BTN] > 0f) {
+            applyHudElement(HUD_SHOOT_BTN, getHudPositionX(HUD_SHOOT_BTN),
+                    getHudPositionY(HUD_SHOOT_BTN), getHudScale(HUD_SHOOT_BTN));
+        }
     }
     public void applyHudElement(int id, float x, float y, float scalePercent) {
         if (id < 0 || id >= HUD_ELEMENTS) return;
@@ -1173,7 +1181,7 @@ public class Hud {
 
     public float getHudPositionX(int id) {
         if (id < 0 || id >= HUD_ELEMENTS) return 0f;
-        if (id == HUD_SHOOT_BTN) return (hudPosX[id] >= 0f) ? hudPosX[id] : 1700f;
+        if (id == HUD_SHOOT_BTN) return (hudPosX[id] >= 0f) ? hudPosX[id] : 1526f;
         if (id == HUD_CHAT) return (hudPosX[id] >= 0f) ? hudPosX[id] : 30f;
         if (hudPosX[id] >= 0f) return hudPosX[id];
         View view = getAnchorView(id);
@@ -1181,7 +1189,7 @@ public class Hud {
     }
     public float getHudPositionY(int id) {
         if (id < 0 || id >= HUD_ELEMENTS) return 0f;
-        if (id == HUD_SHOOT_BTN) return (hudPosY[id] >= 0f) ? hudPosY[id] : 600f;
+        if (id == HUD_SHOOT_BTN) return (hudPosY[id] >= 0f) ? hudPosY[id] : 680f;
         if (id == HUD_CHAT) return (hudPosY[id] >= 0f) ? hudPosY[id] : 27f;
         if (hudPosY[id] >= 0f) return hudPosY[id];
         View view = getAnchorView(id);
