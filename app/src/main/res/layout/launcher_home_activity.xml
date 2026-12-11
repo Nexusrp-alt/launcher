@@ -246,7 +246,7 @@
         android:layout_height="wrap_content"
         android:layout_marginBottom="10dp"
         android:fontFamily="@font/montserrat_semibold"
-        android:text="Nexus RP • v1.9"
+        android:text="Nexus RP • v1.13"
         android:textColor="#7A7395"
         android:textSize="11sp"
         app:layout_constraintBottom_toBottomOf="parent"

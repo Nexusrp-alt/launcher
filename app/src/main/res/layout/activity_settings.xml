@@ -525,7 +525,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:fontFamily="@font/montserrat_semibold"
-                android:text="Som e comunicação (Áudio e voz)"
+                android:text="Downloads e voz"
                 android:textColor="#00E5FF"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -554,7 +554,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="@font/montserrat_semibold"
-                            android:text="Chat de voz"
+                            android:text="Baixar só no Wi-Fi"
                             android:textColor="#FFFFFF"
                             android:textSize="13sp" />
 
@@ -562,17 +562,37 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="@font/montserrat_semibold"
-                            android:text="Ativa a comunicação por voz online com outros jogadores"
+                            android:text="Protege os dados do chip: o download de 1,7 GB só anda no Wi-Fi e pausa se o Wi-Fi cair"
                             android:textColor="#78909C"
                             android:textSize="10sp" />
                     </LinearLayout>
 
                     <androidx.appcompat.widget.SwitchCompat
-                        android:id="@+id/switch_voice_chat"
+                        android:id="@+id/switch_wifi_only"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:checked="true" />
                 </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:fontFamily="@font/montserrat_semibold"
+                    android:text="Voz com outros jogadores é no Discord (dentro do jogo não tem voz)"
+                    android:textColor="#78909C"
+                    android:textSize="10sp" />
+
+                <Button
+                    android:id="@+id/btn_voice_discord"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/settings_pill_bg"
+                    android:fontFamily="@font/montserrat_semibold"
+                    android:text="Voz no Discord"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp" />
 
             </LinearLayout>
 
