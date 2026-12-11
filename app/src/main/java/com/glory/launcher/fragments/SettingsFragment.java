@@ -26,6 +26,7 @@ import com.glory.Utils;
 import com.glory.game.R;
 import com.glory.launcher.Preferences;
 import com.glory.launcher.activities.DownloadActivity;
+import com.glory.launcher.util.DiscordHelper;
 import com.glory.launcher.activities.MainActivity;
 
 import org.ini4j.Wini;
@@ -215,7 +216,7 @@ public class SettingsFragment extends Fragment
 		// ÐºÐ½Ð¾Ð¿ÐºÐ¸ ÑÐ¾Ñ† ÑÐµÑ‚ÐµÐ¹
 		btnVK.setOnClickListener(view14 -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(App.getInstance().URL_VK))));
 		btnYT.setOnClickListener(view13 -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(App.getInstance().URL_YOUTUBE))));
-		btnDiscord.setOnClickListener(view12 -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(App.getInstance().URL_DISCORD))));
+		btnDiscord.setOnClickListener(view12 -> DiscordHelper.openDiscord(getActivity()));
 		return view;
 	}
 	@Override
