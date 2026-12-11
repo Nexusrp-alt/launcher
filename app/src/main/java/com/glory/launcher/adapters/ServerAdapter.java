@@ -18,7 +18,6 @@ import com.glory.App;
 import com.glory.Utils;
 import com.glory.game.R;
 import com.glory.launcher.activities.ChooseServerActivity;
-import com.glory.launcher.activities.DownloadActivity;
 import com.glory.launcher.fragments.ServersFragment;
 import com.glory.launcher.network.SampQuery;
 import com.glory.launcher.network.Server;
