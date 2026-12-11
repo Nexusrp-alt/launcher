@@ -23,6 +23,8 @@ public class Preferences {
     public static final String GRAPHICS = "GRAPHICS";
     public static final String VOICECHAT = "VOICE_CHAT";
     public static final String FIRST_START = "FIRST_START";
+    public static final String GUIDE_SEEN = "GUIDE_SEEN";
+    public static final String LAST_NEWS_VERSION = "LAST_NEWS_VERSION";
     public static String USER_FCM_KEY = "USER_FCM_REG_KEY";
     public static final String HUD_TYPE = "HUD_TYPE";
     public static final String FPS_LIMIT = "FPS_LIMIT";
@@ -103,6 +105,16 @@ public class Preferences {
 
     public static boolean getBoolean(Context context, String str, boolean z) {
         return context.getSharedPreferences(NAME, 0).getBoolean(str, z);
+    }
+
+    public static void putInt(Context context, String str, int value) {
+        SharedPreferences.Editor edit = context.getSharedPreferences(NAME, 0).edit();
+        edit.putInt(str, value);
+        edit.apply();
+    }
+
+    public static int getInt(Context context, String str, int defaultValue) {
+        return context.getSharedPreferences(NAME, 0).getInt(str, defaultValue);
     }
 
     public static void clear(Context context, String str) {
