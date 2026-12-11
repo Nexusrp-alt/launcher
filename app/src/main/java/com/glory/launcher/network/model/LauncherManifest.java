@@ -15,6 +15,9 @@ public class LauncherManifest {
     @SerializedName("data")
     private DataInfo data;
 
+    @SerializedName("changelog")
+    private Changelog changelog;
+
     public int getSchema() {
         return schema;
     }
@@ -37,6 +40,50 @@ public class LauncherManifest {
 
     public void setData(DataInfo data) {
         this.data = data;
+    }
+
+    public Changelog getChangelog() {
+        return changelog;
+    }
+
+    public void setChangelog(Changelog changelog) {
+        this.changelog = changelog;
+    }
+
+    // L2 (ideia 7): novidades da versao, lidas do manifest.json.
+    public static class Changelog {
+        @SerializedName("versionCode")
+        private int versionCode;
+
+        @SerializedName("versionName")
+        private String versionName;
+
+        @SerializedName("items")
+        private List<String> items = new ArrayList<>();
+
+        public int getVersionCode() {
+            return versionCode;
+        }
+
+        public void setVersionCode(int versionCode) {
+            this.versionCode = versionCode;
+        }
+
+        public String getVersionName() {
+            return versionName;
+        }
+
+        public void setVersionName(String versionName) {
+            this.versionName = versionName;
+        }
+
+        public List<String> getItems() {
+            return items;
+        }
+
+        public void setItems(List<String> items) {
+            this.items = items;
+        }
     }
 
     public static class LauncherInfo {
