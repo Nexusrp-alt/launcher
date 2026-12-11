@@ -62,8 +62,10 @@
         android:id="@+id/radar_layout"
         android:clipChildren="false"
         android:clipToPadding="false"
-        android:layout_width="@dimen/_115sdp"
-        android:layout_height="@dimen/_110sdp"
+        android:layout_width="@dimen/_96sdp"
+        android:layout_height="@dimen/_92sdp"
+        android:layout_marginTop="@dimen/_6sdp"
+        android:layout_marginEnd="@dimen/_14sdp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintHorizontal_bias="1.0"
@@ -73,8 +75,8 @@
 
         <ImageView
             android:id="@+id/imageView12"
-            android:layout_width="@dimen/_95sdp"
-            android:layout_height="@dimen/_95sdp"
+            android:layout_width="@dimen/_78sdp"
+            android:layout_height="@dimen/_78sdp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintHorizontal_bias="0.5"
