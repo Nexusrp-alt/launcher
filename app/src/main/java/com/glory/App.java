@@ -42,11 +42,13 @@ public class App extends MultiDexApplication
 	public String URL_CLIENT;
 	public String URL_GAME_FILES;
 	public String URL_GAME_FILES_UPDATE;
-	public String URL_VK;
-	public String URL_DISCORD;
-	public String URL_YOUTUBE;
-	public String URL_FORUM;
-	public String URL_DONATE;
+	// B4: nunca nulas. O backend antigo (loadAPI) morreu; o unico link
+	// real do Nexus hoje e o convite do Discord.
+	public String URL_VK = "https://discord.gg/SDWMWJ7YEV";
+	public String URL_DISCORD = "https://discord.gg/SDWMWJ7YEV";
+	public String URL_YOUTUBE = "https://discord.gg/SDWMWJ7YEV";
+	public String URL_FORUM = "https://discord.gg/SDWMWJ7YEV";
+	public String URL_DONATE = "https://discord.gg/SDWMWJ7YEV";
 	public Integer targetClientVersion;
 	public Integer targetGameFilesVersion;
 	//

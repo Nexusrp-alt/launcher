@@ -30,7 +30,7 @@ import java.util.Scanner;
 import es.dmoral.toasty.Toasty;
 import org.ini4j.Wini;
 import android.content.Intent;
-import com.glory.launcher.activities.DownloadActivity;
+import com.glory.launcher.activities.DataDownloadActivity;
 import com.glory.launcher.activities.ChooseServerActivity;
 
 public class Utils extends AppCompatActivity {
@@ -70,7 +70,7 @@ public class Utils extends AppCompatActivity {
         if (App.getInstance().targetGameFilesVersion != null
                 && App.getInstance().targetGameFilesVersion != TARGET_GAMEFILES_VERSION) {
             App.getInstance().downloadID = App.INSTALL_TYPE_UPDATE_GAMEFILES;
-            context.startActivity(new Intent(context, DownloadActivity.class));
+            context.startActivity(new Intent(context, DataDownloadActivity.class)); // B8: fluxo atual
             activity.finish();
             return;
         }
@@ -320,13 +320,19 @@ public class Utils extends AppCompatActivity {
                         + "autoaim=0\n\n"
                         + "[gui]\n"
                         + "Font=arial.ttf\n"
-                        + "FontSize=30.000000\n"
+                        // B2: padrao alinhado com a tela de configuracoes
+                        // (fonte 20pt, largura 45%, 7 linhas). Antes nascia
+                        // 30pt/1150px, fora da faixa dos sliders.
+                        + "FontSize=20.000000\n"
                         + "FontOutline=2\n"
-                        + "ChatPosX=325.000000\n"
-                        + "ChatPosY=25.000000\n"
-                        + "ChatSizeX=1150.000000\n"
-                        + "ChatSizeY=220.000000\n"
-                        + "ChatMaxMessages=8\n"
+                        + "ChatPosX=0.015000\n"
+                        + "ChatPosY=0.025000\n"
+                        + "ChatSizeX=0.450000\n"
+                        + "ChatSizeY=0.000000\n"
+                        + "chatlines=7\n"
+                        + "fps=0\n"
+                        + "hud_type=nexus\n"
+                        + "ChatMaxMessages=250\n"
                         + "SpawnScreenPosX=660.000000\n"
                         + "SpawnScreenPosY=950.000000\n"
                         + "SpawnScreenSizeX=600.000000\n"

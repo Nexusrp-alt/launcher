@@ -4,11 +4,9 @@ public class Config {
     public static String APP_PATH = "/storage/emulated/0/NexusMobile/";
     public static String PATH_DOWNLOADS = APP_PATH + "downloads/";
     public static String GAME_PATH = APP_PATH;
-    // API antiga desativada — a lista de servidores é fixa no App.java
-    public static final String API_LINK = "https://discord.gg/SDWMWJ7YEV/";
-
-    public static final String VK_LINK = "https://discord.gg/SDWMWJ7YEV";
-    public static final String YT_LINK = "https://discord.gg/SDWMWJ7YEV";
+    // B4: nao existe backend/API do Nexus. Noticias = changelog do
+    // manifest.json (WhatsNewDialog); lista de servidores fixa no App.java.
+    // O unico link social real e o convite do Discord.
     public static final String DS_LINK = "https://discord.gg/SDWMWJ7YEV";
 
     public static void setGamePath(String path) {
