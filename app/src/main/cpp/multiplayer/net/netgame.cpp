@@ -44,6 +44,7 @@ unsigned char GetPacketID(Packet *p)
 }
 
 extern CJavaWrapper *pJavaWrapper;
+extern bool g_bNexusJavaDialogVisible;
 
 CNetGame::CNetGame(const char* szHostOrIp, int iPort, const char *szPlayerName, const char* szPass)
 {
@@ -95,7 +96,9 @@ CNetGame::CNetGame(const char* szHostOrIp, int iPort, const char *szPlayerName, 
 	SetGameState(GAMESTATE_WAIT_CONNECT);
 	m_bLanMode = false;
 
-    pJavaWrapper->HideLoadingScreen();
+    // v1.16: a splash fica ate conectar (etapas honestas), em vez de
+    // sumir com fade de 4s sobre a vista aerea antes do login.
+    if (pJavaWrapper) pJavaWrapper->SetLoadingText("Conectando ao servidor...");
 
     //const char* sampVer = SAMP_VERSION;
     //if(pSettings)
@@ -588,6 +591,7 @@ void CNetGame::Packet_AuthKey(Packet *pkt)
 void CNetGame::Packet_ConnectAttemptFailed(Packet *pkt)
 {
 	if (pUI) pUI->chat()->addDebugMessage("O servidor nao respondeu. Tentando de novo...");
+	if (pJavaWrapper) pJavaWrapper->SetLoadingText("Servidor nao respondeu. Tentando de novo...");
 	if (pAudioStream) { //add new
 		pAudioStream->Stop(true);
 	}
@@ -640,6 +644,10 @@ void CNetGame::Packet_ConnectionSucceeded(Packet *pkt)
 	uiChallenge ^= iVersion;
 
 	if (pUI) pUI->chat()->addDebugMessage("Conectado. Entrando no jogo...");
+	if (pJavaWrapper) {
+		pJavaWrapper->SetLoadingText("Conectado. Entrando no mundo...");
+		pJavaWrapper->HideLoadingScreen();
+	}
 
 	SetGameState(GAMESTATE_AWAIT_JOIN);
 
@@ -1018,6 +1026,7 @@ void CNetGame::UpdatePlayerScoresAndPings()
 
 void CNetGame::SendDialogResponse(uint16_t wDialogID, uint8_t byteButtonID, uint16_t wListBoxItem, const char* szInput)
 {
+	g_bNexusJavaDialogVisible = false;
 	if (GetGameState() != GAMESTATE_CONNECTED) return;
 
 	uint8_t length = strlen(szInput);
