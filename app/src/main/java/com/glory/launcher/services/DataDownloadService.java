@@ -12,7 +12,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
-import android.os.StatFs;
+import com.glory.launcher.util.StorageSpaceChecker;
 import android.util.Log;
 
 import androidx.annotation.Nullable;
@@ -172,6 +172,23 @@ public class DataDownloadService extends Service {
         context.startService(intent);
     }
 
+    // Ideia 1: modo reparo. A VerifyRepairActivity chama este metodo quando
+    // a verificacao achou arquivo faltando: se o pacote em cache estiver
+    // valido, o servico so re-extrai (runRepairPipeline); se nao estiver,
+    // cai no pipeline normal, que baixa so o que falta/estragou.
+    public static final String ACTION_REPAIR = "com.glory.action.REPAIR_DOWNLOAD";
+
+    public static void startRepair(Context context, LauncherManifest manifest) {
+        setManifest(manifest);
+        Intent intent = new Intent(context, DataDownloadService.class);
+        intent.setAction(ACTION_REPAIR);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            context.startForegroundService(intent);
+        } else {
+            context.startService(intent);
+        }
+    }
+
     @Override
     public void onCreate() {
         super.onCreate();
@@ -189,6 +206,11 @@ public class DataDownloadService extends Service {
             isPaused = false;
             isCancelled = false;
             downloadExecutor.execute(this::runDownloadPipeline);
+        } else if (ACTION_REPAIR.equals(action)) {
+            startForegroundNotification("Preparando reparo...", 0);
+            isPaused = false;
+            isCancelled = false;
+            downloadExecutor.execute(this::runRepairPipeline);
         } else if (ACTION_PAUSE.equals(action)) {
             isPaused = true;
             updateProgress(DownloadStep.PAUSED, currentProgress.bytesDownloaded, currentProgress.totalBytes,
@@ -306,35 +328,14 @@ public class DataDownloadService extends Service {
             totalZipBytes += sz;
         }
 
-        // Free space needed = zip Content-Length + manifest.data.extractedSize + 100 MB
-        long neededBytes = totalZipBytes + dataInfo.getExtractedSize() + (100 * 1024 * 1024L);
-
-        // Arquivos .7z: a extração é em duas etapas (.7z -> OBBs -> dados finais).
-        // Durante a extração do OBB principal, os dois OBBs (2,59 GB) e os dados
-        // já extraídos (1,97 GB) ocupam o disco ao mesmo tempo, então a conta
-        // acima não cobre o pico real (~4,56 GB). Reserva extra de 256 MB para
-        // cobrir esse pico (o .7z é apagado logo após ser extraído, antes da
-        // etapa dos OBBs). Sem essa margem, um aparelho com pouco espaço livre
-        // poderia falhar no meio da extração, depois de baixar 1,7 GB.
-        boolean hasSevenZ = false;
-        for (LauncherManifest.DataFile df : files) {
-            if (df.getName() != null && df.getName().toLowerCase(Locale.US).endsWith(".7z")) {
-                hasSevenZ = true;
-                break;
-            }
-        }
-        if (hasSevenZ) {
-            neededBytes += (256 * 1024 * 1024L);
-        }
-        try {
-            StatFs statFs = new StatFs(gameDir.getAbsolutePath());
-            long availableBytes = statFs.getAvailableBytes();
-            if (totalZipBytes > 0 && availableBytes < neededBytes) {
-                dispatchError("Espaço insuficiente no aparelho. Mínimo de " + PersianUtils.formatBytes(neededBytes) + " de espaço necessário.");
-                return;
-            }
-        } catch (Exception e) {
-            Log.w(TAG, "Could not check free space: " + e.getMessage());
+        // Espaco livre necessario: mesma conta do StorageSpaceChecker
+        // (zip + extractedSize do manifest + 100 MB + 256 MB se .7z).
+        // A tela de download ja avisa antes de comecar (ideia 2); isto
+        // aqui e a rede de seguranca caso o espaco mude no meio do caminho.
+        long neededBytes = StorageSpaceChecker.requiredBytes(dataInfo, files);
+        if (totalZipBytes > 0 && !StorageSpaceChecker.hasEnoughSpace(gameDir, neededBytes)) {
+            dispatchError("Espaço insuficiente no aparelho. Mínimo de " + PersianUtils.formatBytes(neededBytes) + " de espaço necessário.");
+            return;
         }
 
         overallTotalBytes = totalZipBytes;
@@ -357,6 +358,17 @@ public class DataDownloadService extends Service {
             LauncherManifest.DataFile df = files.get(i);
             File completeFile = new File(tmpDir, df.getName());
             File partFile = new File(tmpDir, df.getName() + ".part");
+
+            // Zip em cache com tamanho certo mas SHA-256 errado e lixo: nao
+            // confia nele, apaga e baixa de novo. Sem isso um zip corrompido
+            // ia direto para a extracao e so falhava la dentro.
+            if (completeFile.exists() && df.getSize() > 0 && completeFile.length() == df.getSize()
+                    && df.getSha256() != null && !df.getSha256().trim().isEmpty()
+                    && !verifySha256(completeFile, df.getSha256())) {
+                Log.w(TAG, "Zip em cache corrompido (SHA-256 nao confere), baixando de novo: " + df.getName());
+                overallBytesDownloaded.addAndGet(-completeFile.length());
+                completeFile.delete();
+            }
 
             if (!completeFile.exists() || (df.getSize() > 0 && completeFile.length() != df.getSize())) {
                 boolean downloadSuccess = false;
@@ -429,6 +441,79 @@ public class DataDownloadService extends Service {
         }
 
         performExtraction(gameDir, tmpDir, files, dataInfo);
+    }
+
+    // Ideia 1: pipeline de reparo. Pacote em cache valido (tamanho +
+    // SHA-256 do manifest) = so re-extrai, sem baixar nada — e o caso de
+    // quem tem os dados extraidos incompletos mas o .7z intacto em
+    // .nexus_tmp/. Pacote ausente ou corrompido = cai no pipeline normal,
+    // que baixa so esse pacote (o fluxo normal ja pula o que estiver
+    // completo e valido). Nao mexe no endereco do servidor nem nas URLs.
+    private void runRepairPipeline() {
+        LauncherManifest manifest;
+        synchronized (lock) {
+            manifest = activeManifest;
+            if (manifest == null) {
+                manifest = ManifestManager.getInstance().getManifest(this);
+                activeManifest = manifest;
+            }
+        }
+
+        if (manifest == null || manifest.getData() == null) {
+            dispatchError("Informações dos dados do jogo não disponíveis");
+            return;
+        }
+
+        LauncherManifest.DataInfo dataInfo = manifest.getData();
+        List<LauncherManifest.DataFile> files = dataInfo.getFiles();
+        if (files == null || files.isEmpty()) {
+            dispatchError("Arquivo de download não definido no manifesto");
+            return;
+        }
+
+        String gamePath = Config.GAME_PATH;
+        if (gamePath == null || gamePath.isEmpty()) {
+            gamePath = "/storage/emulated/0/NexusMobile/";
+            Config.setGamePath(gamePath);
+        }
+        File gameDir = new File(gamePath);
+        if (!gameDir.exists()) {
+            gameDir.mkdirs();
+        }
+        File tmpDir = new File(gameDir, ".nexus_tmp");
+        if (!tmpDir.exists()) {
+            tmpDir.mkdirs();
+        }
+
+        boolean allZipsValid = true;
+        for (LauncherManifest.DataFile df : files) {
+            File zipFile = new File(tmpDir, df.getName());
+            if (!zipFile.exists() || !zipFile.isFile()) {
+                allZipsValid = false;
+                break;
+            }
+            if (df.getSize() > 0 && zipFile.length() != df.getSize()) {
+                allZipsValid = false;
+                break;
+            }
+            String sha = df.getSha256();
+            if (sha != null && !sha.trim().isEmpty()
+                    && !verifySha256(zipFile, sha)) {
+                allZipsValid = false;
+                break;
+            }
+        }
+
+        if (allZipsValid) {
+            Log.i(TAG, "Reparo: pacote em cache valido, re-extraindo sem baixar.");
+            updateProgress(DownloadStep.VERIFYING, 0, 0, 100, 0, 0,
+                    "Pacote em cache OK. Re-extraindo arquivos...");
+            performExtraction(gameDir, tmpDir, files, dataInfo);
+            return;
+        }
+
+        Log.i(TAG, "Reparo: pacote ausente ou corrompido, baixando o que falta.");
+        runDownloadPipeline();
     }
 
     // ------------------------------------------------------------------
@@ -1347,7 +1432,9 @@ public class DataDownloadService extends Service {
         return 0;
     }
 
-    private boolean verifySha256(File file, String expectedSha256) {
+    // Publico e estatico para o GameDataVerifier reutilizar o mesmo calculo
+    // (o servico ja usava este metodo para conferir o .part baixado).
+    public static boolean verifySha256(File file, String expectedSha256) {
         try (InputStream is = new FileInputStream(file)) {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             byte[] buf = new byte[64 * 1024];
