@@ -304,7 +304,7 @@ public class Hud {
 
 
 
-                byte[] commandBytes = "/mm".getBytes();
+                byte[] commandBytes = "/menu".getBytes();
 
 
 
@@ -335,7 +335,7 @@ public class Hud {
 
 
 
-                byte[] commandBytes = "/inv".getBytes();
+                byte[] commandBytes = "/inventario".getBytes();
 
 
 
@@ -367,7 +367,7 @@ public class Hud {
             public void onClick(View v) {
                 v.startAnimation(AnimationUtils.loadAnimation(activity, R.anim.button_click));
                 sendAltKey();
-                byte[] commandBytes = "/alt".getBytes();
+                byte[] commandBytes = "/ajuda".getBytes();
 
 
 
@@ -695,7 +695,7 @@ public class Hud {
         // Nexus: apertar no mapa tambem abre as configuracoes do Nexus
         // por cima do mapa do GTA. Ao fechar o dialogo, o jogador
         // continua no mapa. Mesmo mecanismo dos botoes do HUD
-        // (menu = /mm, inventario = /inv, ajuda = /alt).
+        // (menu = /menu, inventario = /inventario, ajuda = /ajuda).
         try {
             byte[] commandBytes = "/config".getBytes();
             if (nvActivity != null) {
