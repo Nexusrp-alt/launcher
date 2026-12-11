@@ -71,6 +71,8 @@
 
 
 extern UI* pUI;
+// Dialogo Java (login/menus) aberto: definido em java/jniutil.cpp.
+extern bool g_bNexusJavaDialogVisible;
 
 extern CGame* pGame;
 
@@ -303,31 +305,38 @@ void ShowHud()
 
     pGame->DisplayHUD(false);
 
-    pJavaWrapper->UpdateHudInfo(
-
-            pPed->GetHealth(),
-
-            pPed->GetArmour(),
-
-            pWeapon->dwType,
-
-            pWeapon->dwAmmoInClip,
-
-            pWeapon->dwAmmo,
-
-            pGame->GetLocalMoney(),
-
-            pGame->GetWantedLevel(),
-
+    // v1.16 (FPS): ShowHud roda a cada frame e chamava o Java (JNI +
+    // redesenho de TextViews) 60x por segundo mesmo sem nada mudar.
+    // Agora so chama quando algum valor muda de verdade -- vida, colete,
+    // arma, municao, dinheiro etc. continuam instantaneos.
+    {
+        static int s_ultimos[11] = {0};
+        static bool s_temUltimos = false;
+        int valores[11] = {
+            (int)pPed->GetHealth(),
+            (int)pPed->GetArmour(),
+            (int)pWeapon->dwType,
+            (int)pWeapon->dwAmmoInClip,
+            (int)pWeapon->dwAmmo,
+            (int)pGame->GetLocalMoney(),
+            (int)pGame->GetWantedLevel(),
             pUI ? pUI->GetEat() : 0,
-
             pUI ? pUI->GetDrink() : 0,
-
             pUI ? pUI->GetBankMoney() : 0,
-
             (int)pPlayerPool->GetLocalPlayerID()
-
-    );
+        };
+        bool mudou = !s_temUltimos;
+        for (int i = 0; i < 11; i++)
+            if (valores[i] != s_ultimos[i]) mudou = true;
+        if (mudou) {
+            for (int i = 0; i < 11; i++) s_ultimos[i] = valores[i];
+            s_temUltimos = true;
+            pJavaWrapper->UpdateHudInfo(
+                    valores[0], valores[1], valores[2], valores[3],
+                    valores[4], valores[5], valores[6], valores[7],
+                    valores[8], valores[9], valores[10]);
+        }
+    }
 
     *(uint8_t*)(g_libGTASA + (VER_x32 ? 0x00819D88 + 1 : 0x009ff3A8)) = 0;
 
@@ -628,10 +637,18 @@ void Render2dStuff()
             float virtW = (RsGlobal && RsGlobal->maximumHeight > 0)
                 ? (448.0f * (float)RsGlobal->maximumWidth / (float)RsGlobal->maximumHeight)
                 : 800.0f;
-            if (centerX - radiusX < 4.0f) centerX = radiusX + 4.0f;
-            if (centerX + radiusX > virtW - 4.0f) centerX = virtW - 4.0f - radiusX;
-            if (centerY - radiusY < 4.0f) centerY = radiusY + 4.0f;
-            if (centerY + radiusY > 444.0f) centerY = 444.0f - radiusY;
+            // v1.16: margem anti-corte de verdade. A posicao/raio que
+            // vem do layout Java (Hud.updateRadarToCircleFrame) atropelava
+            // a margem padrao e o circulo cortava na borda direita
+            // (notch/cantos arredondados/pillarbox). Raio limitado e
+            // centro sempre a pelo menos 26 unid. da borda util.
+            if (radiusX > 44.0f) radiusX = 44.0f;
+            if (radiusY > 44.0f) radiusY = 44.0f;
+            const float margem = 26.0f;
+            if (centerX - radiusX < margem) centerX = radiusX + margem;
+            if (centerX + radiusX > virtW - margem) centerX = virtW - margem - radiusX;
+            if (centerY - radiusY < 12.0f) centerY = radiusY + 12.0f;
+            if (centerY + radiusY > 436.0f) centerY = 436.0f - radiusY;
         }
 
         radar->m_fOriginX = centerX;
@@ -692,11 +709,13 @@ void Render2dStuff()
 
             float cy = y448;
 
-            // Nunca deixar o botao sair da tela virtual.
-            if (cx - raio < 2.0f) cx = raio + 2.0f;
-            if (cx + raio > virtW - 2.0f) cx = virtW - 2.0f - raio;
-            if (cy - raio < 2.0f) cy = raio + 2.0f;
-            if (cy + raio > 446.0f) cy = 446.0f - raio;
+            // Nunca deixar o botao sair da tela virtual. v1.16: margem
+            // de 18 unid. (antes 2) -- o pictograma desenha um pouco
+            // alem do raio e o correr cortava no rodape/borda.
+            if (cx - raio < 18.0f) cx = raio + 18.0f;
+            if (cx + raio > virtW - 18.0f) cx = virtW - 18.0f - raio;
+            if (cy - raio < 18.0f) cy = raio + 18.0f;
+            if (cy + raio > 430.0f) cy = 430.0f - raio;
 
             w->m_fOriginX = cx;
             w->m_fOriginY = cy;
@@ -715,6 +734,45 @@ void Render2dStuff()
             w->m_RectPaddedScreen.top    = (cy - toque) * mult;
             w->m_RectPaddedScreen.bottom = (cy + toque) * mult;
 
+        };
+
+        // v1.16: com dialogo (login/menus), teclado ou chat aberto, os
+        // botoes de gameplay somem (estacionados fora da tela; a posicao
+        // normal volta sozinha no frame seguinte ao fechar, porque este
+        // bloco reposiciona tudo a cada frame). Antes punho/mira/camera
+        // ficavam ao redor do dialogo de login.
+        const bool esconderBotoes = g_bNexusJavaDialogVisible ||
+            (pUI && ((pUI->dialog() && pUI->dialog()->visible()) ||
+                     (pUI->keyboard() && pUI->keyboard()->visible()) ||
+                     (pUI->chat() && pUI->chat()->active())));
+        auto nexusEsconder = [&](int id) {
+            auto w = CTouchInterface::m_pWidgets[id];
+            if (!w) return;
+            w->m_fOriginX = -600.0f;
+            w->m_fOriginY = -600.0f;
+            w->m_RectScreen.left = -900.0f;
+            w->m_RectScreen.right = -800.0f;
+            w->m_RectScreen.top = -900.0f;
+            w->m_RectScreen.bottom = -800.0f;
+            w->m_RectPaddedScreen = w->m_RectScreen;
+        };
+        // Regiao eliptica (joystick): mesmo padrao, raios X/Y separados.
+        auto nexusRegiao = [&](int id, float xFrac, float y448, float rx, float ry) {
+            auto w = CTouchInterface::m_pWidgets[id];
+            if (!w) return;
+            float cx = xFrac * virtW;
+            float cy = y448;
+            if (cx - rx < 10.0f) cx = rx + 10.0f;
+            if (cy + ry > 438.0f) cy = 438.0f - ry;
+            w->m_fOriginX = cx;
+            w->m_fOriginY = cy;
+            w->m_fScaleX = rx;
+            w->m_fScaleY = ry;
+            w->m_RectScreen.left   = (cx - rx) * mult;
+            w->m_RectScreen.right  = (cx + rx) * mult;
+            w->m_RectScreen.top    = (cy - ry) * mult;
+            w->m_RectScreen.bottom = (cy + ry) * mult;
+            w->m_RectPaddedScreen = w->m_RectScreen;
         };
 
         const CRGBA cianoNexus(0, 229, 255, 255);
@@ -755,11 +813,41 @@ void Render2dStuff()
                 nexusBotao(WidgetIDs::WIDGET_ATTACK, xFrac, y448, raio, violetaNexus);
         }
 
-        // Correr: boneco maior de todos, canto inferior direito.
-        nexusBotao(WidgetIDs::WIDGET_BUTTON_SPRINT, 0.895f, 372.0f, 44.0f, cianoNexus);
+        // Correr: boneco maior de todos, canto inferior direito, inteiro
+        // na tela (v1.16: y 372->358 e margem maior; cortava no rodape).
+        // WIDGET_SPRINT e WIDGET_BUTTON_SWIM dividem o mesmo lugar: o
+        // v1.14 so movia o BUTTON_SPRINT e o outro widget desenhava o
+        // circulo vazio/cortado no canto.
+        nexusBotao(WidgetIDs::WIDGET_BUTTON_SPRINT, 0.895f, 358.0f, 42.0f, cianoNexus);
+        nexusBotao(WidgetIDs::WIDGET_SPRINT, 0.895f, 358.0f, 42.0f, cianoNexus);
+        nexusBotao(WidgetIDs::WIDGET_BUTTON_SWIM, 0.895f, 358.0f, 42.0f, cianoNexus);
+        // Agachar: icone proprio do GTA, menor, a esquerda do correr --
+        // era o circulo vazio sem icone do canto inferior direito.
+        nexusBotao(WidgetIDs::WIDGET_BUTTON_CROUCH, 0.700f, 366.0f, 30.0f, branco);
 
-        // Camera: pequena na borda, entre mirar e correr, sem embolar.
-        nexusBotao(WidgetIDs::WIDGET_CAM_TOGGLE, 0.962f, 252.0f, 24.0f, branco);
+        // Camera: pequena, entre mirar e correr, sem embolar nem cortar
+        // na borda (v1.16: 0,962->0,940 da largura, raio 24->26).
+        nexusBotao(WidgetIDs::WIDGET_CAM_TOGGLE, 0.940f, 252.0f, 26.0f, branco);
+
+        // Joystick (v1.16): tamanho/alcance sensatos. Antes a regiao era
+        // 120x100 e o circulo 80 de raio (36% da altura) com a bolinha
+        // saindo do circulo. Agora circulo de 54 e regiao 64x54: a
+        // bolinha fica dentro e o canto inferior esquerdo respira.
+        nexusRegiao(WidgetIDs::WIDGET_PED_MOVE, 0.115f, 356.0f, 64.0f, 54.0f);
+        nexusBotao(WidgetIDs::WIDGET_THUMB_CIRCLE, 0.115f, 356.0f, 54.0f, branco);
+
+        if (esconderBotoes) {
+            nexusEsconder(WidgetIDs::WIDGET_ENTER_TARGETING);
+            nexusEsconder(WidgetIDs::WIDGET_EXIT_TARGETING);
+            nexusEsconder(WidgetIDs::WIDGET_ATTACK);
+            nexusEsconder(WidgetIDs::WIDGET_BUTTON_SPRINT);
+            nexusEsconder(WidgetIDs::WIDGET_SPRINT);
+            nexusEsconder(WidgetIDs::WIDGET_BUTTON_SWIM);
+            nexusEsconder(WidgetIDs::WIDGET_BUTTON_CROUCH);
+            nexusEsconder(WidgetIDs::WIDGET_CAM_TOGGLE);
+            nexusEsconder(WidgetIDs::WIDGET_PED_MOVE);
+            nexusEsconder(WidgetIDs::WIDGET_THUMB_CIRCLE);
+        }
 
     }
 
