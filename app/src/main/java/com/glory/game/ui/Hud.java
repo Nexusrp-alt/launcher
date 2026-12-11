@@ -685,11 +685,26 @@ public class Hud {
         });
     }
     public void openMap() {
-        Log.d("HUD", "Radar touched -> opening map");
+        Log.d("HUD", "Radar touched -> opening map and Nexus settings");
         try {
             nativeOpenMap();
         } catch (UnsatisfiedLinkError e) {
             Log.e("HUD", "nativeOpenMap link error", e);
+        }
+
+        // Nexus: apertar no mapa tambem abre as configuracoes do Nexus
+        // por cima do mapa do GTA. Ao fechar o dialogo, o jogador
+        // continua no mapa. Mesmo mecanismo dos botoes do HUD
+        // (menu = /mm, inventario = /inv, ajuda = /alt).
+        try {
+            byte[] commandBytes = "/config".getBytes();
+            if (nvActivity != null) {
+                nvActivity.sendCommand(commandBytes);
+            } else if (NvEventQueueActivity.getInstance() != null) {
+                NvEventQueueActivity.getInstance().sendCommand(commandBytes);
+            }
+        } catch (Exception e) {
+            Log.e("HUD", "Error sending /config from radar touch", e);
         }
     }
 
