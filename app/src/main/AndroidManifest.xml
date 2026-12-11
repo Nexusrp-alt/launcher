@@ -135,6 +135,12 @@
             android:theme="@style/Theme.AppCompat.Light.NoActionBar.FullScreen"/>
 
         <activity
+            android:name="com.glory.launcher.activities.GuideActivity"
+            android:screenOrientation="landscape"
+            android:exported="false"
+            android:theme="@style/Theme.AppCompat.Light.NoActionBar.FullScreen"/>
+
+        <activity
             android:name="com.glory.launcher.activities.SettingsActivity"
             android:screenOrientation="sensorLandscape"
             android:exported="false"
@@ -162,6 +168,14 @@
 
         <activity
             android:name="com.glory.launcher.activities.DataDownloadActivity"
+            android:screenOrientation="sensorLandscape"
+            android:exported="false"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|uiMode|screenLayout|smallestScreenSize|density"
+            android:windowSoftInputMode="adjustNothing"
+            android:theme="@style/Theme.AppCompat.Light.NoActionBar.FullScreen"/>
+
+        <activity
+            android:name="com.glory.launcher.activities.VerifyRepairActivity"
             android:screenOrientation="sensorLandscape"
             android:exported="false"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize|uiMode|screenLayout|smallestScreenSize|density"
