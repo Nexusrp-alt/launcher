@@ -63,21 +63,20 @@
     ]
   },
   "launcher": {
-    "apkUrl": "https://github.com/Nexusrp-alt/launcher/releases/download/v1.13/nexus-1.13.apk",
-    "versionCode": 13,
-    "versionName": "1.13"
+    "apkUrl": "https://github.com/Nexusrp-alt/launcher/releases/download/v1.14/nexus-1.14.apk",
+    "versionCode": 14,
+    "versionName": "1.14"
   },
   "changelog": {
-    "versionCode": 13,
-    "versionName": "1.13",
+    "versionCode": 14,
+    "versionName": "1.14",
     "items": [
-      "Botao CELULAR na tela do jogo: abre o celular do Nexus com um toque",
-      "Tela inicial nova: mostra se o servidor esta online e quantos jogadores tem",
-      "Botoes do jogo nas cores do Nexus e textos corrigidos em portugues",
-      "Guia Como jogar atualizado, incluindo celular e configuracoes",
-      "Limite de FPS, fonte/largura/linhas do chat e teclado com acentos funcionando",
-      "Download protegido: so no Wi-Fi (opcao nas configuracoes) e aviso de tamanho",
-      "Verificar arquivos confere os arquivos importantes um a um"
+      "Botoes de mirar, atirar e correr grandes e legiveis, no lugar do polegar",
+      "Mirar em cima a direita, atirar no meio e correr grande no canto, nas cores do Nexus",
+      "Area de toque dos botoes maior que o desenho: mais facil de acertar com o dedo",
+      "Ajuste de tamanho/posicao do botao de atirar no editor de HUD funcionando de verdade",
+      "Botao de camera pequeno na borda, sem embolar com os outros",
+      "Fabricar arma na favela mostra o progresso na bancada"
     ]
   },
   "schema": 2
