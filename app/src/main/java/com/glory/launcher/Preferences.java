@@ -21,8 +21,6 @@ public class Preferences {
     public static final String PORT = "PORT";
     public static final String NOTIFICATION = "NOTIFICATION";
     public static final String GRAPHICS = "GRAPHICS";
-    public static final String VOICECHAT = "VOICE_CHAT";
-    public static final String FIRST_START = "FIRST_START";
     public static final String GUIDE_SEEN = "GUIDE_SEEN";
     public static final String LAST_NEWS_VERSION = "LAST_NEWS_VERSION";
     public static String USER_FCM_KEY = "USER_FCM_REG_KEY";
@@ -33,6 +31,8 @@ public class Preferences {
     public static final String CHAT_FONT_SIZE = "CHAT_FONT_SIZE";
     public static final String CHAT_WIDTH_PERCENT = "CHAT_WIDTH_PERCENT";
     public static final String CHAT_LINES_COUNT = "CHAT_LINES_COUNT";
+    // B6: baixar dados so no Wi-Fi (ligado por padrao)
+    public static final String WIFI_ONLY_DOWNLOAD = "WIFI_ONLY_DOWNLOAD";
 
     public static <T> void putObject(Context context, String str, T t) {
         SharedPreferences.Editor edit = context.getSharedPreferences(NAME, 0).edit();
