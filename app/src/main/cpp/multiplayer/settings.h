@@ -25,6 +25,7 @@ struct stSettings
     float fChatSizeX;
     float fChatSizeY;
     int iChatMaxMessages;
+    int iChatLines; // B2: linhas visiveis do chat (chatlines= do ini)
     float fSpawnScreenPosX;
     float fSpawnScreenPosY;
     float fSpawnScreenSizeX;
@@ -50,8 +51,6 @@ struct stSettings
     bool iOutfitGuns;
     bool iPCMoney;
     bool iRadarRect;
-    bool iSkyBox;
-    bool iSnow;
     bool iFirstPerson;
 
     int iFPSCount;

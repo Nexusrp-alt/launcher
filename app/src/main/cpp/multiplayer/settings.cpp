@@ -61,6 +61,10 @@ CSettings::CSettings()
     m_Settings.fChatSizeX = rawChatW;
     m_Settings.fChatSizeY = 0.0f;
     m_Settings.iChatMaxMessages = 250;
+    // B2: le chatlines= (slider da tela, 4-15). Antes ninguem lia a chave.
+    m_Settings.iChatLines = reader.GetInteger("gui", "chatlines", 7);
+    if (m_Settings.iChatLines < 4) m_Settings.iChatLines = 4;
+    if (m_Settings.iChatLines > 15) m_Settings.iChatLines = 15;
 
     // spawnscreen
     m_Settings.fSpawnScreenPosX = reader.GetReal("gui", "SpawnScreenPosX", 660.0f);
@@ -84,7 +88,10 @@ CSettings::CSettings()
 
     m_Settings.iDialog = reader.GetBoolean("gui", "Dialog", true);
 
-    m_Settings.bVoiceChatEnable = reader.GetBoolean("gui", "VoiceChatEnable", false);
+    // B3: voz dentro do jogo nao existe sem plugin no servidor
+    // (AtroxHost gratuita carrega 0 plugins). Nao ler a chave do ini:
+    // botao de voz nunca aparece; voz e no Discord (launcher).
+    m_Settings.bVoiceChatEnable = false;
     m_Settings.iVoiceChatKey = reader.GetInteger("gui", "VoiceChatKey", 66);
     m_Settings.fVoiceChatSize = reader.GetReal("gui", "VoiceChatSize", 30.0f);
     m_Settings.fVoiceChatPosX = reader.GetReal("gui", "VoiceChatPosX", 1520.0f);
@@ -95,12 +102,14 @@ CSettings::CSettings()
     m_Settings.iCutout = reader.GetBoolean("gui", "cutout", false);
     m_Settings.iFPSCounter = reader.GetBoolean("gui", "fps", false);
     m_Settings.iFPSCount = reader.GetInteger("gui", "FPSLimit", 60);
+    if (m_Settings.iFPSCount != 30 && m_Settings.iFPSCount != 60
+        && m_Settings.iFPSCount != 90 && m_Settings.iFPSCount != 120)
+        m_Settings.iFPSCount = 60;
     m_Settings.iHPArmourText = reader.GetBoolean("gui", "hparmourtext", false);
     m_Settings.iOutfitGuns = reader.GetBoolean("gui", "outfitguns", false);
     m_Settings.iPCMoney = reader.GetBoolean("gui", "pcmoney", false);
     m_Settings.iRadarRect = reader.GetBoolean("gui", "radarrect", false);
-    m_Settings.iSkyBox = reader.GetBoolean("gui", "skybox", false);
-    m_Settings.iSnow = reader.GetBoolean("gui", "snow", false);
+    // B3: skybox/snow removidos — eram lidos e nunca usados.
 
     // FPS info setting (новое поле)
     m_Settings.bFPSInfo = reader.GetBoolean("gui", "FPSInfo", false);
