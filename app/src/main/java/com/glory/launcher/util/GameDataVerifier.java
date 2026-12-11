@@ -41,6 +41,16 @@ import java.util.List;
  * ATENCAO: verify() calcula SHA-256 de um arquivo de 1,7 GB — rode
  * SEMPRE numa thread de fundo (a VerifyRepairActivity ja faz isso), nunca
  * na thread da tela.
+ *
+ * V1.15 — VEICULOS BRASILEIROS: o patch de veiculos (VehiclePatcher)
+ * substitui sanchez.dff/elegy.dff dentro do texdb/gta3.img, entao o IMG
+ * instalado deixa de ter o tamanho+SHA-256 do ORIGINAL que o manifest
+ * lista em requiredFiles. Isso NAO e corrupcao: quando
+ * VehiclePatcher.isAcceptedPatchedImg() confirma marcador + tamanho +
+ * estrutura IMG valida, o gta3.img e aceito e nao entra na lista de
+ * quebrados (senao o reparo desfaria os veiculos em loop). Sem marcador
+ * ou com estrutura invalida, a cobranca do manifest volta a valer e o
+ * reparo restaura o original — e o servico reaplica o patch depois.
  */
 public class GameDataVerifier {
 
@@ -86,6 +96,9 @@ public class GameDataVerifier {
         public String zipName = "";
         /** true quando ha algo para reparar (sentinela faltando). */
         public boolean needsRepair = false;
+        /** true quando o texdb/gta3.img esta com o patch de veiculos
+         *  brasileiros aplicado e aceito (v1.15). */
+        public boolean vehiclePatchOk = false;
         /** Resumo pronto para mostrar na tela, em portugues sem acentos. */
         public String summary = "";
     }
@@ -112,6 +125,16 @@ public class GameDataVerifier {
             for (LauncherManifest.RequiredFile rf : required) {
                 if (rf == null || rf.getPath() == null || rf.getPath().isEmpty()) continue;
                 File f = new File(gameDir, rf.getPath());
+                // V1.15: IMG com patch de veiculos aceito nao e corrupcao
+                // (ver cabecalho da classe). O manifest continua listando
+                // o tamanho+SHA-256 do original de proposito: e ele que
+                // prova o pacote baixado e o reparo.
+                if (VehiclePatcher.IMG_RELATIVE_PATH.equals(rf.getPath())
+                        && f.isFile()
+                        && VehiclePatcher.isAcceptedPatchedImg(gameDir)) {
+                    result.vehiclePatchOk = true;
+                    continue;
+                }
                 if (!f.isFile()) {
                     result.missing.add(rf.getPath() + " (falta)");
                 } else if (rf.getSize() > 0 && f.length() != rf.getSize()) {
@@ -178,6 +201,9 @@ public class GameDataVerifier {
         StringBuilder sb = new StringBuilder();
         if (result.installedOk) {
             sb.append("Arquivos do jogo OK. Nenhum arquivo faltando.");
+            if (result.vehiclePatchOk) {
+                sb.append("\nVeiculos brasileiros do Nexus instalados.");
+            }
         } else {
             sb.append("Arquivos incompletos. Faltando ou estragado:\n");
             for (String m : result.missing) {

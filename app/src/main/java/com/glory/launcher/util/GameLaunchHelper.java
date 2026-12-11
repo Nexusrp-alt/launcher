@@ -2,11 +2,14 @@ package com.glory.launcher.util;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 
+import com.glory.Config;
 import com.glory.Utils;
 import com.glory.game.BuildConfig;
 import com.glory.launcher.activities.DataDownloadActivity;
@@ -15,11 +18,17 @@ import com.glory.launcher.activities.MainActivity;
 import com.glory.launcher.network.ManifestManager;
 import com.glory.launcher.network.model.LauncherManifest;
 
+import java.io.File;
+
 import es.dmoral.toasty.Toasty;
 
 public class GameLaunchHelper {
 
     private static final String TAG = "GameLaunchHelper";
+
+    /** Evita dois fluxos de patch/lancamento ao mesmo tempo (toque duplo
+     *  no botao de jogar enquanto o patch de veiculos aplica). */
+    private static volatile boolean vehiclePatchFlowRunning = false;
 
     public interface OnNicknameUpdatedListener {
         void onNicknameUpdated(String newNickname);
@@ -81,7 +90,59 @@ public class GameLaunchHelper {
             return;
         }
 
-        // 4. Handle Server Play (writes server & nickname to settings.ini and launches)
-        Utils.handleServerPlay(activity, activity, serverId);
+        // 4. Veiculos brasileiros do Nexus (v1.15): garante o patch no
+        // gta3.img antes de lancar. Ja aplicado = conferencia rapida em
+        // thread de fundo e lanca; primeira vez = dialogo de espera
+        // enquanto o rebuild roda em fundo. Falha do patch NUNCA trava o
+        // jogador: o jogo abre com os modelos originais.
+        launchWithVehiclePatch(activity, serverId);
+    }
+
+    private static void launchWithVehiclePatch(final Activity activity, final int serverId) {
+        if (vehiclePatchFlowRunning) return;
+        vehiclePatchFlowRunning = true;
+        final Handler mainHandler = new Handler(Looper.getMainLooper());
+        final File gameDir = new File(Config.GAME_PATH);
+
+        new Thread(() -> {
+            final boolean needsPatch = VehiclePatcher.needsPatch(activity, gameDir);
+            mainHandler.post(() -> {
+                if (activity.isFinishing() || activity.isDestroyed()) {
+                    vehiclePatchFlowRunning = false;
+                    return;
+                }
+                if (!needsPatch) {
+                    vehiclePatchFlowRunning = false;
+                    Utils.handleServerPlay(activity, activity, serverId);
+                    return;
+                }
+                final AlertDialog dialog = new AlertDialog.Builder(activity)
+                        .setTitle("Veículos brasileiros do Nexus")
+                        .setMessage("Instalando a moto e o carro brasileiros do Nexus...\n"
+                                + "Isso acontece uma vez só e não baixa nada.")
+                        .setCancelable(false)
+                        .show();
+                new Thread(() -> {
+                    final VehiclePatcher.Result result =
+                            VehiclePatcher.ensurePatch(activity, gameDir);
+                    mainHandler.post(() -> {
+                        vehiclePatchFlowRunning = false;
+                        try {
+                            dialog.dismiss();
+                        } catch (Exception ignored) {
+                        }
+                        if (activity.isFinishing() || activity.isDestroyed()) return;
+                        if (result == VehiclePatcher.Result.FAILED
+                                || result == VehiclePatcher.Result.SKIPPED_NO_SPACE) {
+                            Toasty.warning(activity,
+                                    "Não deu para instalar os veículos brasileiros agora; "
+                                            + "o jogo abre normal.",
+                                    Toast.LENGTH_LONG).show();
+                        }
+                        Utils.handleServerPlay(activity, activity, serverId);
+                    });
+                }).start();
+            });
+        }).start();
     }
 }
