@@ -6,7 +6,7 @@
     <string name="players_list_header_second_column">Nome</string>
     <string name="players_list_header_third_column">Nível</string>
     <string name="players_list_search_hint">Buscar jogador...</string>
-    <string name="buildVersion">Build v1.10 (arm64-v8a)</string>
+    <string name="buildVersion">Build v1.11 (arm64-v8a)</string>
     <string name="enterNik">Digite seu nome de usuário</string>
     <string name="minLengthNik">O nome precisa ter no mínimo 4 letras</string>
     <string name="mustContains_">O nome precisa ter "_" (exemplo: Nome_Sobrenome)</string>
@@ -24,6 +24,7 @@
     <string name="home_data_incomplete">Dados incompletos</string>
     <string name="home_data_missing">Dados não encontrados</string>
     <string name="home_download_prompt">Quer que a gente baixe os dados para você?</string>
+    <string name="home_verify_files">Verificar arquivos</string>
     <string name="home_settings_soon">O menu e as configurações estarão disponíveis em breve</string>
     <string name="home_data_needed_toast">Para entrar, primeiro instale os dados completos do jogo</string>
     <string name="home_downloader_soon">O download automático dos dados estará disponível em breve</string>
@@ -31,6 +32,12 @@
     <string name="desc_soroush">Discord do Nexus RP</string>
     <string name="desc_aparat">Discord do Nexus RP</string>
     <string name="desc_website">Discord do Nexus RP</string>
+    <string name="home_discord">Entrar no Discord</string>
+    <string name="home_guide">Como jogar</string>
+    <string name="home_news">O que ha de novo</string>
+    <string name="desc_discord">Entrar no Discord do Nexus RP</string>
+    <string name="desc_guide">Ver o guia Como jogar</string>
+    <string name="desc_news">Ver as novidades da versao</string>
     <string name="desc_settings">Configurações e menu</string>
     <string name="desc_edit_nick">Editar nome de usuário</string>
     <string name="desc_play">Botão para entrar no jogo</string>
