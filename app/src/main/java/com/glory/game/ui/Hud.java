@@ -599,6 +599,16 @@ public class Hud {
             float gtaCenterY = centerY * mult;
             float gtaRadiusX = radius * mult;
             float gtaRadiusY = radius * mult;
+            // v1.16: margem anti-corte (notch/cantos/pillarbox). O layout
+            // mandava centro/raio colados na borda direita e o radar
+            // cortava. Raio maximo 44 e centro sempre dentro da area util.
+            float virtW = 448.0f * (float) screen[0] / (float) screen[1];
+            if (gtaRadiusX > 44.0f) gtaRadiusX = 44.0f;
+            if (gtaRadiusY > 44.0f) gtaRadiusY = 44.0f;
+            if (gtaCenterX + gtaRadiusX > virtW - 26.0f)
+                gtaCenterX = virtW - 26.0f - gtaRadiusX;
+            if (gtaCenterY - gtaRadiusY < 12.0f)
+                gtaCenterY = gtaRadiusY + 12.0f;
 
             setNativeHudRadar(gtaCenterX, gtaCenterY, gtaRadiusX, gtaRadiusY);
         };

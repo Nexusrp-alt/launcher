@@ -43,7 +43,7 @@ public class LoadingScreen {
                 gameStatusText = mainLayout.findViewById(R.id.game_status);
 
                 if (gameStatusText != null) {
-                    gameStatusText.setText("Entrando no jogo...");
+                    gameStatusText.setText("Abrindo o jogo...");
                 }
 
                 ViewGroup rootView = (ViewGroup) activity.getWindow().getDecorView().getRootView();
@@ -70,7 +70,7 @@ public class LoadingScreen {
             if (mainLayout != null && isVisible) {
                 mainLayout.animate()
                         .alpha(0f)
-                        .setDuration(4000)
+                        .setDuration(350)
                         .withEndAction(() -> {
                             mainLayout.setVisibility(View.GONE);
                             isVisible = false;
@@ -122,9 +122,11 @@ public class LoadingScreen {
     }
 
     public void setLoadingText(String text) {
+        // v1.16: etapas honestas (antes o texto era ignorado e a splash
+        // ficava ~21s muda em "Entrando no jogo...").
         handler.post(() -> {
-            if (gameStatusText != null) {
-                    gameStatusText.setText("Entrando no jogo...");
+            if (gameStatusText != null && text != null) {
+                    gameStatusText.setText(text);
             }
         });
     }

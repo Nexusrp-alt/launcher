@@ -63,8 +63,15 @@ public class CustomKeyboard {
         mButtonSlash = layout.findViewById(R.id.main_but_input_slash);
         mButtonHistoryPrev = layout.findViewById(R.id.main_but_input_prev);
         mButtonHistoryNext = layout.findViewById(R.id.main_but_input_next);
-        if (mButtonHistoryPrev != null) mButtonHistoryPrev.setText("⋁");
-        if (mButtonHistoryNext != null) mButtonHistoryNext.setText("⋀");
+        if (mButtonHistoryPrev != null) {
+            mButtonHistoryPrev.setText("⋁");
+            mButtonHistoryPrev.setContentDescription("Comando anterior");
+        }
+        if (mButtonHistoryNext != null) {
+            mButtonHistoryNext.setText("⋀");
+            mButtonHistoryNext.setContentDescription("Proximo comando");
+        }
+        if (mButtonSlash != null) mButtonSlash.setContentDescription("Comando");
 
         mInputHistory = new ArrayList<String>();
 
