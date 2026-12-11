@@ -30,9 +30,13 @@ import java.util.List;
  *     fontes) NAO sao verificados aqui: o SAMP.java ja os recria a cada
  *     entrada no jogo (copyMissingApkFiles).
  *
- * Para um reparo por arquivo extraido de verdade, o manifest precisaria
- * ganhar a lista requiredFiles com hash de cada arquivo extraido — isso
- * e mudanca de manifest/servidor, fora desta entrega.
+ * B5: o manifest agora traz requiredFiles (caminho + tamanho + SHA-256
+ * de 10 arquivos extraidos importantes, gerados dos OBBs reais) e esta
+ * classe confere um a um. O que ainda NAO da: baixar SO o arquivo
+ * estragado — o servidor hospeda um pacote unico de 1,7 GB, sem arquivo
+ * avulso. Restaurar so o corrompido a partir do pacote em cache e o
+ * proximo passo documentado em LAUNCHER-B.md; ate la a tela diz a
+ * verdade: "reparar pode baixar 1,7 GB — use Wi-Fi".
  *
  * ATENCAO: verify() calcula SHA-256 de um arquivo de 1,7 GB — rode
  * SEMPRE numa thread de fundo (a VerifyRepairActivity ja faz isso), nunca
@@ -98,17 +102,37 @@ public class GameDataVerifier {
             return result;
         }
 
-        // 1. Dados instalados: sentinelas (existencia + tamanho minimo).
-        for (String[] sentinel : SENTINELS) {
-            File f = new File(gameDir, sentinel[0]);
-            long minBytes;
-            try {
-                minBytes = Long.parseLong(sentinel[1]);
-            } catch (NumberFormatException e) {
-                minBytes = 1;
+        // 1. Dados instalados.
+        // B5: se o manifest traz requiredFiles (caminho + tamanho +
+        // SHA-256 dos arquivos extraidos importantes), confere arquivo
+        // a arquivo de verdade. Sem requiredFiles, cai nos sentinelas.
+        List<LauncherManifest.RequiredFile> required =
+                manifest.getData().getRequiredFiles();
+        if (required != null && !required.isEmpty()) {
+            for (LauncherManifest.RequiredFile rf : required) {
+                if (rf == null || rf.getPath() == null || rf.getPath().isEmpty()) continue;
+                File f = new File(gameDir, rf.getPath());
+                if (!f.isFile()) {
+                    result.missing.add(rf.getPath() + " (falta)");
+                } else if (rf.getSize() > 0 && f.length() != rf.getSize()) {
+                    result.missing.add(rf.getPath() + " (tamanho errado)");
+                } else if (rf.getSha256() != null && !rf.getSha256().trim().isEmpty()
+                        && !DataDownloadService.verifySha256(f, rf.getSha256())) {
+                    result.missing.add(rf.getPath() + " (corrompido)");
+                }
             }
-            if (f == null || !f.isFile() || f.length() < minBytes) {
-                result.missing.add(sentinel[0] + " (falta ou incompleto)");
+        } else {
+            for (String[] sentinel : SENTINELS) {
+                File f = new File(gameDir, sentinel[0]);
+                long minBytes;
+                try {
+                    minBytes = Long.parseLong(sentinel[1]);
+                } catch (NumberFormatException e) {
+                    minBytes = 1;
+                }
+                if (!f.isFile() || f.length() < minBytes) {
+                    result.missing.add(sentinel[0] + " (falta ou incompleto)");
+                }
             }
         }
         result.installedOk = result.missing.isEmpty();
@@ -170,13 +194,13 @@ public class GameDataVerifier {
                 sb.append("\nPacote em cache encontrado, mas sem codigo de verificacao no manifest.");
                 break;
             case ABSENT:
-                sb.append("\nPacote nao esta em cache: o reparo vai precisar baixar os dados.");
+                sb.append("\nPacote nao esta em cache: reparar pode baixar 1,7 GB — use Wi-Fi.");
                 break;
             case WRONG_SIZE:
-                sb.append("\nPacote em cache com tamanho errado (corrompido): o reparo vai baixar de novo.");
+                sb.append("\nPacote em cache com tamanho errado (corrompido): reparar pode baixar 1,7 GB — use Wi-Fi.");
                 break;
             case WRONG_SHA:
-                sb.append("\nPacote em cache corrompido (SHA-256 nao confere): o reparo vai baixar de novo.");
+                sb.append("\nPacote em cache corrompido (SHA-256 nao confere): reparar pode baixar 1,7 GB — use Wi-Fi.");
                 break;
             default:
                 break;
