@@ -12,6 +12,9 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import com.glory.launcher.util.StorageSpaceChecker;
 import android.util.Log;
 
@@ -24,6 +27,7 @@ import com.glory.launcher.activities.DataDownloadActivity;
 import com.glory.launcher.activities.MainActivity;
 import com.glory.launcher.network.ManifestManager;
 import com.glory.launcher.network.model.LauncherManifest;
+import com.glory.launcher.Preferences;
 import com.glory.launcher.util.PersianUtils;
 
 import org.apache.commons.compress.archivers.sevenz.SevenZArchiveEntry;
@@ -113,6 +117,10 @@ public class DataDownloadService extends Service {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     private volatile boolean isPaused = false;
+    // B5: em modo reparo o atalho "dados completos" nao pode encerrar
+    // sem baixar (arquivo importante pode estar corrompido com os
+    // sentinelas OK).
+    private static volatile boolean repairMode = false;
     private volatile boolean isCancelled = false;
     private NotificationManager notificationManager;
 
@@ -202,11 +210,13 @@ public class DataDownloadService extends Service {
 
         String action = intent.getAction();
         if (ACTION_START.equals(action)) {
+            repairMode = false;
             startForegroundNotification("Preparando download...", 0);
             isPaused = false;
             isCancelled = false;
             downloadExecutor.execute(this::runDownloadPipeline);
         } else if (ACTION_REPAIR.equals(action)) {
+            repairMode = true;
             startForegroundNotification("Preparando reparo...", 0);
             isPaused = false;
             isCancelled = false;
@@ -232,6 +242,229 @@ public class DataDownloadService extends Service {
         }
 
         return START_NOT_STICKY;
+    }
+
+
+    // ------------------------------------------------------------------
+    // B6: trava de Wi-Fi. Opcao "baixar so no Wi-Fi" ligada por padrao
+    // (Configuracoes). Sem Wi-Fi o download nem comeca; se o Wi-Fi cair
+    // no meio, pausa sozinho (retomada continua de onde parou).
+    // ------------------------------------------------------------------
+    private volatile long lastWifiCheckMs = 0;
+    private volatile boolean lastWifiOk = true;
+
+    public static boolean isWifiOnlyEnabled(Context context) {
+        try {
+            return Preferences.getBoolean(context, Preferences.WIFI_ONLY_DOWNLOAD, true);
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    /** true se a rede ativa e Wi-Fi (ou cabo/ethernet, que nao gasta chip). */
+    public static boolean isOnWifi(Context context) {
+        try {
+            ConnectivityManager cm = (ConnectivityManager)
+                    context.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return false;
+            Network network = cm.getActiveNetwork();
+            if (network == null) return false;
+            NetworkCapabilities caps = cm.getNetworkCapabilities(network);
+            if (caps == null) return false;
+            return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+                    || caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Chamado nos loops de leitura (com freio de 2 s). Se a trava esta
+     *  ligada e o Wi-Fi caiu, pausa e avisa. Retorna true se pausou. */
+    private boolean pauseIfWifiLost() {
+        if (isPaused || isCancelled) return true;
+        long now = System.currentTimeMillis();
+        if (now - lastWifiCheckMs < 2000) return !lastWifiOk && isPaused;
+        lastWifiCheckMs = now;
+        lastWifiOk = !isWifiOnlyEnabled(this) || isOnWifi(this);
+        if (!lastWifiOk) {
+            isPaused = true;
+            Log.w(TAG, "B6: Wi-Fi caiu com a trava ligada — download pausado.");
+            updateProgress(DownloadStep.PAUSED, currentProgress.bytesDownloaded,
+                    currentProgress.totalBytes, currentProgress.percent, 0, 0,
+                    "Wi-Fi caiu: download pausado para nao gastar os dados do chip. "
+                            + "Volte para o Wi-Fi e toque em Continuar.");
+            return true;
+        }
+        return false;
+    }
+
+    // ------------------------------------------------------------------
+    // B5: reparo seletivo a partir do pacote em cache. Com requiredFiles
+    // no manifest, descobre QUAIS arquivos importantes estao faltando/
+    // corrompidos e restaura so eles de dentro dos OBBs do .7z em cache,
+    // sem re-extrair os 2,6 GB inteiros e sem baixar nada. Se qualquer
+    // passo falhar, devolve false e o reparo cai na re-extracao completa.
+    // O .7z em cache NAO e apagado aqui (fica para o proximo reparo).
+    // ------------------------------------------------------------------
+    private boolean trySelectiveRepair(File gameDir, File tmpDir,
+                                       List<LauncherManifest.DataFile> files,
+                                       LauncherManifest.DataInfo dataInfo) {
+        try {
+            List<LauncherManifest.RequiredFile> required = dataInfo.getRequiredFiles();
+            if (required == null || required.isEmpty()) return false;
+
+            List<LauncherManifest.RequiredFile> broken = new ArrayList<>();
+            for (LauncherManifest.RequiredFile rf : required) {
+                if (rf == null || rf.getPath() == null || rf.getPath().isEmpty()) continue;
+                File f = new File(gameDir, rf.getPath());
+                if (!f.isFile()
+                        || (rf.getSize() > 0 && f.length() != rf.getSize())
+                        || (rf.getSha256() != null && !rf.getSha256().trim().isEmpty()
+                            && !verifySha256(f, rf.getSha256()))) {
+                    broken.add(rf);
+                }
+            }
+            if (broken.isEmpty()) {
+                Log.i(TAG, "B5: nenhum arquivo importante quebrado.");
+                dispatchComplete();
+                return true;
+            }
+            Log.i(TAG, "B5: restaurando " + broken.size() + " arquivo(s) do cache.");
+            updateProgress(DownloadStep.EXTRACTING, 0, broken.size(), 0, 0, 0,
+                    "Reparando " + broken.size() + " arquivo(s) sem baixar nada...");
+
+            Set<String> wanted = new HashSet<>();
+            for (LauncherManifest.RequiredFile rf : broken) wanted.add(rf.getPath());
+
+            for (LauncherManifest.DataFile df : files) {
+                File pkg = new File(tmpDir, df.getName());
+                if (!pkg.isFile()) return false;
+                if (isSevenZFile(df.getName())) {
+                    if (!restoreFromSevenZ(pkg, tmpDir, gameDir, wanted)) return false;
+                } else {
+                    if (!restoreFromZip(pkg, gameDir, wanted)) return false;
+                }
+            }
+
+            // Confere o resultado um a um antes de dizer que reparou
+            for (LauncherManifest.RequiredFile rf : broken) {
+                File f = new File(gameDir, rf.getPath());
+                if (!f.isFile() || (rf.getSize() > 0 && f.length() != rf.getSize())
+                        || (rf.getSha256() != null && !rf.getSha256().trim().isEmpty()
+                            && !verifySha256(f, rf.getSha256()))) {
+                    Log.w(TAG, "B5: " + rf.getPath() + " continua quebrado, re-extraindo tudo.");
+                    return false;
+                }
+            }
+            dispatchComplete();
+            return true;
+        } catch (Exception e) {
+            Log.e(TAG, "B5: reparo seletivo falhou, cai na re-extracao: " + e.getMessage(), e);
+            return false;
+        }
+    }
+
+    /** Extrai do .7z um OBB por vez (pico de disco = maior OBB) e restaura
+     *  dele so as entradas pedidas. Ordem alfabetica: patch por ultimo. */
+    private boolean restoreFromSevenZ(File sevenZ, File tmpDir, File gameDir,
+                                      Set<String> wanted) throws Exception {
+        List<String> obbNames = new ArrayList<>();
+        SevenZFile lister = new SevenZFile(sevenZ);
+        try {
+            SevenZArchiveEntry e;
+            while ((e = lister.getNextEntry()) != null) {
+                String name = e.getName().replace('\\', '/');
+                if (!e.isDirectory() && name.toLowerCase(Locale.US).endsWith(".obb")) {
+                    obbNames.add(name);
+                }
+            }
+        } finally {
+            lister.close();
+        }
+        if (obbNames.isEmpty()) return false;
+        Collections.sort(obbNames, String::compareToIgnoreCase);
+
+        File repairDir = new File(tmpDir, "repair_obb");
+        if (!repairDir.exists()) repairDir.mkdirs();
+        byte[] buffer = new byte[64 * 1024];
+
+        for (String obbName : obbNames) {
+            if (isCancelled || isPaused) return false;
+            File obbFile = new File(repairDir, new File(obbName).getName());
+            SevenZFile szf = new SevenZFile(sevenZ);
+            boolean found = false;
+            try {
+                SevenZArchiveEntry entry;
+                while ((entry = szf.getNextEntry()) != null) {
+                    String name = entry.getName().replace('\\', '/');
+                    if (!name.equals(obbName)) continue;
+                    found = true;
+                    try (OutputStream os = new FileOutputStream(obbFile)) {
+                        int read;
+                        while ((read = szf.read(buffer)) != -1) {
+                            if (isCancelled || isPaused) return false;
+                            os.write(buffer, 0, read);
+                        }
+                        os.flush();
+                    }
+                    break;
+                }
+            } finally {
+                szf.close();
+            }
+            if (!found) return false;
+            boolean ok = restoreFromZip(obbFile, gameDir, wanted);
+            if (obbFile.exists()) obbFile.delete();
+            if (!ok) return false;
+        }
+        repairDir.delete();
+        return true;
+    }
+
+    /** Restaura de um ZIP/OBB so as entradas em wanted (zip-slip barrado,
+     *  escrita em .nexus_new + rename, igual a extracao completa). */
+    private boolean restoreFromZip(File zip, File gameDir, Set<String> wanted) throws Exception {
+        String gameCanonical = gameDir.getCanonicalPath();
+        byte[] buffer = new byte[64 * 1024];
+        try (ZipFile zf = new ZipFile(zip)) {
+            Enumeration<? extends ZipEntry> entries = zf.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry entry = entries.nextElement();
+                if (entry.isDirectory()) continue;
+                String name = entry.getName().replace('\\', '/');
+                while (name.startsWith("/")) name = name.substring(1);
+                if (!wanted.contains(name)) continue;
+                if (isCancelled || isPaused) return false;
+
+                File target = new File(gameDir, name);
+                if (!target.getCanonicalPath().startsWith(gameCanonical + File.separator)) {
+                    throw new SecurityException("Zip slip no reparo: " + name);
+                }
+                File parent = target.getParentFile();
+                if (parent != null && !parent.exists()) parent.mkdirs();
+                File tmpNew = new File(parent, target.getName() + ".nexus_new");
+                if (tmpNew.exists()) tmpNew.delete();
+                try (InputStream in = zf.getInputStream(entry);
+                     OutputStream os = new FileOutputStream(tmpNew)) {
+                    int read;
+                    while ((read = in.read(buffer)) != -1) {
+                        if (isCancelled || isPaused) {
+                            tmpNew.delete();
+                            return false;
+                        }
+                        os.write(buffer, 0, read);
+                    }
+                    os.flush();
+                }
+                if (target.exists()) target.delete();
+                if (!tmpNew.renameTo(target)) {
+                    tmpNew.delete();
+                    return false;
+                }
+                Log.i(TAG, "B5: restaurado " + name);
+            }
+        }
+        return true;
     }
 
     private void runDownloadPipeline() {
@@ -260,7 +493,7 @@ public class DataDownloadService extends Service {
         // qualquer "Instalação incompleta" na tela inicial — mesmo por engano
         // do verificador — fazia o usuário baixar os 1,7 GB outra vez, porque
         // o zip já tinha sido apagado após a extração.
-        if (MainActivity.evaluateGameDataStatus(this) == MainActivity.GameDataStatus.COMPLETE) {
+        if (!repairMode && MainActivity.evaluateGameDataStatus(this) == MainActivity.GameDataStatus.COMPLETE) {
             dispatchComplete();
             return;
         }
@@ -371,6 +604,19 @@ public class DataDownloadService extends Service {
             }
 
             if (!completeFile.exists() || (df.getSize() > 0 && completeFile.length() != df.getSize())) {
+                // B6: com a trava ligada e sem Wi-Fi, nem comeca a baixar
+                if (isWifiOnlyEnabled(this) && !isOnWifi(this)) {
+                    isPaused = true;
+                    updateProgress(DownloadStep.PAUSED, overallBytesDownloaded.get(),
+                            overallTotalBytes,
+                            overallTotalBytes > 0
+                                    ? (int) ((overallBytesDownloaded.get() * 100) / overallTotalBytes) : 0,
+                            0, 0,
+                            "Baixar so no Wi-Fi esta ligado e voce nao esta no Wi-Fi. "
+                                    + "O download e de 1,7 GB: conecte no Wi-Fi e toque em Continuar, "
+                                    + "ou desligue a opcao em Configuracoes.");
+                    return;
+                }
                 boolean downloadSuccess = false;
 
                 // Download em paralelo por partes (HTTP Range): cada parte
@@ -505,6 +751,9 @@ public class DataDownloadService extends Service {
         }
 
         if (allZipsValid) {
+            // B5: primeiro tenta restaurar so o arquivo quebrado
+            if (trySelectiveRepair(gameDir, tmpDir, files, dataInfo)) return;
+            if (isCancelled || isPaused) return;
             Log.i(TAG, "Reparo: pacote em cache valido, re-extraindo sem baixar.");
             updateProgress(DownloadStep.VERIFYING, 0, 0, 100, 0, 0,
                     "Pacote em cache OK. Re-extraindo arquivos...");
@@ -723,7 +972,7 @@ public class DataDownloadService extends Service {
                     byte[] buffer = new byte[32 * 1024];
                     int read;
                     while ((read = in.read(buffer)) != -1) {
-                        if (isPaused || isCancelled) return false;
+                        if (isPaused || isCancelled || pauseIfWifiLost()) return false;
                         out.write(buffer, 0, read);
                         fileDownloaded.addAndGet(read);
                         overallDownloaded.addAndGet(read);
@@ -895,7 +1144,7 @@ public class DataDownloadService extends Service {
 
                     while ((read = in.read(buffer)) != -1) {
                         if (isCancelled) return false;
-                        if (isPaused) return false;
+                        if (isPaused || pauseIfWifiLost()) return false;
 
                         out.write(buffer, 0, read);
                         existingBytes += read;
