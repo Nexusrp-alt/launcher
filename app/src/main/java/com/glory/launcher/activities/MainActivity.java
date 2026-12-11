@@ -33,7 +33,10 @@ import com.glory.game.BuildConfig;
 import com.glory.game.R;
 import com.glory.launcher.network.Links;
 import com.glory.launcher.network.ManifestManager;
+import com.glory.launcher.Preferences;
+import com.glory.launcher.dialogs.WhatsNewDialog;
 import com.glory.launcher.network.model.LauncherManifest;
+import com.glory.launcher.util.DiscordHelper;
 import com.glory.launcher.util.GameLaunchHelper;
 import com.glory.launcher.util.NicknameHelper;
 
@@ -70,9 +73,15 @@ public class MainActivity extends AppCompatActivity {
     private ImageView ivStatusIcon;
     private TextView tvStatusDesc;
     private Button btnDownloadData;
+    private Button btnVerifyFiles;
 
     // Primary Action
     private View btnPlay;
+
+    // L2: botoes Discord / Guia / Novidades
+    private View btnDiscord;
+    private View btnGuide;
+    private View btnNews;
 
     private boolean doubleBackToExitPressedOnce = false;
     private final Handler handler = new Handler();
@@ -87,6 +96,7 @@ public class MainActivity extends AppCompatActivity {
 
         initViews();
         setupClickListeners();
+        showGuideIfFirstTime();
 
         // Request storage permission if needed
         checkStoragePermission();
@@ -115,8 +125,12 @@ public class MainActivity extends AppCompatActivity {
         ivStatusIcon = findViewById(R.id.iv_status_icon);
         tvStatusDesc = findViewById(R.id.tv_status_desc);
         btnDownloadData = findViewById(R.id.btn_download_data);
+        btnVerifyFiles = findViewById(R.id.btn_verify_files);
 
         btnPlay = findViewById(R.id.btn_play);
+        btnDiscord = findViewById(R.id.btn_discord);
+        btnGuide = findViewById(R.id.btn_guide);
+        btnNews = findViewById(R.id.btn_news);
     }
 
     private void setupClickListeners() {
@@ -177,6 +191,14 @@ public class MainActivity extends AppCompatActivity {
         if (btnDownloadData != null) {
             btnDownloadData.setOnClickListener(downloadClickListener);
         }
+
+        // Ideia 1: botao "Verificar arquivos" — abre a tela que confere os
+        // dados instalados e repara so o que faltar ou estragar.
+        if (btnVerifyFiles != null) {
+            btnVerifyFiles.setOnClickListener(v -> {
+                startActivity(new Intent(MainActivity.this, VerifyRepairActivity.class));
+            });
+        }
         if (cardGameData != null) {
             cardGameData.setOnClickListener(v -> {
                 if (cachedStatus == GameDataStatus.MISSING || cachedStatus == GameDataStatus.INCOMPLETE) {
@@ -188,6 +210,17 @@ public class MainActivity extends AppCompatActivity {
         // Primary Play Button (uses shared GameLaunchHelper)
         if (btnPlay != null) {
             btnPlay.setOnClickListener(v -> onPlayClicked());
+        }
+
+        // L2: Discord / Guia / Novidades
+        if (btnDiscord != null) {
+            btnDiscord.setOnClickListener(v -> DiscordHelper.openDiscord(MainActivity.this));
+        }
+        if (btnGuide != null) {
+            btnGuide.setOnClickListener(v -> startActivity(new Intent(MainActivity.this, GuideActivity.class)));
+        }
+        if (btnNews != null) {
+            btnNews.setOnClickListener(v -> WhatsNewDialog.showFromCacheOrFetch(MainActivity.this));
         }
     }
 
@@ -207,6 +240,13 @@ public class MainActivity extends AppCompatActivity {
         startActivity(intent);
     }
 
+    // L2 (ideia 5): guia "Como jogar" so na primeira abertura.
+    private void showGuideIfFirstTime() {
+        if (!Preferences.getBoolean(this, Preferences.GUIDE_SEEN)) {
+            startActivity(new Intent(this, GuideActivity.class));
+        }
+    }
+
     private void openUrl(String url) {
         if (url == null || url.isEmpty()) return;
         try {
@@ -222,12 +262,14 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onSuccess(LauncherManifest manifest) {
                 checkForceUpdate(manifest);
+                WhatsNewDialog.showIfNeeded(MainActivity.this, manifest);
             }
 
             @Override
             public void onError(Exception exception, LauncherManifest fallbackManifest) {
                 if (fallbackManifest != null) {
                     checkForceUpdate(fallbackManifest);
+                    WhatsNewDialog.showIfNeeded(MainActivity.this, fallbackManifest);
                 }
             }
         });

@@ -10,15 +10,24 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.glory.Config;
 import com.glory.game.R;
 import com.glory.launcher.network.ManifestManager;
 import com.glory.launcher.network.model.LauncherManifest;
 import com.glory.launcher.services.DataDownloadService;
 import com.glory.launcher.util.PersianUtils;
+import com.glory.launcher.util.StorageSpaceChecker;
+
+import java.io.File;
 
 public class DataDownloadActivity extends AppCompatActivity implements DataDownloadService.DownloadListener {
+
+    // A VerifyRepairActivity manda true quando o reparo ja arrancou: a tela
+    // so observa o progresso, sem arrancar o pipeline normal junto.
+    public static final String EXTRA_REPAIR_STARTED = "extra_repair_started";
 
     private TextView tvProgressPercent;
     private TextView tvProgressBytes;
@@ -58,11 +67,43 @@ public class DataDownloadActivity extends AppCompatActivity implements DataDownl
         // ACTION_START, que zera isPaused e enfileirava um segundo pipeline
         // — uma pausa feita pelo usuário era desfeita sozinha.
         DataDownloadService.ProgressInfo cur = DataDownloadService.getCurrentProgress();
-        if (cur == null || cur.step == DataDownloadService.DownloadStep.IDLE
-                || cur.step == DataDownloadService.DownloadStep.ERROR) {
+        boolean repairStarted = getIntent() != null
+                && getIntent().getBooleanExtra(EXTRA_REPAIR_STARTED, false);
+        if (!repairStarted && (cur == null || cur.step == DataDownloadService.DownloadStep.IDLE
+                || cur.step == DataDownloadService.DownloadStep.ERROR)) {
             LauncherManifest manifest = ManifestManager.getInstance().getManifest(this);
-            DataDownloadService.start(this, manifest);
+            startDownloadIfEnoughSpace(manifest);
         }
+    }
+
+    // Ideia 2: avisa ANTES de baixar. Sem espaco livre suficiente, mostra
+    // o aviso e NAO inicia o servico — o jogador nao espera o download
+    // para so descobrir no meio que nao cabe. Devolve false quando o
+    // download nao foi iniciado. Se nao der para medir o espaco ou o
+    // manifest nao trouxer tamanho, deixa o servico decidir (ele checa
+    // de novo antes de baixar).
+    private boolean startDownloadIfEnoughSpace(LauncherManifest manifest) {
+        long neededBytes = StorageSpaceChecker.requiredBytes(manifest);
+        if (neededBytes <= 0) {
+            DataDownloadService.start(this, manifest);
+            return true;
+        }
+        long freeBytes = StorageSpaceChecker.freeBytes(new File(Config.GAME_PATH));
+        if (freeBytes < 0 || freeBytes >= neededBytes) {
+            DataDownloadService.start(this, manifest);
+            return true;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Sem espaco livre suficiente")
+                .setMessage("Para baixar e instalar os dados do jogo precisa de "
+                        + PersianUtils.formatBytes(neededBytes) + " livres, mas o celular so tem "
+                        + PersianUtils.formatBytes(freeBytes) + " livres.\n\n"
+                        + "Libere espaco (apague fotos, videos ou aplicativos que nao usa) "
+                        + "e tente de novo. O download nao foi iniciado.")
+                .setCancelable(false)
+                .setPositiveButton("Voltar", (dialog, which) -> finish())
+                .show();
+        return false;
     }
 
     private void initViews() {
@@ -112,7 +153,7 @@ public class DataDownloadActivity extends AppCompatActivity implements DataDownl
             btnRetry.setVisibility(View.GONE);
             tvStatusMessage.setTextColor(0xFFDFD7EE);
             LauncherManifest manifest = ManifestManager.getInstance().getManifest(this);
-            DataDownloadService.start(this, manifest);
+            startDownloadIfEnoughSpace(manifest);
         });
 
         btnFinish.setOnClickListener(v -> {

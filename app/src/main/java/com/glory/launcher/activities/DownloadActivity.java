@@ -168,14 +168,14 @@ public class DownloadActivity extends AppCompatActivity {
     // ðŸ”¹ URL larni tekshirish va yuklashni boshlash
     private void checkUrlsAndStartDownload() {
         long freeMemory = getFreeMemory();
-        if (freeMemory < 3000) {
+        if (freeMemory < 5120) {
             handler.postDelayed(() -> {
                 Dialog dialog = new Dialog(this);
                 dialog.setContentView(R.layout.item_dialog_settings);
                 dialog.setCancelable(false);
                 dialog.getWindow().setBackgroundDrawableResource(R.drawable.background_dialog_full);
                 dialog.getWindow().setLayout(-1, -2);
-                ((TextView) dialog.findViewById(R.id.message)).setText("Ð£ Ð²Ð°Ñ Ð¾ÑÑ‚Ð°Ð»Ð¾ÑÑŒ Ð¼Ð°Ð»Ð¾ Ð¿Ð°Ð¼ÑÑ‚Ð¸, ÑƒÑÑ‚Ð°Ð½Ð¾Ð²ÐºÐ° Ð½ÐµÐ²Ð¾Ð·Ð¼Ð¾Ð¶Ð½Ð°.");
+                ((TextView) dialog.findViewById(R.id.message)).setText("Sem espaco livre suficiente no celular. O jogo precisa de cerca de 5 GB livres. Libere espaco e tente de novo.");
                 ((TextView) dialog.findViewById(R.id.ok)).setOnClickListener(view1 -> {
                     view1.startAnimation(AnimationUtils.loadAnimation(this, R.anim.button_click));
                     handler.postDelayed(() -> {

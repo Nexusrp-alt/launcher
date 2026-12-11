@@ -1,0 +1,167 @@
+package com.glory.launcher.activities;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.Button;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.glory.Config;
+import com.glory.game.R;
+import com.glory.launcher.network.ManifestManager;
+import com.glory.launcher.network.model.LauncherManifest;
+import com.glory.launcher.services.DataDownloadService;
+import com.glory.launcher.util.GameDataVerifier;
+import com.glory.launcher.util.PersianUtils;
+import com.glory.launcher.util.StorageSpaceChecker;
+
+import java.io.File;
+
+/**
+ * Ideia 1 (PESQUISA-MELHORIAS-20261210, Parte 2, item 1): tela
+ * "Verificar arquivos".
+ *
+ * Ao abrir, confere os dados instalados (GameDataVerifier) numa thread de
+ * fundo — o SHA-256 do pacote em cache demora — e mostra o resultado. Se
+ * faltar algo, o botao "Reparar arquivos" chama o servico em modo reparo
+ * (ACTION_REPAIR): pacote em cache valido = so re-extrai, sem baixar;
+ * pacote ausente/corrompido = baixa so o pacote (o fluxo normal do
+ * servico ja pula o que estiver completo e valido).
+ *
+ * Antes de reparar, checa o espaco livre (ideia 2): sem espaco, avisa e
+ * nao comeca nada.
+ */
+public class VerifyRepairActivity extends AppCompatActivity {
+
+    private TextView tvVerifyStatus;
+    private TextView tvVerifyResult;
+    private ProgressBar pbVerify;
+    private Button btnRepair;
+    private Button btnVerifyAgain;
+    private Button btnBack;
+
+    private GameDataVerifier.Result lastResult;
+    private volatile boolean isVerifying = false;
+
+    @Override
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        setContentView(R.layout.activity_verify_repair);
+
+        tvVerifyStatus = findViewById(R.id.tv_verify_status);
+        tvVerifyResult = findViewById(R.id.tv_verify_result);
+        pbVerify = findViewById(R.id.pb_verify);
+        btnRepair = findViewById(R.id.btn_repair);
+        btnVerifyAgain = findViewById(R.id.btn_verify_again);
+        btnBack = findViewById(R.id.btn_back);
+
+        btnRepair.setOnClickListener(v -> onRepairClicked());
+        btnVerifyAgain.setOnClickListener(v -> runVerification());
+        btnBack.setOnClickListener(v -> finish());
+
+        runVerification();
+    }
+
+    private void runVerification() {
+        if (isVerifying) return;
+        isVerifying = true;
+        pbVerify.setVisibility(View.VISIBLE);
+        btnRepair.setVisibility(View.GONE);
+        btnVerifyAgain.setVisibility(View.GONE);
+        tvVerifyStatus.setText("Verificando arquivos, aguarde...");
+        tvVerifyResult.setText("");
+
+        new Thread(() -> {
+            LauncherManifest manifest = ManifestManager.getInstance().getManifest(this);
+            GameDataVerifier.Result result =
+                    GameDataVerifier.verify(new File(Config.GAME_PATH), manifest);
+            runOnUiThread(() -> showResult(result));
+        }).start();
+    }
+
+    private void showResult(GameDataVerifier.Result result) {
+        isVerifying = false;
+        lastResult = result;
+        pbVerify.setVisibility(View.GONE);
+        btnVerifyAgain.setVisibility(View.VISIBLE);
+
+        if (result == null || result.manifestError) {
+            tvVerifyStatus.setText("Nao foi possivel verificar");
+            tvVerifyResult.setText(result != null ? result.summary
+                    : "Nao foi possivel ler as informacoes do jogo. Verifique a internet e tente de novo.");
+            btnRepair.setVisibility(View.GONE);
+            return;
+        }
+
+        if (result.installedOk) {
+            tvVerifyStatus.setText("Arquivos do jogo OK");
+            tvVerifyStatus.setTextColor(0xFF2ECC71);
+        } else {
+            tvVerifyStatus.setText("Arquivos incompletos");
+            tvVerifyStatus.setTextColor(0xFFEF4444);
+        }
+        tvVerifyResult.setText(result.summary);
+        btnRepair.setVisibility(result.needsRepair ? View.VISIBLE : View.GONE);
+    }
+
+    private void onRepairClicked() {
+        if (lastResult == null || !lastResult.needsRepair) return;
+
+        LauncherManifest manifest = ManifestManager.getInstance().getManifest(this);
+        if (manifest == null || manifest.getData() == null) {
+            Toast.makeText(this,
+                    "Nao foi possivel ler as informacoes do jogo. Verifique a internet e tente de novo.",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        // Ideia 2: sem espaco livre, avisa e nao comeca o reparo. Se o
+        // pacote em cache estiver valido, o reparo e so extracao — ai o
+        // espaco necessario e menor (tamanho extraido + margem).
+        boolean needsDownload = lastResult.zipStatus != GameDataVerifier.CachedZipStatus.VALID
+                && lastResult.zipStatus != GameDataVerifier.CachedZipStatus.NO_HASH;
+        long neededBytes;
+        if (needsDownload) {
+            neededBytes = StorageSpaceChecker.requiredBytes(manifest);
+        } else {
+            neededBytes = manifest.getData().getExtractedSize()
+                    + StorageSpaceChecker.EXTRA_SAFETY_BYTES;
+        }
+        File gameDir = new File(Config.GAME_PATH);
+        long freeBytes = StorageSpaceChecker.freeBytes(gameDir);
+        if (neededBytes > 0 && freeBytes >= 0 && freeBytes < neededBytes) {
+            showNoSpaceDialog(neededBytes, freeBytes);
+            return;
+        }
+
+        DataDownloadService.startRepair(this, manifest);
+        // Avisa a tela de download que o reparo ja arrancou: sem isso a
+        // guarda do onCreate dela poderia arrancar o pipeline normal junto
+        // com o de reparo (dois pipelines ao mesmo tempo).
+        Intent intent = new Intent(this, DataDownloadActivity.class);
+        intent.putExtra(DataDownloadActivity.EXTRA_REPAIR_STARTED, true);
+        startActivity(intent);
+        finish();
+    }
+
+    private void showNoSpaceDialog(long neededBytes, long freeBytes) {
+        new AlertDialog.Builder(this)
+                .setTitle("Sem espaco livre suficiente")
+                .setMessage("Para reparar os dados do jogo precisa de "
+                        + PersianUtils.formatBytes(neededBytes) + " livres, mas o celular so tem "
+                        + PersianUtils.formatBytes(freeBytes) + " livres.\n\n"
+                        + "Libere espaco (apague fotos, videos ou aplicativos que nao usa) "
+                        + "e tente de novo. O reparo nao foi iniciado.")
+                .setCancelable(false)
+                .setPositiveButton("Voltar", (dialog, which) -> dialog.dismiss())
+                .show();
+    }
+}
