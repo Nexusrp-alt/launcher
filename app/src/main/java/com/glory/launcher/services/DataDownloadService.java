@@ -29,6 +29,7 @@ import com.glory.launcher.network.ManifestManager;
 import com.glory.launcher.network.model.LauncherManifest;
 import com.glory.launcher.Preferences;
 import com.glory.launcher.util.PersianUtils;
+import com.glory.launcher.util.VehiclePatcher;
 
 import org.apache.commons.compress.archivers.sevenz.SevenZArchiveEntry;
 import org.apache.commons.compress.archivers.sevenz.SevenZFile;
@@ -316,16 +317,13 @@ public class DataDownloadService extends Service {
             List<LauncherManifest.RequiredFile> broken = new ArrayList<>();
             for (LauncherManifest.RequiredFile rf : required) {
                 if (rf == null || rf.getPath() == null || rf.getPath().isEmpty()) continue;
-                File f = new File(gameDir, rf.getPath());
-                if (!f.isFile()
-                        || (rf.getSize() > 0 && f.length() != rf.getSize())
-                        || (rf.getSha256() != null && !rf.getSha256().trim().isEmpty()
-                            && !verifySha256(f, rf.getSha256()))) {
+                if (isRequiredFileBroken(gameDir, rf)) {
                     broken.add(rf);
                 }
             }
             if (broken.isEmpty()) {
                 Log.i(TAG, "B5: nenhum arquivo importante quebrado.");
+                applyVehiclePatch(gameDir);
                 dispatchComplete();
                 return true;
             }
@@ -346,21 +344,60 @@ public class DataDownloadService extends Service {
                 }
             }
 
-            // Confere o resultado um a um antes de dizer que reparou
+            // Confere o resultado um a um antes de dizer que reparou.
+            // Se o gta3.img foi restaurado ao original, ele confere aqui
+            // contra o manifest; o patch de veiculos e reaplicado logo
+            // depois, antes de concluir.
             for (LauncherManifest.RequiredFile rf : broken) {
-                File f = new File(gameDir, rf.getPath());
-                if (!f.isFile() || (rf.getSize() > 0 && f.length() != rf.getSize())
-                        || (rf.getSha256() != null && !rf.getSha256().trim().isEmpty()
-                            && !verifySha256(f, rf.getSha256()))) {
+                if (isRequiredFileBroken(gameDir, rf)) {
                     Log.w(TAG, "B5: " + rf.getPath() + " continua quebrado, re-extraindo tudo.");
                     return false;
                 }
             }
+            applyVehiclePatch(gameDir);
             dispatchComplete();
             return true;
         } catch (Exception e) {
             Log.e(TAG, "B5: reparo seletivo falhou, cai na re-extracao: " + e.getMessage(), e);
             return false;
+        }
+    }
+
+    /** V1.15: um requiredFile esta quebrado quando falta, tem tamanho
+     *  errado ou SHA-256 errado — EXCETO o texdb/gta3.img com o patch de
+     *  veiculos brasileiros aplicado e aceito (VehiclePatcher): o IMG
+     *  com patch muda de tamanho/hash de proposito e nao pode ser
+     *  "reparado" de volta ao original, senao os veiculos somem. */
+    private boolean isRequiredFileBroken(File gameDir,
+                                         LauncherManifest.RequiredFile rf) {
+        File f = new File(gameDir, rf.getPath());
+        if (VehiclePatcher.IMG_RELATIVE_PATH.equals(rf.getPath())
+                && f.isFile()
+                && VehiclePatcher.isAcceptedPatchedImg(gameDir)) {
+            return false;
+        }
+        return !f.isFile()
+                || (rf.getSize() > 0 && f.length() != rf.getSize())
+                || (rf.getSha256() != null && !rf.getSha256().trim().isEmpty()
+                    && !verifySha256(f, rf.getSha256()));
+    }
+
+    /** V1.15: aplica (ou reaplica) o patch de veiculos brasileiros no
+     *  fim da instalacao/reparo, ja em thread de fundo. Falha do patch
+     *  nunca falha a instalacao: o jogo abre com os modelos originais e
+     *  o fluxo de jogar tenta de novo. */
+    private void applyVehiclePatch(File gameDir) {
+        try {
+            if (VehiclePatcher.needsPatch(this, gameDir)) {
+                updateProgress(DownloadStep.EXTRACTING,
+                        currentProgress.totalBytes, currentProgress.totalBytes,
+                        100, 0, 0, "Instalando veiculos brasileiros do Nexus...");
+            }
+            VehiclePatcher.Result result = VehiclePatcher.ensurePatch(this, gameDir);
+            Log.i(TAG, "Patch de veiculos apos instalacao/reparo: " + result);
+        } catch (Exception e) {
+            Log.w(TAG, "Patch de veiculos falhou apos instalacao/reparo: "
+                    + e.getMessage());
         }
     }
 
@@ -494,6 +531,10 @@ public class DataDownloadService extends Service {
         // do verificador — fazia o usuário baixar os 1,7 GB outra vez, porque
         // o zip já tinha sido apagado após a extração.
         if (!repairMode && MainActivity.evaluateGameDataStatus(this) == MainActivity.GameDataStatus.COMPLETE) {
+            // V1.15: dados completos mas patch de veiculos ainda nao
+            // aplicado (ex.: acabou de atualizar o launcher): aplica
+            // aqui tambem, sem baixar nada.
+            applyVehiclePatch(new File(Config.GAME_PATH));
             dispatchComplete();
             return;
         }
@@ -1256,6 +1297,9 @@ public class DataDownloadService extends Service {
             return;
         }
 
+        // V1.15: extracao (re)instalou o gta3.img original; aplica o
+        // patch de veiculos brasileiros antes de dizer que concluiu.
+        applyVehiclePatch(gameDir);
         dispatchComplete();
     }
 
