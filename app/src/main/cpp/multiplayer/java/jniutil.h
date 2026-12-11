@@ -20,6 +20,7 @@ public:
     void SetPauseState(bool pause);
     void ShowLoadingScreen();
     void HideLoadingScreen();
+    void SetLoadingText(const char* text);
     void ShowTab();
     void HideTab();
     void SetTab(int id, char* names, int score, int pings);
@@ -64,6 +65,7 @@ public:
     jmethodID s_setPauseState;
     jmethodID s_showLoadingScreen;
     jmethodID s_hideLoadingScreen;
+    jmethodID s_setLoadingText;
     jmethodID s_ShowDialog;
     jmethodID s_showTab;
     jmethodID s_setTab;

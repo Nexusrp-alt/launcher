@@ -4,6 +4,9 @@
 #include "net/netgame.h"
 
 extern CGame *pGame;
+// true enquanto um dialogo Java (login/menus) esta na tela. A fileira
+// CONFIG/CELULAR e os botoes de gameplay somem nesse periodo.
+bool g_bNexusJavaDialogVisible = false;
 extern CNetGame* pNetGame;
 
 CJavaWrapper::CJavaWrapper(JNIEnv *env, jobject activity)
@@ -24,6 +27,7 @@ CJavaWrapper::CJavaWrapper(JNIEnv *env, jobject activity)
 
     s_showLoadingScreen = env->GetMethodID(clas, "showLoadingScreen", "()V");
     s_hideLoadingScreen = env->GetMethodID(clas, "hideLoadingScreen", "()V");
+    s_setLoadingText = env->GetMethodID(clas, "setLoadingText", "(Ljava/lang/String;)V");
 
     s_setPauseState = env->GetMethodID(clas, "setPauseState", "(Z)V");
 
@@ -256,6 +260,17 @@ void CJavaWrapper::HideLoadingScreen()
     EXCEPTION_CHECK(p);
 }
 
+void CJavaWrapper::SetLoadingText(const char* text)
+{
+    JNIEnv* p = nullptr;
+    if (javaVM->GetEnv((void**)&p, JNI_VERSION_1_6) != JNI_OK || !p || !s_setLoadingText)
+        return;
+    jstring jtext = p->NewStringUTF(text);
+    p->CallVoidMethod(activity, s_setLoadingText, jtext);
+    p->DeleteLocalRef(jtext);
+    EXCEPTION_CHECK(p);
+}
+
 void CJavaWrapper::SetPauseState(bool pause)
 {
     JNIEnv* p;
@@ -314,6 +329,7 @@ void CJavaWrapper::ClearTab()
 
 void CJavaWrapper::ShowDialog(int dialogStyle, int dialogID, char* title, char* text, char* button1, char* button2)
 {
+    g_bNexusJavaDialogVisible = true;
     JNIEnv* env;
     javaVM->GetEnv((void**)&env, JNI_VERSION_1_6);
 
