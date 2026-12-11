@@ -1688,10 +1688,12 @@ void UI::renderKeys()
     ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, ScaleY(5.0f));
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(0.0f, 0.0f));
 
-    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.96f, 0.70f, 0.16f, 1.0f));
-    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.24f, 0.26f, 0.28f, 0.80f));
-    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.35f, 0.38f, 0.42f, 0.90f));
-    ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.18f, 0.20f, 0.22f, 1.0f));
+    // Nexus identity: white text on translucent dark-violet buttons,
+    // violet when pressed (was amber/grey left over from the base client).
+    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 1.0f, 1.0f, 1.0f));
+    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.12f, 0.05f, 0.22f, 0.82f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.29f, 0.16f, 0.42f, 0.92f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.63f, 0.0f, 1.0f, 1.0f));
     ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
     ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
 
@@ -1757,6 +1759,24 @@ void UI::renderKeys()
         {
             s_lastConfigTick = now;
             pNetGame->SendChatCommand("/config");
+        }
+    }
+
+    // Nexus CELULAR button: always visible next to CONFIG. Opens the
+    // in-game phone (/celular on the server: call, SMS, bank, Uber,
+    // emergency, OLX) with one tap, like the reference servers, instead
+    // of forcing the player to type the command. Same SendChatCommand
+    // path and debounce as CONFIG; hides with the row while a dialog
+    // (including the phone itself) is visible.
+    ImGui::SameLine();
+    static uint32_t s_lastCelularTick = 0;
+    if (ImGui::Button("CELULAR", ImVec2(btnW * 1.85f, btnH)))
+    {
+        uint32_t now = GetTickCount();
+        if (now - s_lastCelularTick >= 700)
+        {
+            s_lastCelularTick = now;
+            pNetGame->SendChatCommand("/celular");
         }
     }
 

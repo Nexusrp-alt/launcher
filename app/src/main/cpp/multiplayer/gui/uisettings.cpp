@@ -137,7 +137,7 @@ void UISettings::Initialize(const ImVec2& display_size)
 	if (chatW < 0.25f || chatW > 0.85f) chatW = 0.50f;
 	if (chatFont < 12.0f || chatFont > 36.0f) chatFont = 20.0f;
 
-	UpdateChatConfig(chatX, chatY, chatW, 0, chatFont);
+	UpdateChatConfig(chatX, chatY, chatW, pSettings ? pSettings->Get().iChatLines : 7, chatFont);
 
 	/* spawn */
 	m_spawnPos = m_spawnPos * m_scaleFactor;
@@ -203,10 +203,16 @@ void UISettings::UpdateChatConfig(float xPercent, float yPercent, float widthPer
 	float lineHeight = m_chatFontSize * 1.35f;
 	if (lineHeight < 16.0f) lineHeight = 16.0f;
 
-	// Target height ~35% of display height; derive integer visible lines so lines are never clipped awkwardly
-	float targetHeight = display_size.y * 0.35f;
-	int visibleLines = (int)(targetHeight / lineHeight);
-	if (visibleLines < 5) visibleLines = 5;
+	// B2: linhas visiveis = o que o jogador escolheu no slider
+	// (chatlines=, 4-15). Antes o parametro era ignorado (passava 0)
+	// e as linhas saiam de uma altura fixa de 35% da tela.
+	int visibleLines = lines;
+	if (visibleLines < 4 || visibleLines > 15) {
+		float targetHeight = display_size.y * 0.35f;
+		visibleLines = (int)(targetHeight / lineHeight);
+		if (visibleLines < 5) visibleLines = 5;
+		if (visibleLines > 15) visibleLines = 15;
+	}
 
 	m_chatDispMesssages = visibleLines;
 	m_chatSize.y = (float)visibleLines * lineHeight;
