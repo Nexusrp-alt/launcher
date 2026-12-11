@@ -209,6 +209,11 @@ public class LauncherManifest {
         @SerializedName("size")
         private long size;
 
+        // B5: SHA-256 do arquivo extraido (formato compativel: campo
+        // novo, Gson ignora em versoes antigas do launcher)
+        @SerializedName("sha256")
+        private String sha256;
+
         public String getPath() {
             return path;
         }
@@ -223,6 +228,14 @@ public class LauncherManifest {
 
         public void setSize(long size) {
             this.size = size;
+        }
+
+        public String getSha256() {
+            return sha256;
+        }
+
+        public void setSha256(String sha256) {
+            this.sha256 = sha256;
         }
     }
 }
