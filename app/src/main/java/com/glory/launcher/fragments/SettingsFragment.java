@@ -25,7 +25,6 @@ import com.glory.App;
 import com.glory.Utils;
 import com.glory.game.R;
 import com.glory.launcher.Preferences;
-import com.glory.launcher.activities.DownloadActivity;
 import com.glory.launcher.util.DiscordHelper;
 import com.glory.launcher.activities.MainActivity;
 
@@ -168,12 +167,9 @@ public class SettingsFragment extends Fragment
 		});
 		// ÐºÐ½Ð¾Ð¿ÐºÐ° Ð¿Ð¾Ñ‡Ð¸Ð½Ð¸Ñ‚ÑŒ Ð¸Ð³Ñ€Ñƒ (Ð¿ÐµÑ€ÐµÑƒÑÑ‚Ð°Ð½Ð¾Ð²Ð¸Ñ‚ÑŒ)
 		repairGame.setOnClickListener(view1 -> {
-			delete(new File(GAME_PATH));
-			App.getInstance().downloadID = App.INSTALL_TYPE_GAMEFILES;
-			Intent intent = new Intent(getActivity(), DownloadActivity.class);
-			intent.putExtras(getActivity().getIntent());
-			startActivity(intent);
-			getActivity().finish();
+			// B4/B8: reparo de verdade (verifica antes, nao apaga tudo)
+			startActivity(new Intent(getActivity(),
+					com.glory.launcher.activities.VerifyRepairActivity.class));
 		});
 		// ÑƒÐ²ÐµÐ´Ð¾Ð¼Ð»ÐµÐ½Ð¸Ñ Ð¸ ÑÑ‡ÐµÑ‚Ñ‡Ð¸Ðº Ñ„Ð¿Ñ
 		btnNotifications.setChecked(Preferences.getBoolean(getActivity(), Preferences.NOTIFICATION, true));
@@ -211,11 +207,11 @@ public class SettingsFragment extends Fragment
 			}
 		});*/
 		// ÐºÑ‚Ð¾ Ñ€Ð°Ð·Ñ€Ð°Ð±Ð¾Ñ‚Ð°Ð»
-		whoDeveloped.setOnClickListener(view15 -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://discord.gg/9t8wgbAzM8"))));
+		whoDeveloped.setOnClickListener(view15 -> DiscordHelper.openDiscord(getActivity())); // B4: convite real do Nexus
 		whoDeveloped.setText(Html.fromHtml("<font color=\"#6A7BA7\">  </font><font color=\"#6A7BA7\"><a href=\"\"></a></font><font color=\"#6A7BA7\"></font>"), TextView.BufferType.SPANNABLE);
 		// ÐºÐ½Ð¾Ð¿ÐºÐ¸ ÑÐ¾Ñ† ÑÐµÑ‚ÐµÐ¹
-		btnVK.setOnClickListener(view14 -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(App.getInstance().URL_VK))));
-		btnYT.setOnClickListener(view13 -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(App.getInstance().URL_YOUTUBE))));
+		btnVK.setVisibility(View.GONE); // B4: sem VK do Nexus — botao morto fora
+		btnYT.setVisibility(View.GONE); // B4: sem YouTube do Nexus — botao morto fora
 		btnDiscord.setOnClickListener(view12 -> DiscordHelper.openDiscord(getActivity()));
 		return view;
 	}
