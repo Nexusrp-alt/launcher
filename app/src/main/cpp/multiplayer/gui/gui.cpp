@@ -127,6 +127,8 @@ extern CGame* pGame;
 
 
 extern "C" bool IsClassicHudMode();
+// Dialogo Java (login/menus) aberto: definido em java/jniutil.cpp.
+extern bool g_bNexusJavaDialogVisible;
 
 
 
@@ -1674,6 +1676,11 @@ void UI::renderKeys()
 {
     if (!pNetGame) return;
     if (m_dialog && m_dialog->visible()) return;
+    // v1.16: a fileira some com dialogo Java (login/menus), teclado ou
+    // chat aberto -- antes ela ficava clicavel ao lado do login.
+    if (g_bNexusJavaDialogVisible) return;
+    if (m_keyboard && m_keyboard->visible()) return;
+    if (m_chat && m_chat->active()) return;
     if (pGame && !pGame->IsToggledHUDElement(HUD_ELEMENT_BUTTONS)) return;
 
     ImGuiIO& io = ImGui::GetIO();
@@ -1684,7 +1691,7 @@ void UI::renderKeys()
     ImVec2 vecButSize = ImVec2(btnW, btnH);
 
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(2.0f, 2.0f));
-    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(ScaleX(5.0f), 0.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(ScaleX(14.0f), 0.0f));
     ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, ScaleY(5.0f));
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(0.0f, 0.0f));
 
@@ -1708,9 +1715,23 @@ void UI::renderKeys()
         ImGuiWindowFlags_AlwaysAutoResize);
     ImGui::SetWindowFontScale(0.80f);
 
+    // v1.16: largura MEDIDA pelo texto real da fonte em uso. Antes a
+    // largura era multiplo fixo da altura (CONFIG=2,09x a altura) e a
+    // fonte efetiva (~34 px em 720p) nao cabia: lia-se "CONFI"/"CELULA"
+    // com o botao seguinte cobrindo o fim da palavra. Agora cada caixa
+    // tem texto inteiro + respiro dos dois lados, em qualquer tela/fonte.
+    auto nexusLargura = [&](const char* texto, float minimo) {
+        float w = ImGui::CalcTextSize(texto).x + ScaleX(36.0f);
+        return w > minimo ? w : minimo;
+    };
+    const float wToggle  = nexusLargura(">>", btnW);
+    const float wAlt     = nexusLargura("Alt", btnW);
+    const float wConfig  = nexusLargura("CONFIG", btnW * 1.55f);
+    const float wCelular = nexusLargura("CELULAR", btnW * 1.85f);
+
     // 1. Toggle button << / >>
     static uint32_t s_lastToggleTick = 0;
-    if (ImGui::Button(m_bKeysStatus ? "<<" : ">>", vecButSize))
+    if (ImGui::Button(m_bKeysStatus ? "<<" : ">>", ImVec2(wToggle, btnH)))
     {
         uint32_t now = GetTickCount();
         if (now - s_lastToggleTick >= 300)
@@ -1723,7 +1744,7 @@ void UI::renderKeys()
     // 2. Alt button
     ImGui::SameLine();
     static uint32_t s_lastAltTick = 0;
-    if (ImGui::Button("Alt", vecButSize))
+    if (ImGui::Button("Alt", ImVec2(wAlt, btnH)))
     {
         uint32_t now = GetTickCount();
         if (now - s_lastAltTick >= 400)
@@ -1752,7 +1773,7 @@ void UI::renderKeys()
     // this button hides together with the rest of the row.
     ImGui::SameLine();
     static uint32_t s_lastConfigTick = 0;
-    if (ImGui::Button("CONFIG", ImVec2(btnW * 1.55f, btnH)))
+    if (ImGui::Button("CONFIG", ImVec2(wConfig, btnH)))
     {
         uint32_t now = GetTickCount();
         if (now - s_lastConfigTick >= 700)
@@ -1770,7 +1791,7 @@ void UI::renderKeys()
     // (including the phone itself) is visible.
     ImGui::SameLine();
     static uint32_t s_lastCelularTick = 0;
-    if (ImGui::Button("CELULAR", ImVec2(btnW * 1.85f, btnH)))
+    if (ImGui::Button("CELULAR", ImVec2(wCelular, btnH)))
     {
         uint32_t now = GetTickCount();
         if (now - s_lastCelularTick >= 700)
