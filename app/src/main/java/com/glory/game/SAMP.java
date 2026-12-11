@@ -77,6 +77,17 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
         });
     }
 
+    private void setLoadingText(String text) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (mLoadingScreen != null) {
+                    mLoadingScreen.setLoadingText(text);
+                }
+            }
+        });
+    }
+
     private void hideLoadingScreen() {
         runOnUiThread(new Runnable() {
             @Override
@@ -226,7 +237,7 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
                     Log.d(TAG, "Loading...");
 
                     Log.d(TAG, "Loading...");
-                    Thread.sleep(25000);
+                    // v1.16: sleep removido (nao fazia nada).
 
                     // NÃO chamar initializeSAMP() aqui de novo: o onCreate já
                     // chama direto (é só `new CJavaWrapper`, que guarda os
@@ -235,7 +246,7 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
                     // o pJavaWrapper nativo no meio do jogo.
                     Log.d(TAG, "Loading...");
 
-                    Thread.sleep(25000);
+                    // v1.16: sleep removido (nao fazia nada).
 
                     Log.d(TAG, "Loading...");
                     Thread.sleep(0);
