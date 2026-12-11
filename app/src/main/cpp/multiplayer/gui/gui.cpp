@@ -1743,6 +1743,23 @@ void UI::renderKeys()
         }
     }
 
+    // Nexus CONFIG button: always visible (outside the << / >> expandable
+    // part), a bit wider because of the text. Sends /config to the server,
+    // the same path the GPS button uses (CNetGame::SendChatCommand).
+    // renderKeys() already returns early while a dialog is visible, so
+    // this button hides together with the rest of the row.
+    ImGui::SameLine();
+    static uint32_t s_lastConfigTick = 0;
+    if (ImGui::Button("CONFIG", ImVec2(btnW * 1.55f, btnH)))
+    {
+        uint32_t now = GetTickCount();
+        if (now - s_lastConfigTick >= 700)
+        {
+            s_lastConfigTick = now;
+            pNetGame->SendChatCommand("/config");
+        }
+    }
+
     // Jetpack button (if in jetpack mode)
     CPlayerPool* pJetpackCheckPool = pNetGame->GetPlayerPool();
     if (pJetpackCheckPool && pJetpackCheckPool->GetLocalPlayer() && pJetpackCheckPool->GetLocalPlayer()->GetPlayerPed() &&
