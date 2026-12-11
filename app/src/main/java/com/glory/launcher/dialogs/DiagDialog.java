@@ -4,6 +4,8 @@ import android.app.Dialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
@@ -18,6 +20,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.FileProvider;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -213,6 +216,12 @@ public class DiagDialog extends Dialog {
         });
         btnRow.addView(clearBtn);
 
+        Button sendBtn = new Button(getContext());
+        sendBtn.setText("Enviar erro");
+        sendBtn.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        sendBtn.setOnClickListener(v -> sendDiagLog());
+        btnRow.addView(sendBtn);
+
         root.addView(btnRow);
 
         Button closeBtn = new Button(getContext());
@@ -254,6 +263,34 @@ public class DiagDialog extends Dialog {
         if (clipboard != null) {
             ClipData clip = ClipData.newPlainText(label, text);
             clipboard.setPrimaryClip(clip);
+        }
+    }
+
+    // L2 (ideia 4): envia o diag_log.txt por Intent de compartilhamento
+    // (WhatsApp, Discord, e-mail...). O arquivo fica em
+    // /storage/emulated/0/NexusMobile/diag_log.txt e ja esta coberto
+    // pelo FileProvider (@xml/file_paths tem <external-path path=".">).
+    private void sendDiagLog() {
+        File logFile = new File(getGameDirectory(), "diag_log.txt");
+        if (!logFile.exists() || logFile.length() == 0) {
+            Toast.makeText(getContext(), "Ainda nao ha log para enviar", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            Uri fileUri = FileProvider.getUriForFile(
+                    getContext(),
+                    getContext().getPackageName() + ".fileprovider",
+                    logFile);
+            Intent shareIntent = new Intent(Intent.ACTION_SEND);
+            shareIntent.setType("text/plain");
+            shareIntent.putExtra(Intent.EXTRA_STREAM, fileUri);
+            shareIntent.putExtra(Intent.EXTRA_SUBJECT, "Nexus RP - diag_log.txt");
+            shareIntent.putExtra(Intent.EXTRA_TEXT, "Log de erro do Nexus RP (diag_log.txt). Descreva o que aconteceu:");
+            shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Intent chooser = Intent.createChooser(shareIntent, "Enviar erro pelo:");
+            getContext().startActivity(chooser);
+        } catch (Exception e) {
+            Toast.makeText(getContext(), "Nao foi possivel enviar o log", Toast.LENGTH_SHORT).show();
         }
     }
 }
