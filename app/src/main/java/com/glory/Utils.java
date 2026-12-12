@@ -242,40 +242,49 @@ public class Utils extends AppCompatActivity {
         return true;
     }
 
+    /** v1.17: so considera instalado com os arquivos-sentinela completos
+     *  (os mesmos da MainActivity). Antes bastavam anim/data/models
+     *  existirem: pasta parcial era dada como instalada e o jogo fechava,
+     *  ou uma parcial vencia dados completos em outro caminho. */
     public static boolean checkGameInPath(String path) {
         if (path == null || path.isEmpty()) return false;
         if (!path.endsWith("/")) path += "/";
-        File anim = new File(path + "anim");
-        File data = new File(path + "data");
-        File models = new File(path + "models");
-        return anim.exists() && data.exists() && models.exists();
+        return fileAtLeast(new File(path + "anim/ped.ifp"), 1000000L)
+                && fileAtLeast(new File(path + "models/effects.fxp"), 500000L)
+                && fileAtLeast(new File(path + "data/gta.dat"), 1000L)
+                && fileAtLeast(new File(path + "texdb/gta3.img"), 100000000L);
+    }
+
+    private static boolean fileAtLeast(File f, long minBytes) {
+        return f != null && f.isFile() && f.length() >= minBytes;
     }
 
     public static boolean isGameInstalled() {
-        // 1. Check current configured path
-        if (checkGameInPath(Config.GAME_PATH)) {
-            prepareSampDir(Config.GAME_PATH);
-            return true;
-        }
-
-        // 2. Check candidate directories
         String extRoot = "";
         try {
             extRoot = android.os.Environment.getExternalStorageDirectory().getAbsolutePath();
         } catch (Exception ignored) {}
 
+        // Ordem de preferencia entre pastas COMPLETAS (checkGameInPath ja
+        // exige sentinelas): NexusMobile primeiro, depois legados/outros
+        // launchers. Pasta parcial nunca e escolhida aqui.
         String[] candidates = new String[] {
-            "/storage/emulated/0/NexusMobile/files/",
+            Config.GAME_PATH,
             "/storage/emulated/0/NexusMobile/",
-            "/storage/emulated/0/GTA/files/",
+            "/storage/emulated/0/NexusMobile/files/",
+            extRoot.isEmpty() ? "" : extRoot + "/NexusMobile/",
+            extRoot.isEmpty() ? "" : extRoot + "/NexusMobile/files/",
+            "/sdcard/NexusMobile/",
+            "/sdcard/NexusMobile/files/",
             "/storage/emulated/0/GTA/",
-            extRoot.isEmpty() ? "" : extRoot + "/GTA/files/",
-            extRoot.isEmpty() ? "" : extRoot + "/GTA/",
-            "/sdcard/GTA/files/",
-            "/sdcard/GTA/",
-            extRoot.isEmpty() ? "" : extRoot + "/Android/data/com.nexus.launcher/files/", extRoot + "/Android/data/com.nexus.launcher/files/",
-            // Dados que já existem no celular de outro launcher ou do GTA SA original:
-            // SAMP Launcher Unity e GTA San Andreas (Rockstar).
+            "/storage/emulated/0/GTA/files/",
+            "/storage/emulated/0/GTASA/",
+            "/storage/emulated/0/GTASA/files/",
+            "/storage/emulated/0/GTA SA/",
+            "/storage/emulated/0/GTA SA/files/",
+            extRoot.isEmpty() ? "" : extRoot + "/Android/data/com.nexus.launcher/files/",
+            extRoot.isEmpty() ? "" : extRoot + "/Android/data/com.glory.game/files/",
+            "/storage/emulated/0/Android/data/com.glory.game/files/",
             "/storage/emulated/0/Android/data/com.sampunity.game/files/",
             extRoot.isEmpty() ? "" : extRoot + "/Android/data/com.sampunity.game/files/",
             "/storage/emulated/0/Android/data/com.rockstargames.gtasa/files/",
@@ -286,15 +295,17 @@ public class Utils extends AppCompatActivity {
             extRoot.isEmpty() ? "" : extRoot + "/SAMP/files/"
         };
 
+        java.util.Set<String> seen = new java.util.HashSet<>();
         for (String candidate : candidates) {
-            if (candidate.isEmpty()) continue;
+            if (candidate == null || candidate.isEmpty()) continue;
+            if (!candidate.endsWith("/")) candidate += "/";
+            if (!seen.add(candidate)) continue;
             if (checkGameInPath(candidate)) {
                 Config.setGamePath(candidate);
                 prepareSampDir(candidate);
                 return true;
             }
         }
-
         return false;
     }
 
