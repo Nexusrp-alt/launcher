@@ -68,20 +68,21 @@
     }
   },
   "launcher": {
-    "apkUrl": "https://github.com/Nexusrp-alt/launcher/releases/download/v1.17/nexus-1.17.apk",
-    "versionCode": 17,
-    "versionName": "1.17"
+    "apkUrl": "https://github.com/Nexusrp-alt/launcher/releases/download/v1.18/nexus-1.18.apk",
+    "versionCode": 18,
+    "versionName": "1.18"
   },
   "changelog": {
-    "versionCode": 17,
-    "versionName": "1.17",
+    "versionCode": 18,
+    "versionName": "1.18",
     "items": [
-      "Download dos dados bem mais rapido: mais conexoes ao mesmo tempo",
-      "Se pausar ou fechar, o download continua de onde parou, parte por parte",
-      "O launcher encontra os dados que ja estao no celular e reaproveita, sem baixar de novo",
-      "Se a permissao de arquivos desligar, o jogo avisa e pede a permissao em vez de baixar tudo outra vez",
-      "Moto e carro brasileiros do Nexus continuam instalando sozinhos",
-      "Baixar so no Wi-Fi continua ligado para nao gastar os dados do chip"
+      "Botoes do jogo consertados: MENU, CONFIG e CELULAR respondem ao toque mesmo andando de joystick",
+      "Fileira de botoes maior, com texto inteiro, abaixo do chat e sem cobrir o centro da tela",
+      "Botao F de interacao e atalhos de inventario e ajuda no >>",
+      "Mirar, atirar, correr, camera e entrar no carro grandes no arco do polegar; acelerar, freio e direcao no mesmo lugar de sempre",
+      "Chat com fundo escuro para ler melhor e sem invadir o meio da tela",
+      "Dialogo de login/menus nao deixa mais o jogo responder atras dele",
+      "Download rapido dos dados e moto/carro brasileiros continuam iguais"
     ]
   },
   "schema": 2
