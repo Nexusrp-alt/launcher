@@ -64,27 +64,24 @@
     "vehiclePatch": {
       "version": 2,
       "imgPath": "texdb/gta3.img",
-      "note": "v1.16: patch de veiculos versao 2 (modelos brasileiros v2). O launcher embute a moto e o carro brasileiros do Nexus no APK e substitui sanchez.dff/elegy.dff dentro do texdb/gta3.img instalado, inclusive por cima de quem aplicou a versao 1. Por isso o gta3.img no celular muda de tamanho e SHA-256 em relacao ao requiredFiles acima, que continua listando o ORIGINAL de proposito (prova do pacote e do reparo). O verificador e o reparo aceitam o IMG com patch pelo marcador texdb/.nexus-vehicle-patch + estrutura IMG valida; se o reparo restaurar o IMG original, o patch e reaplicado em seguida. Sem espaco livre (~300 MB na primeira vez) o patch e pulado COM aviso na tela. Este campo e informativo: versoes antigas do launcher ignoram."
+      "note": "v1.17: patch de veiculos versao 2 (modelos brasileiros v2). O launcher embute a moto e o carro brasileiros do Nexus no APK e substitui sanchez.dff/elegy.dff dentro do texdb/gta3.img instalado, inclusive por cima de quem aplicou a versao 1. Por isso o gta3.img no celular muda de tamanho e SHA-256 em relacao ao requiredFiles acima, que continua listando o ORIGINAL de proposito (prova do pacote e do reparo). O verificador e o reparo aceitam o IMG com patch pelo marcador texdb/.nexus-vehicle-patch + estrutura IMG valida; se o reparo restaurar o IMG original, o patch e reaplicado em seguida. Sem espaco livre (~300 MB na primeira vez) o patch e pulado COM aviso na tela. Este campo e informativo: versoes antigas do launcher ignoram."
     }
   },
   "launcher": {
-    "apkUrl": "https://github.com/Nexusrp-alt/launcher/releases/download/v1.16/nexus-1.16.apk",
-    "versionCode": 16,
-    "versionName": "1.16"
+    "apkUrl": "https://github.com/Nexusrp-alt/launcher/releases/download/v1.17/nexus-1.17.apk",
+    "versionCode": 17,
+    "versionName": "1.17"
   },
   "changelog": {
-    "versionCode": 16,
-    "versionName": "1.16",
+    "versionCode": 17,
+    "versionName": "1.17",
     "items": [
-      "Botoes CONFIG e CELULAR inteiros e legiveis, sem cortar a palavra",
-      "Radar inteiro na tela, sem cortar na borda, e um pouco menor",
-      "Botoes de mirar, atirar, correr, agachar e camera inteiros na tela",
-      "Joystick menor, com a bolinha dentro do circulo",
-      "Botoes de jogo somem durante login, menus e teclado",
-      "Tela de entrada mostra as etapas: abrindo, conectando, entrando",
-      "Moto e carro brasileiros novos instalam por cima dos antigos",
-      "Se faltar espaco no celular, o jogo avisa para liberar uns 300 MB",
-      "Teclado com dica de comando e botao / maior"
+      "Download dos dados bem mais rapido: mais conexoes ao mesmo tempo",
+      "Se pausar ou fechar, o download continua de onde parou, parte por parte",
+      "O launcher encontra os dados que ja estao no celular e reaproveita, sem baixar de novo",
+      "Se a permissao de arquivos desligar, o jogo avisa e pede a permissao em vez de baixar tudo outra vez",
+      "Moto e carro brasileiros do Nexus continuam instalando sozinhos",
+      "Baixar so no Wi-Fi continua ligado para nao gastar os dados do chip"
     ]
   },
   "schema": 2
