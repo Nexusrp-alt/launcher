@@ -223,11 +223,16 @@ void DialogBox(RPCParameters *rpcParams)
 	Log::addParameter("szButton2", szButton2);
 	Log::addParameter("szMessage", szMessage);
 	
-	/*if (wDialogID == 65535 || wDialogID < 0) //Fix Blank Dialog
+	// v1.18: dialogid -1 e o servidor FECHANDO o dialogo. Antes caia no
+	// ShowDialog normal: abria dialogo em branco e a flag
+	// g_bNexusJavaDialogVisible ficava true para sempre (fileira
+	// CONFIG/CELULAR e botoes de gameplay nunca voltavam).
+	if (wDialogID < 0)
 	{
-		pNetGame->SendDialogResponse(wDialogID, 1, -1, " ");
+		extern bool g_bNexusJavaDialogVisible;
+		g_bNexusJavaDialogVisible = false;
 		return;
-	}*/
+	}
 
 	DialogStyle style;
 	switch (byteDialogStyle)
