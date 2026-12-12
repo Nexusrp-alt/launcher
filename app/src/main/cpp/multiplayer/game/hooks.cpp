@@ -744,7 +744,7 @@ void Render2dStuff()
         const bool esconderBotoes = g_bNexusJavaDialogVisible ||
             (pUI && ((pUI->dialog() && pUI->dialog()->visible()) ||
                      (pUI->keyboard() && pUI->keyboard()->visible()) ||
-                     (pUI->chat() && pUI->chat()->active())));
+                     (pUI->chat() && pUI->chat()->isKeyboardActive())));
         auto nexusEsconder = [&](int id) {
             auto w = CTouchInterface::m_pWidgets[id];
             if (!w) return;
@@ -780,16 +780,16 @@ void Render2dStuff()
         const CRGBA branco(255, 255, 255, 255);
 
         // Mirar: alvo grande na direita, acima do atirar.
-        nexusBotao(WidgetIDs::WIDGET_ENTER_TARGETING, 0.905f, 168.0f, 40.0f, cianoNexus);
-        nexusBotao(WidgetIDs::WIDGET_EXIT_TARGETING,  0.905f, 168.0f, 40.0f, cianoNexus);
+        nexusBotao(WidgetIDs::WIDGET_ENTER_TARGETING, 0.905f, 150.0f, 40.0f, cianoNexus);
+        nexusBotao(WidgetIDs::WIDGET_EXIT_TARGETING,  0.905f, 150.0f, 40.0f, cianoNexus);
 
         // Atirar: bala no meio-direita, onde o polegar alcanca sem
         // cobrir o correr. Posicao/tamanho do editor de HUD valem
         // quando o jogador personalizou (x em 1920, y em 1080).
         {
-            float xFrac = 0.795f;
-            float y448 = 282.0f;
-            float raio = 40.0f;
+            float xFrac = 0.790f;
+            float y448 = 262.0f;
+            float raio = 42.0f;
             bool aplicar = true;
             if (pSettings) {
                 float tam = pSettings->Get().fButtonAttackSize;
@@ -797,7 +797,7 @@ void Render2dStuff()
                     float fator = tam / 100.0f;
                     if (fator < 0.6f) fator = 0.6f;
                     if (fator > 1.8f) fator = 1.8f;
-                    raio = 40.0f * fator;
+                    raio = 42.0f * fator;
                 }
                 float ex = pSettings->Get().fButtonAttackX;
                 float ey = pSettings->Get().fButtonAttackY;
@@ -818,16 +818,33 @@ void Render2dStuff()
         // WIDGET_SPRINT e WIDGET_BUTTON_SWIM dividem o mesmo lugar: o
         // v1.14 so movia o BUTTON_SPRINT e o outro widget desenhava o
         // circulo vazio/cortado no canto.
-        nexusBotao(WidgetIDs::WIDGET_BUTTON_SPRINT, 0.895f, 358.0f, 42.0f, cianoNexus);
-        nexusBotao(WidgetIDs::WIDGET_SPRINT, 0.895f, 358.0f, 42.0f, cianoNexus);
-        nexusBotao(WidgetIDs::WIDGET_BUTTON_SWIM, 0.895f, 358.0f, 42.0f, cianoNexus);
+        nexusBotao(WidgetIDs::WIDGET_BUTTON_SPRINT, 0.895f, 358.0f, 44.0f, cianoNexus);
+        nexusBotao(WidgetIDs::WIDGET_SPRINT, 0.895f, 358.0f, 44.0f, cianoNexus);
+        nexusBotao(WidgetIDs::WIDGET_BUTTON_SWIM, 0.895f, 358.0f, 44.0f, cianoNexus);
         // Agachar: icone proprio do GTA, menor, a esquerda do correr --
         // era o circulo vazio sem icone do canto inferior direito.
-        nexusBotao(WidgetIDs::WIDGET_BUTTON_CROUCH, 0.700f, 366.0f, 30.0f, branco);
+        nexusBotao(WidgetIDs::WIDGET_BUTTON_CROUCH, 0.685f, 372.0f, 30.0f, branco);
 
         // Camera: pequena, entre mirar e correr, sem embolar nem cortar
         // na borda (v1.16: 0,962->0,940 da largura, raio 24->26).
-        nexusBotao(WidgetIDs::WIDGET_CAM_TOGGLE, 0.940f, 252.0f, 26.0f, branco);
+        nexusBotao(WidgetIDs::WIDGET_CAM_TOGGLE, 0.950f, 215.0f, 24.0f, branco);
+
+        // Entrar/sair do veiculo (v1.18): nunca era reposicionado -- ficava
+        // na posicao do cfg (607,246 em 640) por cima da camera/mira.
+        // Agora no arco, entre camera e correr, sem sobrepor nenhum.
+        nexusBotao(WidgetIDs::WIDGET_ENTER_CAR, 0.950f, 300.0f, 26.0f, branco);
+
+        // Veiculo (v1.18): acelerar/freio/direcao/buzina/freio de mao
+        // tambem nunca eram reposicionados (cfg antigo, fora do arco e
+        // brigando com correr/atirar). Mesmo arco do polegar: acelerar
+        // onde fica o correr, freio onde fica o agachar, direcao no
+        // lugar do joystick, buzina onde fica a mira, mao onde atira.
+        nexusBotao(WidgetIDs::WIDGET_ACCELERATE, 0.895f, 358.0f, 44.0f, cianoNexus);
+        nexusBotao(WidgetIDs::WIDGET_BRAKE, 0.760f, 366.0f, 38.0f, violetaNexus);
+        nexusBotao(WidgetIDs::WIDGET_VEHICLE_STEER_LEFT, 0.070f, 358.0f, 36.0f, branco);
+        nexusBotao(WidgetIDs::WIDGET_VEHICLE_STEER_RIGHT, 0.190f, 358.0f, 36.0f, branco);
+        nexusBotao(WidgetIDs::WIDGET_HORN, 0.905f, 150.0f, 32.0f, branco);
+        nexusBotao(WidgetIDs::WIDGET_HANDBRAKE, 0.790f, 262.0f, 36.0f, branco);
 
         // Joystick (v1.16): tamanho/alcance sensatos. Antes a regiao era
         // 120x100 e o circulo 80 de raio (36% da altura) com a bolinha
@@ -847,6 +864,13 @@ void Render2dStuff()
             nexusEsconder(WidgetIDs::WIDGET_CAM_TOGGLE);
             nexusEsconder(WidgetIDs::WIDGET_PED_MOVE);
             nexusEsconder(WidgetIDs::WIDGET_THUMB_CIRCLE);
+            nexusEsconder(WidgetIDs::WIDGET_ENTER_CAR);
+            nexusEsconder(WidgetIDs::WIDGET_ACCELERATE);
+            nexusEsconder(WidgetIDs::WIDGET_BRAKE);
+            nexusEsconder(WidgetIDs::WIDGET_VEHICLE_STEER_LEFT);
+            nexusEsconder(WidgetIDs::WIDGET_VEHICLE_STEER_RIGHT);
+            nexusEsconder(WidgetIDs::WIDGET_HORN);
+            nexusEsconder(WidgetIDs::WIDGET_HANDBRAKE);
         }
 
     }
@@ -1366,6 +1390,17 @@ void AND_TouchEvent_hook(int type, int num, int posX, int posY)
 
 
 
+
+        // v1.18: dialogo Java (login/menus) aberto bloqueia o jogo --
+        // antes o toque vazava para o GTA atras do login (camera/
+        // joystick/botoes respondiam com o dialogo na frente).
+        if (g_bNexusJavaDialogVisible) {
+
+            AND_TouchEvent(1, 0, 0, 0);
+
+            return;
+
+        }
 
         if (pUI->keyboard()->visible() || pUI->dialog()->visible()) {
 
