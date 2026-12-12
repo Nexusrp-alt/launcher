@@ -106,6 +106,10 @@ public class DialogManager {
         this.mTabSizes = new int[]{0, 0, 0, 0};
 
         mMainLayout = layout;
+        // v1.18: raiz consome o toque fora do corpo do dialogo; sem isso
+        // o toque vazava para o HUD atras (radar/mapa, TAB, arma).
+        mMainLayout.setClickable(true);
+        mMainLayout.setFocusable(true);
         this.mDialogBody = layout.findViewById(R.id.dialog_body);
         this.mDialogTextLayout = layout.findViewById(R.id.dialog_text_layout);
         this.mDialogInputLayout = layout.findViewById(R.id.dialog_input_layout);
