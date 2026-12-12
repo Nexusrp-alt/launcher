@@ -14,6 +14,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.glory.Config;
+import com.glory.Utils;
 import com.glory.game.R;
 import com.glory.launcher.network.ManifestManager;
 import com.glory.launcher.network.model.LauncherManifest;
@@ -80,6 +81,23 @@ public class VerifyRepairActivity extends AppCompatActivity {
         tvVerifyResult.setText("");
 
         new Thread(() -> {
+            // v1.17: primeiro localiza a melhor pasta conhecida (completa
+            // vence parcial) e detecta permissao revogada. Sem permissao,
+            // nao verifica nem repara: os dados podem estar inteiros e
+            // invisiveis, e reparar/baixar por cima e o erro a evitar.
+            MainActivity.GameDataStatus status =
+                    MainActivity.evaluateGameDataStatus(this);
+            if (status == MainActivity.GameDataStatus.NO_PERMISSION
+                    || !Utils.hasStoragePermission(this)) {
+                GameDataVerifier.Result result = new GameDataVerifier.Result();
+                result.manifestError = true;
+                result.summary = "Permissão de acesso a todos os arquivos desligada. "
+                        + "Seus dados continuam no celular, só estão invisíveis para o "
+                        + "launcher. Ative a permissão para o Nexus nas configurações "
+                        + "do Android e toque em Verificar de novo. Não baixe de novo.";
+                runOnUiThread(() -> showResult(result));
+                return;
+            }
             LauncherManifest manifest = ManifestManager.getInstance().getManifest(this);
             GameDataVerifier.Result result =
                     GameDataVerifier.verify(new File(Config.GAME_PATH), manifest);

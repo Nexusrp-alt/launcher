@@ -57,6 +57,27 @@ public class SplashActivity extends AppCompatActivity implements EasyPermissions
             }
         }
     }
+    /** v1.17: permissao negada/revogada nao fecha o app em silencio nem
+     *  manda baixar: explica em portugues que os dados continuam no
+     *  celular e oferece tentar de novo. */
+    private void showPermissionNeededDialog() {
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Seus dados continuam no celular")
+                .setMessage("O Nexus precisa da permissão de acesso a todos os arquivos "
+                        + "para enxergar os dados do jogo que já estão no celular. "
+                        + "Sem ela parece que os dados sumiram, mas não sumiram e "
+                        + "não precisa baixar de novo.\n\nAtive \"Permitir acesso a "
+                        + "todos os arquivos\" para o Nexus e volte.")
+                .setCancelable(false)
+                .setPositiveButton("Tentar de novo", (dialog, which) -> {
+                    Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
+                    intent.setData(Uri.fromParts("package", getPackageName(), null));
+                    startActivityForResult(intent, MAIN_PERMISSIONS_REQUEST_CODE);
+                })
+                .setNegativeButton("Fechar", (dialog, which) -> finish())
+                .show();
+    }
+
     private void Init()
     {
         FileDownloader.setup(this);
@@ -88,7 +109,7 @@ public class SplashActivity extends AppCompatActivity implements EasyPermissions
                 if (Environment.isExternalStorageManager()) {
                     Init();
                 } else {
-                    finish();
+                    showPermissionNeededDialog();
                 }
             }
         }

@@ -14,6 +14,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.glory.Config;
+import com.glory.Utils;
 import com.glory.game.R;
 import com.glory.launcher.network.ManifestManager;
 import com.glory.launcher.network.model.LauncherManifest;
@@ -52,6 +53,8 @@ public class DataDownloadActivity extends AppCompatActivity implements DataDownl
     private Button btnFinish;
 
     private boolean isPaused = false;
+    // v1.17: fluxo de download so arranca uma vez e so com permissao.
+    private boolean downloadFlowStarted = false;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -66,14 +69,69 @@ public class DataDownloadActivity extends AppCompatActivity implements DataDownl
         // antes, reabrir a tela (ex.: voltar e entrar de novo) mandava
         // ACTION_START, que zera isPaused e enfileirava um segundo pipeline
         // — uma pausa feita pelo usuário era desfeita sozinha.
-        DataDownloadService.ProgressInfo cur = DataDownloadService.getCurrentProgress();
         boolean repairStarted = getIntent() != null
                 && getIntent().getBooleanExtra(EXTRA_REPAIR_STARTED, false);
-        if (!repairStarted && (cur == null || cur.step == DataDownloadService.DownloadStep.IDLE
-                || cur.step == DataDownloadService.DownloadStep.ERROR)) {
-            LauncherManifest manifest = ManifestManager.getInstance().getManifest(this);
-            startDownloadIfEnoughSpace(manifest);
+        downloadFlowStarted = repairStarted;
+        maybeStartDownloadFlow();
+    }
+
+    /** v1.17: ordem certa antes de qualquer download:
+     *  1) sem permissao de arquivos -> pede a permissao (dados podem ja
+     *     estar no celular, invisiveis); NUNCA baixa por cima;
+     *  2) dados completos em qualquer caminho conhecido -> reaproveita,
+     *     mostra concluido, nao baixa nada;
+     *  3) so entao espaco/Wi-Fi/confirmacao do download. */
+    private void maybeStartDownloadFlow() {
+        if (downloadFlowStarted) return;
+        DataDownloadService.ProgressInfo cur = DataDownloadService.getCurrentProgress();
+        if (cur != null && cur.step != DataDownloadService.DownloadStep.IDLE
+                && cur.step != DataDownloadService.DownloadStep.ERROR) {
+            downloadFlowStarted = true;
+            return;
         }
+        if (!Utils.hasStoragePermission(this)) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Seus dados continuam no celular")
+                    .setMessage("O Nexus perdeu a permissão de acesso a todos os arquivos "
+                            + "(acontece ao desinstalar e instalar de novo). Sem ela, os "
+                            + "dados do jogo ficam invisíveis e parece que sumiram — mas "
+                            + "não precisa baixar de novo.\n\nAtive \"Permitir acesso a "
+                            + "todos os arquivos\" para o Nexus e volte para esta tela: "
+                            + "ele encontra os dados sozinho.")
+                    .setCancelable(false)
+                    .setPositiveButton("Abrir permissões", (dialog, which) -> {
+                        try {
+                            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                                android.content.Intent intent = new android.content.Intent(
+                                        android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
+                                intent.setData(android.net.Uri.parse("package:" + getPackageName()));
+                                startActivity(intent);
+                            } else {
+                                startActivity(new android.content.Intent(
+                                        android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                        android.net.Uri.parse("package:" + getPackageName())));
+                            }
+                        } catch (Exception ignored) {}
+                    })
+                    .setNegativeButton("Voltar", (dialog, which) -> finish())
+                    .show();
+            return;
+        }
+        if (MainActivity.evaluateGameDataStatus(this) == MainActivity.GameDataStatus.COMPLETE) {
+            downloadFlowStarted = true;
+            tvStatusMessage.setText("Dados do jogo já estão no celular e foram reaproveitados. "
+                    + "Não precisou baixar nada de novo. Pronto para jogar!");
+            tvStatusMessage.setTextColor(0xFF2ECC71);
+            tvProgressPercent.setText(PersianUtils.toPersianDigits("100") + "%");
+            pbDownload.setProgress(100);
+            layoutActions.setVisibility(View.GONE);
+            btnRetry.setVisibility(View.GONE);
+            btnFinish.setVisibility(View.VISIBLE);
+            return;
+        }
+        downloadFlowStarted = true;
+        LauncherManifest manifest = ManifestManager.getInstance().getManifest(this);
+        startDownloadIfEnoughSpace(manifest);
     }
 
     // Ideia 2: avisa ANTES de baixar. Sem espaco livre suficiente, mostra
@@ -194,8 +252,8 @@ public class DataDownloadActivity extends AppCompatActivity implements DataDownl
             layoutActions.setVisibility(View.VISIBLE);
             btnRetry.setVisibility(View.GONE);
             tvStatusMessage.setTextColor(0xFFDFD7EE);
-            LauncherManifest manifest = ManifestManager.getInstance().getManifest(this);
-            startDownloadIfEnoughSpace(manifest);
+            downloadFlowStarted = false;
+            maybeStartDownloadFlow();
         });
 
         btnFinish.setOnClickListener(v -> {
@@ -208,6 +266,9 @@ public class DataDownloadActivity extends AppCompatActivity implements DataDownl
     protected void onResume() {
         super.onResume();
         DataDownloadService.addListener(this);
+        // Voltou das configuracoes de permissao: reavalia (pode encontrar
+        // os dados completos e nao baixar nada).
+        maybeStartDownloadFlow();
     }
 
     @Override

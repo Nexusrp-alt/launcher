@@ -55,7 +55,11 @@ public class MainActivity extends AppCompatActivity {
     public enum GameDataStatus {
         COMPLETE,
         INCOMPLETE,
-        MISSING
+        MISSING,
+        // v1.17: sem permissao de acesso a todos os arquivos, os dados
+        // podem estar inteiros no celular e mesmo assim invisiveis para
+        // o launcher. Isso NUNCA e "baixar de novo": e pedir a permissao.
+        NO_PERMISSION
     }
 
     private TextView tvNickname;
@@ -191,6 +195,13 @@ public class MainActivity extends AppCompatActivity {
 
         // Game Data Download & Card Click
         View.OnClickListener downloadClickListener = v -> {
+            // v1.17: sem permissao, o botao pede a permissao — nunca manda
+            // baixar 1,7 GB por cima de dados que ja estao no celular.
+            if (cachedStatus == GameDataStatus.NO_PERMISSION
+                    || !Utils.hasStoragePermission(MainActivity.this)) {
+                checkStoragePermission();
+                return;
+            }
             startActivity(new Intent(MainActivity.this, DataDownloadActivity.class));
         };
         if (btnDownloadData != null) {
@@ -206,7 +217,9 @@ public class MainActivity extends AppCompatActivity {
         }
         if (cardGameData != null) {
             cardGameData.setOnClickListener(v -> {
-                if (cachedStatus == GameDataStatus.MISSING || cachedStatus == GameDataStatus.INCOMPLETE) {
+                if (cachedStatus == GameDataStatus.NO_PERMISSION) {
+                    checkStoragePermission();
+                } else if (cachedStatus == GameDataStatus.MISSING || cachedStatus == GameDataStatus.INCOMPLETE) {
                     startActivity(new Intent(MainActivity.this, DataDownloadActivity.class));
                 }
             });
@@ -313,7 +326,9 @@ public class MainActivity extends AppCompatActivity {
         dataCheckExecutor.execute(() -> {
             GameDataStatus status = getGameDataStatus();
             cachedStatus = status;
-            cachedIsInterrupted = hasInterruptedInstall(new File(Config.GAME_PATH));
+            // Resto de instalacao antiga nao rebaixa dados completos.
+            cachedIsInterrupted = status != GameDataStatus.COMPLETE
+                    && hasInterruptedInstall(new File(Config.GAME_PATH));
             runOnUiThread(() -> updateGameDataStatusUI(status, cachedIsInterrupted));
         });
     }
@@ -358,24 +373,35 @@ public class MainActivity extends AppCompatActivity {
         String extRoot = "";
         try {
             File ext = Environment.getExternalStorageDirectory();
-            if (ext != null) {
-                extRoot = ext.getAbsolutePath();
-            }
+            if (ext != null) extRoot = ext.getAbsolutePath();
         } catch (Exception ignored) {}
 
+        // v1.17: procura em TODOS os lugares conhecidos e escolhe pela
+        // qualidade dos dados, nao pela ordem da lista. Antes a busca
+        // parava na primeira pasta com 5 subpastas: uma instalacao parcial
+        // em NexusMobile vencia dados completos em outro caminho e o
+        // launcher mandava baixar 1,7 GB de novo. Agora pasta completa
+        // sempre vence parcial, e resto de instalacao interrompida
+        // (.nexus_tmp) nunca rebaixa dados completos.
         String[] candidatePaths = new String[] {
             Config.GAME_PATH,
             "/storage/emulated/0/NexusMobile/",
             "/storage/emulated/0/NexusMobile/files/",
             extRoot.isEmpty() ? "" : extRoot + "/NexusMobile/",
             extRoot.isEmpty() ? "" : extRoot + "/NexusMobile/files/",
+            "/sdcard/NexusMobile/",
+            "/sdcard/NexusMobile/files/",
             "/storage/emulated/0/GTA/",
             "/storage/emulated/0/GTA/files/",
+            "/storage/emulated/0/GTASA/",
+            "/storage/emulated/0/GTASA/files/",
+            "/storage/emulated/0/GTA SA/",
+            "/storage/emulated/0/GTA SA/files/",
             extRoot.isEmpty() ? "" : extRoot + "/Android/data/com.nexus.launcher/files/",
-            extRoot.isEmpty() ? "" : extRoot + "/Android/data/com.nexus.launcher/files/",
-            // Dados que já existem no celular de outro launcher ou do GTA SA original:
-            // SAMP Launcher Unity e GTA San Andreas (Rockstar) — o Nexus usa os
-            // arquivos onde eles já estão, sem precisar copiar nada.
+            extRoot.isEmpty() ? "" : extRoot + "/Android/data/com.glory.game/files/",
+            "/storage/emulated/0/Android/data/com.glory.game/files/",
+            // Dados que ja existem no celular de outro launcher ou do GTA
+            // SA original: reaproveita onde estao, sem copiar nem baixar.
             "/storage/emulated/0/Android/data/com.sampunity.game/files/",
             extRoot.isEmpty() ? "" : extRoot + "/Android/data/com.sampunity.game/files/",
             "/storage/emulated/0/Android/data/com.rockstargames.gtasa/files/",
@@ -386,89 +412,80 @@ public class MainActivity extends AppCompatActivity {
             extRoot.isEmpty() ? "" : extRoot + "/SAMP/files/"
         };
 
-        File selectedDir = null;
-        int maxPresentCount = 0;
-        boolean selectedInterrupted = false;
-
         String[] topFolders = new String[] {"anim", "data", "models", "texdb", "SAMP"};
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        File bestDir = null;
+        String bestPath = null;
+        int bestScore = -1;
+        boolean bestComplete = false;
+        boolean bestInterrupted = false;
 
         for (String p : candidatePaths) {
             if (p == null || p.isEmpty()) continue;
             if (!p.endsWith("/")) p += "/";
+            if (!seen.add(p)) continue;
             File dir = new File(p);
             if (!dir.exists() || !dir.isDirectory()) continue;
 
-            int count = 0;
+            int folderCount = 0;
             for (String folderName : topFolders) {
                 File f = new File(dir, folderName);
                 if (f.exists() && f.isDirectory()) {
                     String[] list = f.list();
-                    if (list != null && list.length > 0) {
-                        count++;
-                    }
+                    if (list != null && list.length > 0) folderCount++;
                 }
             }
-
+            int sentinelCount = countRequiredGameFiles(dir);
+            // SAMP/ e criada pelo launcher: 4 pastas + sentinelas = completo.
+            boolean complete = sentinelCount == 4 && folderCount >= 4;
             boolean interrupted = hasInterruptedInstall(dir);
-
-            // Uma pasta com instalação interrompida NUNCA pode roubar a seleção
-            // de uma pasta limpa com a mesma contagem — só o contrário: uma
-            // pasta limpa desempata contra uma interrompida. Antes, a cláusula
-            // invertida deixava um .nexus_tmp órfão num diretório parcial
-            // (ex.: /GTA/ com 4 pastas) roubar a seleção do NexusMobile com
-            // as mesmas 4 pastas e marcar INCOMPLETO com os dados inteiros.
-            if (count > maxPresentCount
-                    || (count == maxPresentCount && selectedDir == null)
-                    || (!interrupted && count == maxPresentCount && selectedInterrupted)) {
-                maxPresentCount = count;
-                selectedDir = dir;
-                selectedInterrupted = interrupted;
-                Config.setGamePath(p);
-            }
-
-            if (count == 5) {
-                break;
+            // Completo vale muito mais que qualquer parcial; entre iguais,
+            // mais sentinelas/pastas vence; interrompida perde o desempate.
+            int score = (complete ? 10000 : 0) + sentinelCount * 100 + folderCount * 10
+                    + (interrupted ? 0 : 1);
+            if (score > bestScore) {
+                bestScore = score;
+                bestDir = dir;
+                bestPath = p;
+                bestComplete = complete;
+                bestInterrupted = interrupted;
             }
         }
 
-        if (selectedDir == null) {
-            File defaultDir = new File(Config.GAME_PATH);
-            if (hasInterruptedInstall(defaultDir)) {
-                return GameDataStatus.INCOMPLETE;
-            }
-            return GameDataStatus.MISSING;
-        }
-
-        Utils.prepareSampDir(selectedDir.getAbsolutePath());
-
-        // A pasta SAMP acabou de ser criada pelo prepareSampDir — se ela era a
-        // única que faltava, os dados estão completos já nesta verificação.
-        if (maxPresentCount == 4) {
-            File sampDir = new File(selectedDir, "SAMP");
-            if (sampDir.exists() && sampDir.isDirectory()) {
-                maxPresentCount = 5;
-            }
-        }
-
-        if (maxPresentCount == 5) {
-            if (selectedInterrupted) {
-                return GameDataStatus.INCOMPLETE;
-            }
-            // 5 pastas não bastam: sem os arquivos-sentinela (vindos do OBB
-            // de patch, etapa 2) os dados estão incompletos e o jogo fecha
-            // ao entrar — marcar INCOMPLETO em vez de COMPLETO falso.
-            if (!hasRequiredGameFiles(selectedDir)) {
-                return GameDataStatus.INCOMPLETE;
-            }
+        if (bestComplete && bestDir != null) {
+            Config.setGamePath(bestPath);
+            Utils.prepareSampDir(bestDir.getAbsolutePath());
+            Log.i(TAG, "Dados completos reaproveitados em " + bestPath
+                    + (bestInterrupted ? " (resto antigo em .nexus_tmp ignorado)" : ""));
             return GameDataStatus.COMPLETE;
-        } else if (maxPresentCount > 0) {
-            return GameDataStatus.INCOMPLETE;
-        } else {
-            if (selectedInterrupted) {
-                return GameDataStatus.INCOMPLETE;
-            }
-            return GameDataStatus.MISSING;
         }
+
+        // Sem dados completos VISIVEIS e sem permissao de acesso total:
+        // os dados podem estar inteiros e apenas invisiveis (permissao
+        // revogada ao desinstalar/reinstalar com assinatura nova). Pedir
+        // a permissao, nunca baixar por cima.
+        if (context != null && !Utils.hasStoragePermission(context)) {
+            return GameDataStatus.NO_PERMISSION;
+        }
+
+        if (bestDir != null && bestScore > 1) {
+            Config.setGamePath(bestPath);
+            Utils.prepareSampDir(bestDir.getAbsolutePath());
+            return GameDataStatus.INCOMPLETE;
+        }
+        if (hasInterruptedInstall(new File(Config.GAME_PATH))) {
+            return GameDataStatus.INCOMPLETE;
+        }
+        return GameDataStatus.MISSING;
+    }
+
+    private static int countRequiredGameFiles(File dir) {
+        int count = 0;
+        if (fileAtLeast(new File(dir, "anim/ped.ifp"), 1000000L)) count++;
+        if (fileAtLeast(new File(dir, "models/effects.fxp"), 500000L)) count++;
+        if (fileAtLeast(new File(dir, "data/gta.dat"), 1000L)) count++;
+        if (fileAtLeast(new File(dir, "texdb/gta3.img"), 100000000L)) count++;
+        return count;
     }
 
     private void updateGameDataStatusUI(GameDataStatus status, boolean isInterrupted) {
@@ -492,6 +509,13 @@ public class MainActivity extends AppCompatActivity {
                     btnDownloadData.setText("Reparar dados do jogo");
                     btnDownloadData.setVisibility(View.VISIBLE);
                 }
+                break;
+
+            case NO_PERMISSION:
+                ivStatusIcon.setImageResource(R.drawable.ic_data_incomplete);
+                tvStatusDesc.setText("Permissão de arquivos desligada — seus dados continuam no celular, não precisa baixar de novo");
+                btnDownloadData.setText("Permitir acesso aos arquivos");
+                btnDownloadData.setVisibility(View.VISIBLE);
                 break;
 
             case MISSING:
@@ -553,8 +577,13 @@ public class MainActivity extends AppCompatActivity {
     private void checkStoragePermission() {
         if (!Utils.hasStoragePermission(this)) {
             new AlertDialog.Builder(this)
-                .setTitle("Permissão de armazenamento necessária")
-                .setMessage("Para ler os dados do jogo, permita o acesso aos arquivos para o aplicativo.")
+                .setTitle("Seus dados continuam no celular")
+                .setMessage("O Nexus perdeu a permissão de acesso a todos os arquivos "
+                        + "(isso acontece ao desinstalar e instalar de novo). Sem ela, o "
+                        + "launcher não enxerga os dados do jogo que já estão no celular "
+                        + "e parece que sumiram — mas não sumiram e NÃO precisa baixar de novo.\n\n"
+                        + "Toque em Abrir configurações, ative \"Permitir acesso a todos "
+                        + "os arquivos\" para o Nexus e volte: ele encontra os dados sozinho.")
                 .setCancelable(true)
                 .setPositiveButton("Abrir configurações", (dialog, which) -> {
                     try {
