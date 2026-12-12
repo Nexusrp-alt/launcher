@@ -26,7 +26,9 @@ public:
     static std::string sDevTagNick;
 
     void toggleVisibility() { m_showingChat = !m_showingChat; }
-    bool isVisible() const { return m_showingChat && const_cast<Chat*>(this)->visible(); }
+    // Chat apagado (fade) nao consome toque: antes a area invisivel
+    // no topo-esquerda bloqueava camera/botoes e abria teclado do nada.
+    bool isVisible() const { return m_showingChat && m_fadeAlpha > 0.05f && const_cast<Chat*>(this)->visible(); }
 
     bool isKeyboardActive() const { return m_keyboardActive; }
     void setKeyboardActive(bool active) { m_keyboardActive = active; }

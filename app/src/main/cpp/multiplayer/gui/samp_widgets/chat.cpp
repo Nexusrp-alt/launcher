@@ -451,7 +451,18 @@ void Chat::draw(ImGuiRenderer* renderer)
     ImGui::GetStyle().Alpha = oldAlpha * m_fadeAlpha;
 
     ImVec2 pos = absolutePosition();
-    ImVec2 sz = size();
+    ImVec2 sz = size();    // v1.18: fundo escuro translucido atras das linhas (legivel sobre
+    // ceu/rua clara, sem cobrir o centro: so a caixa do chat no
+    // topo-esquerda). Acompanha o fade.
+    {
+        int bgAlpha = (int)(115.0f * m_fadeAlpha);
+        if (bgAlpha > 0) {
+            renderer->drawRoundedRect(ImVec2(pos.x - 4.0f, pos.y - 4.0f),
+                                      ImVec2(pos.x + sz.x + 4.0f, pos.y + sz.y + 4.0f),
+                                      ImColor(10, 8, 18, bgAlpha), 10.0f, true);
+        }
+    }
+
     float fontSize = UISettings::chatFontSize();
     float lineHeight = fontSize * 1.35f;
     if (lineHeight < 16.0f) lineHeight = 16.0f;
@@ -491,7 +502,7 @@ void Chat::draw(ImGuiRenderer* renderer)
         renderer->drawRoundedRect(m_pillMin, m_pillMax, ImColor(18, 16, 26, 220), pillH * 0.5f, true);
         renderer->drawRoundedRect(m_pillMin, m_pillMax, ImColor(218, 165, 32, 230), pillH * 0.5f, false, 1.5f);
 
-        const char* pillText = "▼ جدیدترین پیام‌ها";
+        const char* pillText = "mensagens novas";
         float pillFontSize = 13.0f;
         ImVec2 textSz = renderer->calculateTextSize(pillText, pillFontSize);
         ImVec2 textPos(m_pillMin.x + (pillW - textSz.x) * 0.5f, m_pillMin.y + (pillH - textSz.y) * 0.5f);
