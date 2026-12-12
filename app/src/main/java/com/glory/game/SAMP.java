@@ -133,9 +133,13 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
         final String leftBtnText = new String(bArr3, StandardCharsets.UTF_8);
         final String rightBtnText = new String(bArr4, StandardCharsets.UTF_8);
         runOnUiThread(() -> {
-            if (mDialog != null) {
-                this.mDialog.show(dialogId, dialogTypeId, caption, content, leftBtnText, rightBtnText);
+            if (mDialog == null) return;
+            // dialogid -1 = servidor fechando: esconde, nao abre em branco.
+            if (dialogId < 0) {
+                mDialog.Hide();
+                return;
             }
+            this.mDialog.show(dialogId, dialogTypeId, caption, content, leftBtnText, rightBtnText);
         });
     }
 
