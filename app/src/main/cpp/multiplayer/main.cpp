@@ -1102,6 +1102,17 @@ extern "C" void CheckWannaOpenMap() {
 
         OpenMobileMap();
 
+        // v1.18: /config do toque no mapa sai daqui, num lugar so, com
+        // debounce. Antes o Java mandava /config E o nativo abria o
+        // mapa: no HUD classico (sem camada Java) nao abria config, e
+        // toque duplo podia empilhar dois dialogos.
+        static uint32_t s_lastMapConfigTick = 0;
+        uint32_t now = GetTickCount();
+        if (pNetGame && now - s_lastMapConfigTick >= 900) {
+            s_lastMapConfigTick = now;
+            pNetGame->SendChatCommand("/config");
+        }
+
     }
 
 }
