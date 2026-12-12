@@ -145,8 +145,11 @@ public class CustomKeyboard {
 
     public void onHeightChanged(int height)
     {
-        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) mInputLayout.getLayoutParams();
-        params.setMargins(0, 0 , 0, height);
+        // O pai e ConstraintLayout: cast direto para FrameLayout.LayoutParams
+        // lancava ClassCastException quando o teclado abria/fechava.
+        android.view.ViewGroup.MarginLayoutParams params =
+                (android.view.ViewGroup.MarginLayoutParams) mInputLayout.getLayoutParams();
+        params.setMargins(0, 0, 0, height);
         mInputLayout.setLayoutParams(params);
     }
 

@@ -702,20 +702,8 @@ public class Hud {
             Log.e("HUD", "nativeOpenMap link error", e);
         }
 
-        // Nexus: apertar no mapa tambem abre as configuracoes do Nexus
-        // por cima do mapa do GTA. Ao fechar o dialogo, o jogador
-        // continua no mapa. Mesmo mecanismo dos botoes do HUD
-        // (menu = /menu, inventario = /inventario, ajuda = /ajuda).
-        try {
-            byte[] commandBytes = "/config".getBytes();
-            if (nvActivity != null) {
-                nvActivity.sendCommand(commandBytes);
-            } else if (NvEventQueueActivity.getInstance() != null) {
-                NvEventQueueActivity.getInstance().sendCommand(commandBytes);
-            }
-        } catch (Exception e) {
-            Log.e("HUD", "Error sending /config from radar touch", e);
-        }
+        // v1.18: o /config e enviado pelo nativo (CheckWannaOpenMap,
+        // com debounce) -- vale nos dois HUDs e nao duplica.
     }
 
 
@@ -1005,7 +993,7 @@ public class Hud {
     public void applyChatHud() {
         float posX = isClassicHud() ? 0.17f : 0.015f;
         float posY = 0.025f;
-        float widthPercent = (hudScaleX[HUD_CHAT] > 0f) ? (hudScaleX[HUD_CHAT] / 100f) : (isClassicHud() ? 0.55f : 0.45f);
+        float widthPercent = (hudScaleX[HUD_CHAT] > 0f) ? (hudScaleX[HUD_CHAT] / 100f) : (isClassicHud() ? 0.50f : 0.42f);
         float fontSize = (hudSensitivity[HUD_CHAT] > 0f) ? hudSensitivity[HUD_CHAT] : 20f;
 
         if (widthPercent < 0.25f) widthPercent = 0.25f;
@@ -1014,7 +1002,7 @@ public class Hud {
         if (fontSize > 36f) fontSize = 36f;
 
         try {
-            setNativeChatConfig(posX, posY, widthPercent, 0, fontSize);
+            setNativeChatConfig(posX, posY, widthPercent, 7, fontSize);
         } catch (Throwable ignored) {}
     }
     private void applyHealthTextHud() {
@@ -1509,7 +1497,7 @@ public class Hud {
             } else {
                 main_hud.setVisibility(View.VISIBLE);
                 updateRadarToCircleFrame();
-                setNativeChatConfig(0.015f, 0.025f, 0.45f, 8, 20.0f);
+                setNativeChatConfig(0.015f, 0.025f, 0.42f, 7, 20.0f);
                 applyAllHudElements();
             }
             Log.d("HUD", "HUD shown (isClassic=" + classic + ")");
