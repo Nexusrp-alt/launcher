@@ -41,6 +41,34 @@ public class GameLaunchHelper {
         // dados parciais (ex.: só o OBB principal extraído) faz o SAMP
         // fechar ao entrar. O diálogo leva ao download, que retoma.
         MainActivity.GameDataStatus status = MainActivity.evaluateGameDataStatus(activity);
+        // v1.17: permissao revogada nao e dado perdido. Fluxo em portugues
+        // pedindo a permissao de novo, SEM botao de baixar.
+        if (status == MainActivity.GameDataStatus.NO_PERMISSION) {
+            new AlertDialog.Builder(activity)
+                .setTitle("Seus dados continuam no celular")
+                .setMessage("O Nexus perdeu a permissão de acesso a todos os arquivos "
+                        + "(acontece ao desinstalar e instalar de novo). Os dados do jogo "
+                        + "continuam no celular, só estão invisíveis para o launcher.\n\n"
+                        + "Ative \"Permitir acesso a todos os arquivos\" para o Nexus e "
+                        + "volte: ele encontra os dados sozinho, sem baixar nada de novo.")
+                .setPositiveButton("Abrir permissões", (dialog, which) -> {
+                    try {
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                            android.content.Intent intent = new android.content.Intent(
+                                    android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
+                            intent.setData(android.net.Uri.parse("package:" + activity.getPackageName()));
+                            activity.startActivity(intent);
+                        } else {
+                            activity.startActivity(new android.content.Intent(
+                                    android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    android.net.Uri.parse("package:" + activity.getPackageName())));
+                        }
+                    } catch (Exception ignored) {}
+                })
+                .setNegativeButton("Cancelar", null)
+                .show();
+            return;
+        }
         if (status == MainActivity.GameDataStatus.MISSING
                 || status == MainActivity.GameDataStatus.INCOMPLETE) {
             new AlertDialog.Builder(activity)
