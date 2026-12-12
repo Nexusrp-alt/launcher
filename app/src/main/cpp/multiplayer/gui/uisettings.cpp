@@ -199,6 +199,9 @@ void UISettings::UpdateChatConfig(float xPercent, float yPercent, float widthPer
 	m_chatPos = ImVec2(display_size.x * m_chatPosNorm.x, display_size.y * m_chatPosNorm.y);
 	m_chatSize.x = display_size.x * m_chatWidthNorm;
 	if (m_chatSize.x < 360.0f) m_chatSize.x = 360.0f;
+	// v1.18: chat nunca passa de 46% da largura (nao invade o centro
+	// nem os avisos/textdraws do servidor no topo-direita).
+	if (m_chatSize.x > display_size.x * 0.46f) m_chatSize.x = display_size.x * 0.46f;
 
 	float lineHeight = m_chatFontSize * 1.35f;
 	if (lineHeight < 16.0f) lineHeight = 16.0f;
@@ -208,7 +211,7 @@ void UISettings::UpdateChatConfig(float xPercent, float yPercent, float widthPer
 	// e as linhas saiam de uma altura fixa de 35% da tela.
 	int visibleLines = lines;
 	if (visibleLines < 4 || visibleLines > 15) {
-		float targetHeight = display_size.y * 0.35f;
+		float targetHeight = display_size.y * 0.30f;
 		visibleLines = (int)(targetHeight / lineHeight);
 		if (visibleLines < 5) visibleLines = 5;
 		if (visibleLines > 15) visibleLines = 15;

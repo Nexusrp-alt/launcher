@@ -881,29 +881,19 @@ static ImVec4 s_keysWindowRect = ImVec4(0.0f, 0.0f, 0.0f, 0.0f);
 
 
 bool UI::isKeysWindowHovered(const ImVec2& pos)
-
-
-
 {
-
-
-
     if (!visible()) return false;
-
-
-
-    if (!IsClassicHudMode()) return false;
-
-
-
-    return (pos.x >= s_keysWindowRect.x && pos.x <= s_keysWindowRect.z &&
-
-
-
-            pos.y >= s_keysWindowRect.y && pos.y <= s_keysWindowRect.w);
-
-
-
+    // v1.18 (bug raiz): aqui havia "if (!IsClassicHudMode()) return false",
+    // ou seja, no HUD Nexus (o padrao) a fileira >>/Alt/MENU/CONFIG/CELULAR
+    // nunca era reconhecida como tocada: o toque vazava para o GTA (camera
+    // girava junto) e, com outro dedo no joystick/camera, o botao nem
+    // registrava -- era o "botao nao funciona" do teste. A fileira existe
+    // nos dois modos, entao o reconhecimento vale nos dois. Area de toque
+    // acolchoada 14px alem do desenho em cada lado (dedo > pixel).
+    if (s_keysWindowRect.z <= s_keysWindowRect.x) return false;
+    const float pad = 14.0f;
+    return (pos.x >= s_keysWindowRect.x - pad && pos.x <= s_keysWindowRect.z + pad &&
+            pos.y >= s_keysWindowRect.y - pad && pos.y <= s_keysWindowRect.w + pad);
 }
 
 
@@ -953,10 +943,10 @@ bool UI::OnTouchEvent(int type, int num, int x, int y)
 
 
             bool isKeysHit = isKeysWindowHovered(ImVec2(x, y));
-
-
-
-            if (isKeysHit || s_iActiveImGuiPointer == -1)
+            // v1.18: so o toque NA fileira vira mouse do ImGui. Antes
+            // qualquer primeiro dedo (joystick/camera) tomava o ponteiro
+            // e o segundo dedo em CONFIG/CELULAR era ignorado.
+            if (isKeysHit && s_iActiveImGuiPointer == -1)
 
 
 
@@ -1000,7 +990,7 @@ bool UI::OnTouchEvent(int type, int num, int x, int y)
 
 
 
-            if (s_iActiveImGuiPointer == num || s_iActiveImGuiPointer == -1)
+            if (s_iActiveImGuiPointer == num)
 
 
 
@@ -1044,7 +1034,7 @@ bool UI::OnTouchEvent(int type, int num, int x, int y)
 
 
 
-            if (s_iActiveImGuiPointer == num || s_iActiveImGuiPointer == -1)
+            if (s_iActiveImGuiPointer == num)
 
 
 
@@ -1674,24 +1664,33 @@ void UI::ShowSpeed(){
 
 void UI::renderKeys()
 {
+    // v1.18: retangulo de toque zerado a cada frame antes de qualquer
+    // saida -- fileira escondida (dialogo/teclado) nao deixa area
+    // fantasma consumindo toque onde ela estava.
+    s_keysWindowRect = ImVec4(0.0f, 0.0f, 0.0f, 0.0f);
     if (!pNetGame) return;
     if (m_dialog && m_dialog->visible()) return;
     // v1.16: a fileira some com dialogo Java (login/menus), teclado ou
     // chat aberto -- antes ela ficava clicavel ao lado do login.
+    // v1.18: m_chat->active() e a flag generica de Widget (nunca ligada
+    // no chat); quem sabe se esta digitando e isKeyboardActive().
     if (g_bNexusJavaDialogVisible) return;
     if (m_keyboard && m_keyboard->visible()) return;
-    if (m_chat && m_chat->active()) return;
+    if (m_chat && m_chat->isKeyboardActive()) return;
     if (pGame && !pGame->IsToggledHUDElement(HUD_ELEMENT_BUTTONS)) return;
 
     ImGuiIO& io = ImGui::GetIO();
-    float baseH = IsClassicHudMode() ? 44.0f : 50.0f;
-    float btnH = ScaleY(baseH);
-    if (btnH < 38.0f) btnH = 38.0f;
-    float btnW = btnH * 1.35f;
+    // v1.18: altura de dedo de verdade (~8,5% da altura da tela, min
+    // 46px). Antes ScaleY(50) dava 33px em 720p (minimo 38) com fonte
+    // efetiva de ~34px: texto espremido/cortado e alvo menor que o dedo.
+    float btnH = io.DisplaySize.y * 0.085f;
+    if (btnH < 46.0f) btnH = 46.0f;
+    if (btnH > 96.0f) btnH = 96.0f;
+    float btnW = btnH * 1.30f;
     ImVec2 vecButSize = ImVec2(btnW, btnH);
 
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(2.0f, 2.0f));
-    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(ScaleX(14.0f), 0.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(ScaleX(12.0f), ScaleY(8.0f)));
     ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, ScaleY(5.0f));
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(0.0f, 0.0f));
 
@@ -1704,7 +1703,11 @@ void UI::renderKeys()
     ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
     ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
 
-    float keysPosY = std::max(io.DisplaySize.y * 0.33f, UISettings::chatPos().y + UISettings::chatSize().y + ScaleY(10.0f));
+    // Fileira sempre ABAIXO do chat (nunca sobre ele) e acima do meio
+    // da tela: chat ocupa o topo-esquerda, centro livre.
+    float keysPosY = UISettings::chatPos().y + UISettings::chatSize().y + ScaleY(10.0f);
+    if (keysPosY < io.DisplaySize.y * 0.30f) keysPosY = io.DisplaySize.y * 0.30f;
+    if (keysPosY > io.DisplaySize.y * 0.44f) keysPosY = io.DisplaySize.y * 0.44f;
     float keysPosX = UISettings::chatPos().x;
     ImGui::SetNextWindowPos(ImVec2(keysPosX, keysPosY), ImGuiCond_Always);
     ImGui::Begin("###keys", nullptr,
@@ -1713,7 +1716,15 @@ void UI::renderKeys()
         ImGuiWindowFlags_NoScrollbar |
         ImGuiWindowFlags_NoSavedSettings |
         ImGuiWindowFlags_AlwaysAutoResize);
-    ImGui::SetWindowFontScale(0.80f);
+    // Fonte proporcional ao botao (texto ~42% da altura): cabe inteiro
+    // em qualquer resolucao, sem cortar em cima/embaixo.
+    {
+        float fonteBase = UISettings::fontSize();
+        float escala = (fonteBase > 1.0f) ? (btnH * 0.42f / fonteBase) : 0.80f;
+        if (escala < 0.45f) escala = 0.45f;
+        if (escala > 1.30f) escala = 1.30f;
+        ImGui::SetWindowFontScale(escala);
+    }
 
     // v1.16: largura MEDIDA pelo texto real da fonte em uso. Antes a
     // largura era multiplo fixo da altura (CONFIG=2,09x a altura) e a
@@ -1726,6 +1737,7 @@ void UI::renderKeys()
     };
     const float wToggle  = nexusLargura(">>", btnW);
     const float wAlt     = nexusLargura("Alt", btnW);
+    const float wMenu    = nexusLargura("MENU", btnW * 1.30f);
     const float wConfig  = nexusLargura("CONFIG", btnW * 1.55f);
     const float wCelular = nexusLargura("CELULAR", btnW * 1.85f);
 
@@ -1763,6 +1775,21 @@ void UI::renderKeys()
                     LocalPlayerKeys.bKeys[ePadKeys::KEY_FIRE] = true;
                 }
             }
+        }
+    }
+
+    // Nexus MENU button: o botao de menu do HUD Java estava visibility=gone
+    // no layout (morto/invisivel); o /menu agora tem botao de verdade na
+    // fileira, sempre visivel, mesmo caminho do CONFIG.
+    ImGui::SameLine();
+    static uint32_t s_lastMenuTick = 0;
+    if (ImGui::Button("MENU", ImVec2(wMenu, btnH)))
+    {
+        uint32_t now = GetTickCount();
+        if (now - s_lastMenuTick >= 700)
+        {
+            s_lastMenuTick = now;
+            pNetGame->SendChatCommand("/menu");
         }
     }
 
@@ -1869,14 +1896,39 @@ void UI::renderKeys()
         }
     }
 
-    // 5. Expandable buttons Tab, Y, N, H (pure SA-MP keys, debounced 400ms)
+    // 5. Expandable row (segunda fileira, sem estourar a largura nem
+    // cobrir o centro): F/Y de interacao (o F nao existia em lugar
+    // nenhum -- so no painel legado desligado), Tab/N/H e os comandos
+    // /inventario e /ajuda, cujos botoes do HUD Java estavam gone.
     if (m_bKeysStatus)
     {
+        static uint32_t s_lastFTick = 0;
         static uint32_t s_lastTabTick = 0;
         static uint32_t s_lastYTick = 0;
         static uint32_t s_lastNTick = 0;
         static uint32_t s_lastHTick = 0;
+        static uint32_t s_lastInvTick = 0;
+        static uint32_t s_lastAjudaTick = 0;
         uint32_t now = GetTickCount();
+
+        if (ImGui::Button("F", vecButSize))
+        {
+            if (now - s_lastFTick >= 400)
+            {
+                s_lastFTick = now;
+                LocalPlayerKeys.bKeys[ePadKeys::KEY_SECONDARY_ATTACK] = true;
+            }
+        }
+
+        ImGui::SameLine();
+        if (ImGui::Button("Y", vecButSize))
+        {
+            if (now - s_lastYTick >= 400)
+            {
+                s_lastYTick = now;
+                LocalPlayerKeys.bKeys[ePadKeys::KEY_YES] = true;
+            }
+        }
 
         ImGui::SameLine();
         if (ImGui::Button("Tab", vecButSize))
@@ -1889,16 +1941,6 @@ void UI::renderKeys()
                     if (tab->visible()) tab->hide();
                     else tab->show();
                 }
-            }
-        }
-
-        ImGui::SameLine();
-        if (ImGui::Button("Y", vecButSize))
-        {
-            if (now - s_lastYTick >= 400)
-            {
-                s_lastYTick = now;
-                LocalPlayerKeys.bKeys[ePadKeys::KEY_YES] = true;
             }
         }
 
@@ -1919,6 +1961,26 @@ void UI::renderKeys()
             {
                 s_lastHTick = now;
                 LocalPlayerKeys.bKeys[ePadKeys::KEY_CTRL_BACK] = true;
+            }
+        }
+
+        ImGui::SameLine();
+        if (ImGui::Button("INV", ImVec2(nexusLargura("INV", btnW), btnH)))
+        {
+            if (now - s_lastInvTick >= 700)
+            {
+                s_lastInvTick = now;
+                pNetGame->SendChatCommand("/inventario");
+            }
+        }
+
+        ImGui::SameLine();
+        if (ImGui::Button("AJUDA", ImVec2(nexusLargura("AJUDA", btnW * 1.45f), btnH)))
+        {
+            if (now - s_lastAjudaTick >= 700)
+            {
+                s_lastAjudaTick = now;
+                pNetGame->SendChatCommand("/ajuda");
             }
         }
     }
