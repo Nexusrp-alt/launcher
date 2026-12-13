@@ -303,7 +303,13 @@ void ShowHud()
 
     if (!pJavaWrapper) return;
 
-    pGame->DisplayHUD(false);
+    // v1.19 (FPS): DisplayHUD a cada frame era chamada nativa
+    // desnecessaria 60x/s; reaplica a cada 30 frames (se o GTA
+    // religar o HUD classico, ele some de novo em meio segundo).
+    {
+        static int s_frameHud = 0;
+        if ((s_frameHud++ % 30) == 0) pGame->DisplayHUD(false);
+    }
 
     // v1.16 (FPS): ShowHud roda a cada frame e chamava o Java (JNI +
     // redesenho de TextViews) 60x por segundo mesmo sem nada mudar.
@@ -775,21 +781,39 @@ void Render2dStuff()
             w->m_RectPaddedScreen = w->m_RectScreen;
         };
 
-        const CRGBA cianoNexus(0, 229, 255, 255);
-        const CRGBA violetaNexus(190, 90, 255, 255);
-        const CRGBA branco(255, 255, 255, 255);
+        // v1.19 (teste 2026-12-13, "impossivel jogar"): no video os
+        // pedais de veiculo (acelerar ciano, freio roxo, freio de mao
+        // pneu) eram desenhados A PE por cima de correr/atirar, o
+        // boneco de correr cortava no rodape, a mira cobria o dinheiro
+        // e o joystick era uma caixa preta gigante. Causas: (1) ninguem
+        // escondia os widgets do modo errado -- o hook de SetEnabled
+        // so age quando o GTA chama, e o desenho continua se o widget
+        // ja estava ligado; (2) cores opacas alpha 255; (3) mira no
+        // mesmo canto do radar/dinheiro/TAB do HUD Java.
+        // Correcao: a cada frame, widget do modo errado e ESTACIONADO
+        // fora da tela (mesmo mecanismo do dialogo; nao mexe no
+        // m_bEnabled, entao ao trocar de modo a posicao volta sozinha
+        // no frame seguinte e o GTA continua dono de ligar/desligar).
+        // Icones brancos translucidos como no launcher de referencia
+        // (ergonomia, sem copiar arte/codigo de terceiros).
+        const CRGBA icone(255, 255, 255, 185);
+        const CRGBA iconeForte(255, 255, 255, 220);
+        const CRGBA iconeFraco(255, 255, 255, 140);
 
-        // Mirar: alvo grande na direita, acima do atirar.
-        nexusBotao(WidgetIDs::WIDGET_ENTER_TARGETING, 0.905f, 150.0f, 40.0f, cianoNexus);
-        nexusBotao(WidgetIDs::WIDGET_EXIT_TARGETING,  0.905f, 150.0f, 40.0f, cianoNexus);
+        CPlayerPed* pPedLocal = pGame ? pGame->FindPlayerPed() : nullptr;
+        const bool emVeiculo = pPedLocal && pPedLocal->IsInVehicle();
 
-        // Atirar: bala no meio-direita, onde o polegar alcanca sem
-        // cobrir o correr. Posicao/tamanho do editor de HUD valem
-        // quando o jogador personalizou (x em 1920, y em 1080).
+        // Mirar: abaixo do cluster radar/dinheiro/TAB (que ocupa o
+        // topo-direita ate ~y162), a esquerda da camera.
+        nexusBotao(WidgetIDs::WIDGET_ENTER_TARGETING, 0.845f, 205.0f, 32.0f, icone);
+        nexusBotao(WidgetIDs::WIDGET_EXIT_TARGETING,  0.845f, 205.0f, 32.0f, icone);
+
+        // Atirar: meio-direita do arco. Posicao/tamanho do editor de
+        // HUD valem quando o jogador personalizou (x em 1920, y 1080).
         {
-            float xFrac = 0.790f;
-            float y448 = 262.0f;
-            float raio = 42.0f;
+            float xFrac = 0.835f;
+            float y448 = 300.0f;
+            float raio = 38.0f;
             bool aplicar = true;
             if (pSettings) {
                 float tam = pSettings->Get().fButtonAttackSize;
@@ -797,7 +821,7 @@ void Render2dStuff()
                     float fator = tam / 100.0f;
                     if (fator < 0.6f) fator = 0.6f;
                     if (fator > 1.8f) fator = 1.8f;
-                    raio = 42.0f * fator;
+                    raio = 38.0f * fator;
                 }
                 float ex = pSettings->Get().fButtonAttackX;
                 float ey = pSettings->Get().fButtonAttackY;
@@ -810,48 +834,75 @@ void Render2dStuff()
                 if (pSettings->Get().iButtonAttackNew == 0) aplicar = false;
             }
             if (aplicar)
-                nexusBotao(WidgetIDs::WIDGET_ATTACK, xFrac, y448, raio, violetaNexus);
+                nexusBotao(WidgetIDs::WIDGET_ATTACK, xFrac, y448, raio, iconeForte);
         }
 
-        // Correr: boneco maior de todos, canto inferior direito, inteiro
-        // na tela (v1.16: y 372->358 e margem maior; cortava no rodape).
-        // WIDGET_SPRINT e WIDGET_BUTTON_SWIM dividem o mesmo lugar: o
-        // v1.14 so movia o BUTTON_SPRINT e o outro widget desenhava o
-        // circulo vazio/cortado no canto.
-        nexusBotao(WidgetIDs::WIDGET_BUTTON_SPRINT, 0.895f, 358.0f, 44.0f, cianoNexus);
-        nexusBotao(WidgetIDs::WIDGET_SPRINT, 0.895f, 358.0f, 44.0f, cianoNexus);
-        nexusBotao(WidgetIDs::WIDGET_BUTTON_SWIM, 0.895f, 358.0f, 44.0f, cianoNexus);
-        // Agachar: icone proprio do GTA, menor, a esquerda do correr --
-        // era o circulo vazio sem icone do canto inferior direito.
-        nexusBotao(WidgetIDs::WIDGET_BUTTON_CROUCH, 0.685f, 372.0f, 30.0f, branco);
+        // Correr/nadar: canto inferior direito, inteiro na tela
+        // (378+40=418 < 430). BUTTON_SPRINT, SPRINT (regiao) e SWIM
+        // no mesmo lugar.
+        nexusBotao(WidgetIDs::WIDGET_BUTTON_SPRINT, 0.915f, 378.0f, 40.0f, iconeForte);
+        nexusBotao(WidgetIDs::WIDGET_SPRINT, 0.915f, 378.0f, 40.0f, iconeForte);
+        nexusBotao(WidgetIDs::WIDGET_BUTTON_SWIM, 0.915f, 378.0f, 40.0f, iconeForte);
+        nexusBotao(WidgetIDs::WIDGET_BUTTON_DIVE, 0.745f, 385.0f, 30.0f, icone);
+        // Agachar: a esquerda do correr, sem embolar com atirar.
+        nexusBotao(WidgetIDs::WIDGET_BUTTON_CROUCH, 0.745f, 385.0f, 30.0f, icone);
 
-        // Camera: pequena, entre mirar e correr, sem embolar nem cortar
-        // na borda (v1.16: 0,962->0,940 da largura, raio 24->26).
-        nexusBotao(WidgetIDs::WIDGET_CAM_TOGGLE, 0.950f, 215.0f, 24.0f, branco);
+        // Camera e entrar/sair: coluna da borda direita, abaixo do TAB.
+        nexusBotao(WidgetIDs::WIDGET_CAM_TOGGLE, 0.945f, 205.0f, 22.0f, iconeFraco);
+        nexusBotao(WidgetIDs::WIDGET_ENTER_CAR, 0.945f, 275.0f, 24.0f, icone);
 
-        // Entrar/sair do veiculo (v1.18): nunca era reposicionado -- ficava
-        // na posicao do cfg (607,246 em 640) por cima da camera/mira.
-        // Agora no arco, entre camera e correr, sem sobrepor nenhum.
-        nexusBotao(WidgetIDs::WIDGET_ENTER_CAR, 0.950f, 300.0f, 26.0f, branco);
+        // Veiculo: mesmo arco (acelerar onde corre, freio onde
+        // agacha, mao onde atira, buzina onde mira, direcao no
+        // lugar do joystick).
+        nexusBotao(WidgetIDs::WIDGET_ACCELERATE, 0.915f, 378.0f, 40.0f, iconeForte);
+        nexusBotao(WidgetIDs::WIDGET_BRAKE, 0.745f, 385.0f, 34.0f, icone);
+        nexusBotao(WidgetIDs::WIDGET_VEHICLE_STEER_LEFT, 0.070f, 378.0f, 34.0f, icone);
+        nexusBotao(WidgetIDs::WIDGET_VEHICLE_STEER_RIGHT, 0.190f, 378.0f, 34.0f, icone);
+        nexusBotao(WidgetIDs::WIDGET_HORN, 0.845f, 205.0f, 28.0f, iconeFraco);
+        nexusBotao(WidgetIDs::WIDGET_HANDBRAKE, 0.835f, 300.0f, 34.0f, icone);
+        nexusBotao(WidgetIDs::WIDGET_CAR_SHOOT, 0.835f, 300.0f, 34.0f, icone);
 
-        // Veiculo (v1.18): acelerar/freio/direcao/buzina/freio de mao
-        // tambem nunca eram reposicionados (cfg antigo, fora do arco e
-        // brigando com correr/atirar). Mesmo arco do polegar: acelerar
-        // onde fica o correr, freio onde fica o agachar, direcao no
-        // lugar do joystick, buzina onde fica a mira, mao onde atira.
-        nexusBotao(WidgetIDs::WIDGET_ACCELERATE, 0.895f, 358.0f, 44.0f, cianoNexus);
-        nexusBotao(WidgetIDs::WIDGET_BRAKE, 0.760f, 366.0f, 38.0f, violetaNexus);
-        nexusBotao(WidgetIDs::WIDGET_VEHICLE_STEER_LEFT, 0.070f, 358.0f, 36.0f, branco);
-        nexusBotao(WidgetIDs::WIDGET_VEHICLE_STEER_RIGHT, 0.190f, 358.0f, 36.0f, branco);
-        nexusBotao(WidgetIDs::WIDGET_HORN, 0.905f, 150.0f, 32.0f, branco);
-        nexusBotao(WidgetIDs::WIDGET_HANDBRAKE, 0.790f, 262.0f, 36.0f, branco);
+        // Joystick: regiao de toque INVISIVEL (alpha 0 -- era a caixa
+        // preta gigante do video) e circulo faint como na referencia.
+        nexusRegiao(WidgetIDs::WIDGET_PED_MOVE, 0.115f, 365.0f, 70.0f, 58.0f);
+        if (auto w = CTouchInterface::m_pWidgets[WidgetIDs::WIDGET_PED_MOVE])
+            w->m_Color = CRGBA(255, 255, 255, 0);
+        nexusBotao(WidgetIDs::WIDGET_THUMB_CIRCLE, 0.115f, 365.0f, 50.0f, iconeFraco);
 
-        // Joystick (v1.16): tamanho/alcance sensatos. Antes a regiao era
-        // 120x100 e o circulo 80 de raio (36% da altura) com a bolinha
-        // saindo do circulo. Agora circulo de 54 e regiao 64x54: a
-        // bolinha fica dentro e o canto inferior esquerdo respira.
-        nexusRegiao(WidgetIDs::WIDGET_PED_MOVE, 0.115f, 356.0f, 64.0f, 54.0f);
-        nexusBotao(WidgetIDs::WIDGET_THUMB_CIRCLE, 0.115f, 356.0f, 54.0f, branco);
+        // Widgets sem uso no Nexus (troca de arma e pelo HUD Java,
+        // telefone e o CELULAR): estacionados sempre, para nao
+        // desenharem icone solto por cima do arco.
+        nexusEsconder(WidgetIDs::WIDGET_SWAP_WEAPONS);
+        nexusEsconder(WidgetIDs::WIDGET_PHONE);
+        nexusEsconder(WidgetIDs::WIDGET_VC_SHOOT);
+        nexusEsconder(WidgetIDs::WIDGET_VC_SHOOT_ALT);
+
+        if (!emVeiculo) {
+            // A PE: nenhum pedal/buzina/direcao desenhado nem tocavel.
+            nexusEsconder(WidgetIDs::WIDGET_ACCELERATE);
+            nexusEsconder(WidgetIDs::WIDGET_BRAKE);
+            nexusEsconder(WidgetIDs::WIDGET_HANDBRAKE);
+            nexusEsconder(WidgetIDs::WIDGET_HORN);
+            nexusEsconder(WidgetIDs::WIDGET_CAR_SHOOT);
+            nexusEsconder(WidgetIDs::WIDGET_VEHICLE_STEER_LEFT);
+            nexusEsconder(WidgetIDs::WIDGET_VEHICLE_STEER_RIGHT);
+            nexusEsconder(WidgetIDs::WIDGET_VEHICLE_SHOOT_LEFT);
+            nexusEsconder(WidgetIDs::WIDGET_VEHICLE_SHOOT_RIGHT);
+            nexusEsconder(WidgetIDs::WIDGET_NITRO);
+            nexusEsconder(WidgetIDs::WIDGET_HYDRAULICS);
+        } else {
+            // NO VEICULO: nenhum botao a pe desenhado nem tocavel.
+            nexusEsconder(WidgetIDs::WIDGET_ENTER_TARGETING);
+            nexusEsconder(WidgetIDs::WIDGET_EXIT_TARGETING);
+            nexusEsconder(WidgetIDs::WIDGET_ATTACK);
+            nexusEsconder(WidgetIDs::WIDGET_BUTTON_SPRINT);
+            nexusEsconder(WidgetIDs::WIDGET_SPRINT);
+            nexusEsconder(WidgetIDs::WIDGET_BUTTON_SWIM);
+            nexusEsconder(WidgetIDs::WIDGET_BUTTON_DIVE);
+            nexusEsconder(WidgetIDs::WIDGET_BUTTON_CROUCH);
+            nexusEsconder(WidgetIDs::WIDGET_PED_MOVE);
+            nexusEsconder(WidgetIDs::WIDGET_THUMB_CIRCLE);
+        }
 
         if (esconderBotoes) {
             nexusEsconder(WidgetIDs::WIDGET_ENTER_TARGETING);
@@ -860,6 +911,7 @@ void Render2dStuff()
             nexusEsconder(WidgetIDs::WIDGET_BUTTON_SPRINT);
             nexusEsconder(WidgetIDs::WIDGET_SPRINT);
             nexusEsconder(WidgetIDs::WIDGET_BUTTON_SWIM);
+            nexusEsconder(WidgetIDs::WIDGET_BUTTON_DIVE);
             nexusEsconder(WidgetIDs::WIDGET_BUTTON_CROUCH);
             nexusEsconder(WidgetIDs::WIDGET_CAM_TOGGLE);
             nexusEsconder(WidgetIDs::WIDGET_PED_MOVE);
@@ -871,6 +923,7 @@ void Render2dStuff()
             nexusEsconder(WidgetIDs::WIDGET_VEHICLE_STEER_RIGHT);
             nexusEsconder(WidgetIDs::WIDGET_HORN);
             nexusEsconder(WidgetIDs::WIDGET_HANDBRAKE);
+            nexusEsconder(WidgetIDs::WIDGET_CAR_SHOOT);
         }
 
     }
