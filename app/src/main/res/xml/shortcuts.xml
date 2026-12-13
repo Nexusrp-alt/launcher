@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v1.22 L4: atalho ao segurar o icone do Nexus. Abre a SplashActivity
+     (activity principal) com a action PLAY_NOW; ela repassa para a tela
+     inicial, que dispara o mesmo fluxo do botao JOGAR com todas as
+     verificacoes (permissao, dados do jogo e nickname). -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="entrar_no_nexus"
+        android:shortcutLongLabel="@string/shortcut_play_long"
+        android:shortcutShortLabel="@string/shortcut_play_short">
+        <intent
+            android:action="com.nexus.launcher.PLAY_NOW"
+            android:targetClass="com.glory.launcher.activities.SplashActivity"
+            android:targetPackage="com.nexus.launcher" />
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+</shortcuts>
