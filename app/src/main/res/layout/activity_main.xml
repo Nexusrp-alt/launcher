@@ -323,6 +323,20 @@
             android:text="@string/home_share_friend"
             android:textColor="@color/text_primary"
             android:textSize="12sp" />
+
+        <!-- v1.22 L2: print da tela + compartilhar com 1 toque -->
+        <Button
+            android:id="@+id/btn_screenshot"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="0.7"
+            android:background="@drawable/pill_translucent_bg"
+            android:contentDescription="@string/desc_screenshot"
+            android:fontFamily="@font/montserrat_bold"
+            android:text="@string/home_screenshot"
+            android:textColor="@color/text_primary"
+            android:textSize="12sp" />
     </LinearLayout>
 
     <!-- BOTTOM: Primary Play Button -->

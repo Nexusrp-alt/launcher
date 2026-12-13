@@ -705,8 +705,136 @@
             </LinearLayout>
 
 
+
+            <!-- v1.22: SECTION 5: BATERIA, ESPACO E BACKUP (L1/L3/L5) -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:fontFamily="@font/montserrat_semibold"
+                android:text="Bateria, espaço e backup"
+                android:textColor="#00E5FF"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/settings_card_bg"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/montserrat_semibold"
+                            android:text="Modo bateria (FPS adaptativo)"
+                            android:textColor="#FFFFFF"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/montserrat_semibold"
+                            android:text="Com bateria baixa ou economia de energia ligada, o FPS baixa sozinho para economizar. Desligado, vale o FPS escolhido acima."
+                            android:textColor="#78909C"
+                            android:textSize="10sp" />
+                    </LinearLayout>
+
+                    <androidx.appcompat.widget.SwitchCompat
+                        android:id="@+id/switch_battery_saver"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checked="false" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tv_battery_status"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:fontFamily="@font/montserrat_semibold"
+                    android:text="Bateria --"
+                    android:textColor="#FFC107"
+                    android:textSize="11sp" />
+
+                <Button
+                    android:id="@+id/btn_clean_cache"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/settings_pill_bg"
+                    android:fontFamily="@font/montserrat_semibold"
+                    android:text="Limpar espaço (só cache do launcher)"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:fontFamily="@font/montserrat_semibold"
+                    android:text="Apaga só cache e temporários do launcher. Não apaga os dados do jogo, sua conta nem suas configurações."
+                    android:textColor="#78909C"
+                    android:textSize="10sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btn_export_settings"
+                        android:layout_width="0dp"
+                        android:layout_height="44dp"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/settings_pill_bg"
+                        android:fontFamily="@font/montserrat_semibold"
+                        android:text="Salvar backup"
+                        android:textColor="#FFFFFF"
+                        android:textSize="13sp" />
+
+                    <Button
+                        android:id="@+id/btn_import_settings"
+                        android:layout_width="0dp"
+                        android:layout_height="44dp"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/settings_pill_bg"
+                        android:fontFamily="@font/montserrat_semibold"
+                        android:text="Recuperar backup"
+                        android:textColor="#FFFFFF"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:fontFamily="@font/montserrat_semibold"
+                    android:text="Backup dos seus ajustes (FPS, botões, chat, Wi-Fi, modo bateria) em um arquivo. Sem senha e sem dados do jogo."
+                    android:textColor="#78909C"
+                    android:textSize="10sp" />
+
+            </LinearLayout>
+
             <!-- ============================================== -->
-            <!-- SECTION 5: ACTION BUTTONS                      -->
+            <!-- SECTION 6: ACTION BUTTONS                      -->
             <!-- ============================================== -->
             <LinearLayout
                 android:layout_width="match_parent"
