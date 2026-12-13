@@ -915,7 +915,7 @@ void Chat::draw(ImGuiRenderer* renderer)
     if (linhasVisiveis > maxLinhas) linhasVisiveis = maxLinhas;
     float bgH = (float)linhasVisiveis * lineHeightBg;
     {
-        int bgAlpha = (int)(90.0f * m_fadeAlpha);
+        int bgAlpha = (int)(55.0f * m_fadeAlpha); // v1.20: fundo leve, sem caixa gigante escura
         if (bgAlpha > 0 && bgH > 0.0f) {
             renderer->drawRoundedRect(ImVec2(pos.x - 4.0f, pos.y + sz.y - bgH - 4.0f),
                                       ImVec2(pos.x + sz.x + 4.0f, pos.y + sz.y + 4.0f),

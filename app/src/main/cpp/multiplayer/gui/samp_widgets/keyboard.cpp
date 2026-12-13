@@ -62,19 +62,19 @@ void Keyboard::performLayout()
 	m_input->setPosition(ImVec2(0.0f, 0.0f));
 
 	/* ENG */
-	m_layoutLowerENG->setFixedSize(ImVec2(width(), height() - m_input->height()+50.0f));
+	m_layoutLowerENG->setFixedSize(ImVec2(width(), height() - m_input->height()));
 	m_layoutLowerENG->setPosition(ImVec2(0.0f, UISettings::keyboardRowHeight()));
-	m_layoutUpperENG->setFixedSize(ImVec2(width(), height() - m_input->height()+50.0f));
+	m_layoutUpperENG->setFixedSize(ImVec2(width(), height() - m_input->height()));
 	m_layoutUpperENG->setPosition(ImVec2(0.0f, UISettings::keyboardRowHeight()));
 
 	/* RU */
-	m_layoutLowerRU->setFixedSize(ImVec2(width(), height() - m_input->height()+50.0f));
+	m_layoutLowerRU->setFixedSize(ImVec2(width(), height() - m_input->height()));
 	m_layoutLowerRU->setPosition(ImVec2(0.0f, UISettings::keyboardRowHeight()));
-	m_layoutUpperRU->setFixedSize(ImVec2(width(), height() - m_input->height()+50.0f));
+	m_layoutUpperRU->setFixedSize(ImVec2(width(), height() - m_input->height()));
 	m_layoutUpperRU->setPosition(ImVec2(0.0f, UISettings::keyboardRowHeight()));
 
 	/* NUM */
-	m_layoutNUM->setFixedSize(ImVec2(width(), height() - m_input->height()+50.0f));
+	m_layoutNUM->setFixedSize(ImVec2(width(), height() - m_input->height()));
 	m_layoutNUM->setPosition(ImVec2(0.0f, UISettings::keyboardRowHeight()));
 
 	Widget::performLayout();
