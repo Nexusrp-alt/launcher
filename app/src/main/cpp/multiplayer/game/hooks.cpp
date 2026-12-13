@@ -705,11 +705,30 @@ void Render2dStuff()
 
         float mult = (float)RsGlobal->maximumHeight / 448.0f;
 
+        // v1.21: tamanho/transparencia dos botoes (configuracoes do
+        // launcher, via settings.ini). Padrao 1.0/1.0 = arco v1.20
+        // intacto. O centro nao muda; so o raio (desenho + toque) e o
+        // alfa. Em 130% os botoes vizinhos podem encostar: escolha do
+        // jogador, e as travas de borda abaixo continuam valendo.
+        float nexusBtnScale = 1.0f;
+        float nexusBtnOpacity = 1.0f;
+        if (pSettings) {
+            nexusBtnScale = pSettings->Get().fButtonScale;
+            nexusBtnOpacity = pSettings->Get().fButtonOpacity;
+        }
+        if (nexusBtnScale < 0.70f) nexusBtnScale = 0.70f;
+        if (nexusBtnScale > 1.30f) nexusBtnScale = 1.30f;
+        if (nexusBtnOpacity < 0.30f) nexusBtnOpacity = 0.30f;
+        if (nexusBtnOpacity > 1.0f) nexusBtnOpacity = 1.0f;
+
         auto nexusBotao = [&](int id, float xFrac, float y448, float raio, CRGBA cor) {
 
             auto w = CTouchInterface::m_pWidgets[id];
 
             if (!w) return;
+
+            raio *= nexusBtnScale;
+            cor.a = (uint8_t)((float)cor.a * nexusBtnOpacity);
 
             float cx = xFrac * virtW;
 
