@@ -302,10 +302,25 @@
             android:id="@+id/btn_news"
             android:layout_width="0dp"
             android:layout_height="44dp"
+            android:layout_marginEnd="6dp"
             android:layout_weight="1"
             android:background="@drawable/pill_translucent_bg"
             android:fontFamily="@font/montserrat_bold"
             android:text="@string/home_news"
+            android:textColor="@color/text_primary"
+            android:textSize="12sp" />
+
+        <!-- v1.21: compartilhar convite pronto (Discord + download + IP) -->
+        <Button
+            android:id="@+id/btn_share_friend"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_weight="1"
+            android:background="@drawable/pill_translucent_bg"
+            android:drawableStart="@drawable/ic_share_nexus"
+            android:drawablePadding="6dp"
+            android:fontFamily="@font/montserrat_bold"
+            android:text="@string/home_share_friend"
             android:textColor="@color/text_primary"
             android:textSize="12sp" />
     </LinearLayout>
@@ -339,6 +354,67 @@
             android:text="@string/home_play"
             android:textColor="#FFFFFF"
             android:textSize="19sp" />
+    </LinearLayout>
+
+    <!-- v1.21: aviso de atualizacao (NAO trava nada). So aparece quando o
+         manifest.json remoto tem versao mais nova que a instalada.
+         Toque no aviso baixa o APK; o X fecha ate a proxima abertura.
+         Fica por cima do logo de proposito: some sozinho ao fechar e
+         nunca cobre o JOGAR. -->
+    <LinearLayout
+        android:id="@+id/banner_update"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nexus_bg_card"
+        android:clickable="true"
+        android:focusable="true"
+        android:foreground="?android:attr/selectableItemBackground"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="18dp"
+        android:paddingEnd="6dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/btn_verify_files">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tv_update_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/montserrat_bold"
+                android:text="@string/home_update_title"
+                android:textColor="#00E5FF"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/tv_update_hint"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/montserrat_semibold"
+                android:text="@string/home_update_hint"
+                android:textColor="#C3B5D9"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/btn_update_close"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="8dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/desc_update_close"
+            android:padding="8dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_close" />
     </LinearLayout>
 
     <!-- Optional compatibility container (kept hidden) -->
