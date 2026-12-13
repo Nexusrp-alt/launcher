@@ -62,8 +62,8 @@
         android:id="@+id/radar_layout"
         android:clipChildren="false"
         android:clipToPadding="false"
-        android:layout_width="@dimen/_96sdp"
-        android:layout_height="@dimen/_92sdp"
+        android:layout_width="@dimen/_84sdp"
+        android:layout_height="@dimen/_80sdp"
         android:layout_marginTop="@dimen/_6sdp"
         android:layout_marginEnd="@dimen/_14sdp"
         app:layout_constraintBottom_toBottomOf="parent"
@@ -75,8 +75,8 @@
 
         <ImageView
             android:id="@+id/imageView12"
-            android:layout_width="@dimen/_78sdp"
-            android:layout_height="@dimen/_78sdp"
+            android:layout_width="@dimen/_68sdp"
+            android:layout_height="@dimen/_68sdp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintHorizontal_bias="0.5"
@@ -99,8 +99,8 @@
 
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/select_weapon"
-                android:layout_width="@dimen/_44sdp"
-                android:layout_height="@dimen/_44sdp"
+                android:layout_width="@dimen/_34sdp"
+                android:layout_height="@dimen/_34sdp"
                 android:background="@drawable/weapon_bg"
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
@@ -108,8 +108,8 @@
 
                 <ImageView
                     android:id="@+id/weapon_button"
-                    android:layout_width="@dimen/_30sdp"
-                    android:layout_height="@dimen/_30sdp"
+                    android:layout_width="@dimen/_23sdp"
+                    android:layout_height="@dimen/_23sdp"
                     android:src="@drawable/weapon_0"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
@@ -287,8 +287,8 @@
          borda do radar (area util ~16dp: nao funcionava no toque). -->
     <ImageView
         android:id="@+id/hud_button_star"
-        android:layout_width="52dp"
-        android:layout_height="38dp"
+        android:layout_width="48dp"
+        android:layout_height="34dp"
         android:layout_marginTop="4dp"
         android:background="@drawable/button_tab"
         android:contentDescription="Jogadores (TAB)"
@@ -329,7 +329,7 @@
         android:id="@+id/armour_layout"
         android:layout_width="@dimen/_22sdp"
         android:layout_height="@dimen/_22sdp"
-        android:layout_marginEnd="88dp"
+        android:layout_marginEnd="76dp"
         android:background="@drawable/armour_bg"
         app:layout_constraintBottom_toBottomOf="@+id/hud_money"
         app:layout_constraintEnd_toEndOf="@+id/hud_money"
@@ -354,7 +354,7 @@
         android:id="@+id/health_layout"
         android:layout_width="@dimen/_22sdp"
         android:layout_height="@dimen/_22sdp"
-        android:layout_marginEnd="118dp"
+        android:layout_marginEnd="104dp"
         android:background="@drawable/health_bg"
         app:layout_constraintBottom_toBottomOf="@+id/hud_money"
         app:layout_constraintEnd_toEndOf="@+id/hud_money"
