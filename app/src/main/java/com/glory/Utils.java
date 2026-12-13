@@ -321,6 +321,26 @@ public class Utils extends AppCompatActivity {
                     nick = com.glory.launcher.Preferences.getString(com.glory.App.getInstance(), com.glory.launcher.Preferences.NICKNAME, "Player");
                 } catch (Exception ignored) {}
 
+                // v1.21: ini novo ja nasce com o ajuste de botoes salvo
+                // nas configuracoes (se o jogador mexeu antes de baixar
+                // os dados, o ajuste nao se perde).
+                String buttonScale = "1.000000";
+                String buttonOpacity = "1.000000";
+                try {
+                    int size = com.glory.launcher.Preferences.getInt(
+                            com.glory.App.getInstance(),
+                            com.glory.launcher.Preferences.BUTTON_SIZE_PERCENT, 100);
+                    int opacity = com.glory.launcher.Preferences.getInt(
+                            com.glory.App.getInstance(),
+                            com.glory.launcher.Preferences.BUTTON_OPACITY_PERCENT, 100);
+                    if (size < 70) size = 70;
+                    if (size > 130) size = 130;
+                    if (opacity < 30) opacity = 30;
+                    if (opacity > 100) opacity = 100;
+                    buttonScale = String.format(java.util.Locale.US, "%.6f", size / 100.0f);
+                    buttonOpacity = String.format(java.util.Locale.US, "%.6f", opacity / 100.0f);
+                } catch (Exception ignored) {}
+
                 String iniContent = "[client]\n"
                         + "name=" + nick + "\n"
                         + "server=1\n"
@@ -341,6 +361,9 @@ public class Utils extends AppCompatActivity {
                         + "ChatSizeX=0.450000\n"
                         + "ChatSizeY=0.000000\n"
                         + "chatlines=7\n"
+                        // v1.21: tamanho/transparencia dos botoes
+                        + "buttonscale=" + buttonScale + "\n"
+                        + "buttonopacity=" + buttonOpacity + "\n"
                         + "fps=0\n"
                         + "hud_type=nexus\n"
                         + "ChatMaxMessages=250\n"
