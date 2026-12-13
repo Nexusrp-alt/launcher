@@ -39,6 +39,8 @@ public class Preferences {
     // para o lado nativo (fileira e botoes do arco).
     public static final String BUTTON_SIZE_PERCENT = "BUTTON_SIZE_PERCENT";
     public static final String BUTTON_OPACITY_PERCENT = "BUTTON_OPACITY_PERCENT";
+    // v1.22 L1: modo bateria/FPS adaptativo (desligado por padrao)
+    public static final String BATTERY_SAVER_MODE = "BATTERY_SAVER_MODE";
 
     public static <T> void putObject(Context context, String str, T t) {
         SharedPreferences.Editor edit = context.getSharedPreferences(NAME, 0).edit();
