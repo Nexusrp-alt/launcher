@@ -279,6 +279,8 @@ public class Hud {
 
         loadHudConfig();
         applyHudConfig();
+        // v1.21: tamanho/transparencia dos botoes (configuracoes)
+        applyButtonPrefs();
         try {
             setNativeHudMode(isClassicHud());
         } catch (Throwable ignored) {}
@@ -295,6 +297,43 @@ public class Hud {
     }
 
 
+
+    // v1.21: aplica tamanho (70-130%) e transparencia/opacidade
+    // (30-100%) dos botoes do HUD Java (menu, TAB, inventario, loja,
+    // ajuda), salvos nas configuracoes do launcher. A fileira e os
+    // botoes do arco (mirar/atirar/correr/...) sao nativos e leem o
+    // mesmo ajuste do settings.ini (buttonscale/buttonopacity).
+    // Padrao 100/100 = layout v1.20 intacto.
+    private void applyButtonPrefs() {
+        try {
+            int sizePercent = Preferences.getInt(activity,
+                    Preferences.BUTTON_SIZE_PERCENT, 100);
+            int opacityPercent = Preferences.getInt(activity,
+                    Preferences.BUTTON_OPACITY_PERCENT, 100);
+            if (sizePercent < 70) sizePercent = 70;
+            if (sizePercent > 130) sizePercent = 130;
+            if (opacityPercent < 30) opacityPercent = 30;
+            if (opacityPercent > 100) opacityPercent = 100;
+            final float scale = sizePercent / 100f;
+            final float alpha = opacityPercent / 100f;
+            View[] buttons = new View[] {
+                    hud_button_menu, hud_button_star, hud_button_inv,
+                    hud_button_shop, hud_button_help
+            };
+            for (View button : buttons) {
+                if (button == null) continue;
+                button.setAlpha(alpha);
+                // Escala a partir do centro do botao (o editor de HUD
+                // usa pivo no canto; aqui o botao cresce no lugar).
+                button.post(() -> {
+                    button.setPivotX(button.getWidth() / 2f);
+                    button.setPivotY(button.getHeight() / 2f);
+                    button.setScaleX(scale);
+                    button.setScaleY(scale);
+                });
+            }
+        } catch (Throwable ignored) {}
+    }
 
     private void setupButtonClickListeners() {
         setMenuButtonClickListener(new View.OnClickListener() {
