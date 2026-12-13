@@ -91,6 +91,13 @@ public class MainActivity extends AppCompatActivity {
     private View btnDiscord;
     private View btnGuide;
     private View btnNews;
+    // v1.21: chamar um amigo + aviso de atualizacao (sem travar)
+    private View btnShareFriend;
+    private View bannerUpdate;
+    private TextView tvUpdateTitle;
+    private View btnUpdateClose;
+    private String updateApkUrl = "";
+    private int dismissedUpdateCode = 0;
 
     private boolean doubleBackToExitPressedOnce = false;
     private final Handler handler = new Handler();
@@ -145,6 +152,10 @@ public class MainActivity extends AppCompatActivity {
         btnDiscord = findViewById(R.id.btn_discord);
         btnGuide = findViewById(R.id.btn_guide);
         btnNews = findViewById(R.id.btn_news);
+        btnShareFriend = findViewById(R.id.btn_share_friend);
+        bannerUpdate = findViewById(R.id.banner_update);
+        tvUpdateTitle = findViewById(R.id.tv_update_title);
+        btnUpdateClose = findViewById(R.id.btn_update_close);
     }
 
     private void setupClickListeners() {
@@ -240,6 +251,48 @@ public class MainActivity extends AppCompatActivity {
         if (btnNews != null) {
             btnNews.setOnClickListener(v -> WhatsNewDialog.showFromCacheOrFetch(MainActivity.this));
         }
+        // v1.21: chamar um amigo (compartilhar convite pronto)
+        if (btnShareFriend != null) {
+            btnShareFriend.setOnClickListener(v -> shareInvite());
+        }
+        // v1.21: aviso de atualizacao — tocar baixa, X fecha. Nunca trava.
+        if (bannerUpdate != null) {
+            bannerUpdate.setOnClickListener(v -> openUrl(updateApkUrl));
+        }
+        if (btnUpdateClose != null) {
+            btnUpdateClose.setOnClickListener(v -> {
+                dismissedUpdateCode = pendingUpdateCode;
+                if (bannerUpdate != null) bannerUpdate.setVisibility(View.GONE);
+            });
+        }
+    }
+
+    private int pendingUpdateCode = 0;
+
+    // v1.21: convite pronto para mandar para um amigo (WhatsApp etc.).
+    // Link do launcher = release da versao instalada (mesmo padrao do
+    // manifest.json: .../releases/download/vX.Y/nexus-X.Y.apk).
+    private void shareInvite() {
+        String launcherUrl = "https://github.com/Nexusrp-alt/launcher/releases/download/v"
+                + BuildConfig.VERSION_NAME + "/nexus-" + BuildConfig.VERSION_NAME + ".apk";
+        String message = "Vem jogar Nexus RP comigo! É GTA San Andreas online, "
+                + "roleplay brasileiro no celular.\n\n"
+                + "1) Baixa o launcher Nexus v" + BuildConfig.VERSION_NAME + ":\n"
+                + launcherUrl + "\n"
+                + "2) Abre Arquivos > Downloads, toca no APK e toca em Instalar "
+                + "(não precisa desinstalar nada).\n"
+                + "3) Abre o Nexus, baixa os dados do jogo no Wi-Fi e aperta JOGAR.\n\n"
+                + "Servidor: " + Links.SERVER_IP + ":" + Links.SERVER_PORT + "\n"
+                + "Discord do Nexus RP: " + Config.DS_LINK;
+        try {
+            Intent shareIntent = new Intent(Intent.ACTION_SEND);
+            shareIntent.setType("text/plain");
+            shareIntent.putExtra(Intent.EXTRA_SUBJECT, "Nexus RP — vem jogar comigo");
+            shareIntent.putExtra(Intent.EXTRA_TEXT, message);
+            startActivity(Intent.createChooser(shareIntent, "Chamar um amigo"));
+        } catch (Exception e) {
+            Toasty.error(this, "Não foi possível abrir o compartilhamento", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void refreshNickname() {
@@ -275,45 +328,51 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    // v1.21: aviso de atualizacao. Reusa o mecanismo que ja existia
+    // (ManifestManager busca o manifest.json no GitHub e compara o
+    // versionCode), mas agora e so um AVISO na tela inicial: nao trava
+    // a tela, nao bloqueia o JOGAR e da para fechar no X. Antes isso
+    // abria a ForceUpdateActivity e encerrava a tela inicial.
+    // Falha de rede = silencio total sobre atualizacao (sem aviso a
+    // partir de cache velho); as novidades do changelog continuam.
     private void checkManifestAndUpdate() {
         ManifestManager.getInstance().fetchManifest(this, new ManifestManager.ManifestCallback() {
             @Override
             public void onSuccess(LauncherManifest manifest) {
-                checkForceUpdate(manifest);
+                showUpdateNoticeIfNeeded(manifest);
                 WhatsNewDialog.showIfNeeded(MainActivity.this, manifest);
             }
 
             @Override
             public void onError(Exception exception, LauncherManifest fallbackManifest) {
                 if (fallbackManifest != null) {
-                    checkForceUpdate(fallbackManifest);
                     WhatsNewDialog.showIfNeeded(MainActivity.this, fallbackManifest);
                 }
             }
         });
     }
 
-    private void checkForceUpdate(LauncherManifest manifest) {
+    private void showUpdateNoticeIfNeeded(LauncherManifest manifest) {
         if (manifest == null || manifest.getLauncher() == null) return;
+        if (bannerUpdate == null || tvUpdateTitle == null) return;
         int remoteVerCode = manifest.getLauncher().getVersionCode();
         int currentVerCode = BuildConfig.VERSION_CODE;
 
-        // Só força atualização quando o remoto é MAIS NOVO: com "!=" um
-        // manifest remoto desatualizado (ex.: v1.3 publicada, aparelho já
-        // na v1.4) forçava um DOWNGRADE para o APK antigo.
-        if (remoteVerCode > 0 && remoteVerCode > currentVerCode) {
-            if (BuildConfig.DEBUG) {
-                Log.i(TAG, "Launcher version mismatch (DEBUG build, not blocking): " + currentVerCode + " vs " + remoteVerCode);
-            } else {
-                Intent intent = new Intent(this, ForceUpdateActivity.class);
-                intent.putExtra(ForceUpdateActivity.EXTRA_APK_URL, manifest.getLauncher().getApkUrl());
-                intent.putExtra(ForceUpdateActivity.EXTRA_REMOTE_VERSION_NAME, manifest.getLauncher().getVersionName());
-                intent.putExtra(ForceUpdateActivity.EXTRA_REMOTE_VERSION_CODE, remoteVerCode);
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                startActivity(intent);
-                finish();
-            }
+        // So avisa quando o remoto e MAIS NOVO: com "!=" um manifest
+        // remoto desatualizado mandaria baixar um APK antigo (downgrade).
+        if (remoteVerCode <= 0 || remoteVerCode <= currentVerCode) {
+            bannerUpdate.setVisibility(View.GONE);
+            return;
         }
+        if (remoteVerCode == dismissedUpdateCode) return;
+        String remoteName = manifest.getLauncher().getVersionName();
+        if (remoteName == null || remoteName.isEmpty()) remoteName = String.valueOf(remoteVerCode);
+        pendingUpdateCode = remoteVerCode;
+        updateApkUrl = manifest.getLauncher().getApkUrl();
+        tvUpdateTitle.setText("Saiu a v" + remoteName + " — toque para baixar");
+        bannerUpdate.setVisibility(View.VISIBLE);
+        Log.i(TAG, "Aviso de atualizacao: instalada v" + BuildConfig.VERSION_NAME
+                + ", disponivel v" + remoteName);
     }
 
     private void onPlayClicked() {
@@ -528,10 +587,12 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    // Cartao do servidor na tela inicial: consulta SA-MP (UDP "i") em
-    // segundo plano. SampQuery.getInfo() lanca excecao quando o servidor
-    // nao responde (timeout) — por isso o catch de Throwable e o texto
-    // honesto de "sem resposta", nunca um crash nem um "online" falso.
+    // v1.21: cartao do servidor na tela inicial, antes do JOGAR.
+    // Consulta SA-MP em segundo plano: "i" (jogadores) + "p" (ping),
+    // timeout de ~2 s por consulta (SampQuery). Nunca trava a tela e
+    // NUNCA impede de jogar: se o servidor nao responder, so avisa.
+    // SampQuery lanca excecao no timeout (corrigido na v1.21: antes
+    // voltava buffer zerado e mostrava "online" com o servidor fora).
     private void refreshServerStatusAsync() {
         if (tvServerStatus == null) return;
         tvServerStatus.setText("● Verificando o servidor...");
@@ -546,14 +607,23 @@ public class MainActivity extends AppCompatActivity {
                 String[] info = query.getInfo();
                 int players = Integer.parseInt(info[1]);
                 int maxPlayers = Integer.parseInt(info[2]);
+                // Ping e um extra: se so ele falhar, o servidor continua
+                // online na tela, sem numero inventado.
+                long pingMs = -1;
+                try {
+                    pingMs = query.getPing();
+                } catch (Throwable ignored) {}
                 statusText = "● Servidor online";
                 statusColor = 0xFF10B981;
-                playersText = players + " de " + maxPlayers + " jogadores • "
-                        + Links.SERVER_IP + ":" + Links.SERVER_PORT;
+                playersText = players + (players == 1 ? " jogador" : " jogadores")
+                        + " de " + maxPlayers
+                        + (pingMs >= 0 ? " • ping " + pingMs + " ms" : "")
+                        + " • " + Links.SERVER_IP + ":" + Links.SERVER_PORT;
             } catch (Throwable t) {
-                statusText = "● Servidor sem resposta";
+                statusText = "● Servidor sem resposta agora";
                 statusColor = 0xFFEF4444;
-                playersText = "Confira sua internet e toque para tentar de novo";
+                playersText = "Pode ser sua internet ou o servidor fora do ar. "
+                        + "Toque aqui para tentar de novo — o JOGAR continua liberado.";
             } finally {
                 if (query != null) {
                     try { query.close(); } catch (Throwable ignored) {}

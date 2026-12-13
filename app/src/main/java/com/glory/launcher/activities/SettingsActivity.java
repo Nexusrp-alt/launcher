@@ -38,6 +38,9 @@ public class SettingsActivity extends AppCompatActivity {
 
     private SeekBar seekbarChatFont, seekbarChatWidth, seekbarChatLines;
     private TextView tvChatFontLabel, tvChatWidthLabel, tvChatLinesLabel;
+    // v1.21: tamanho/transparencia dos botoes do jogo
+    private SeekBar seekbarButtonSize, seekbarButtonOpacity;
+    private TextView tvButtonSizeLabel, tvButtonOpacityLabel;
 
     private Button btnSave, btnReset;
 
@@ -79,6 +82,11 @@ public class SettingsActivity extends AppCompatActivity {
         tvChatFontLabel = findViewById(R.id.tv_chat_font_label);
         tvChatWidthLabel = findViewById(R.id.tv_chat_width_label);
         tvChatLinesLabel = findViewById(R.id.tv_chat_lines_label);
+
+        seekbarButtonSize = findViewById(R.id.seekbar_button_size);
+        seekbarButtonOpacity = findViewById(R.id.seekbar_button_opacity);
+        tvButtonSizeLabel = findViewById(R.id.tv_button_size_label);
+        tvButtonOpacityLabel = findViewById(R.id.tv_button_opacity_label);
 
         btnSave = findViewById(R.id.btn_save_settings);
         btnReset = findViewById(R.id.btn_reset_settings);
@@ -143,6 +151,25 @@ public class SettingsActivity extends AppCompatActivity {
         if (chatLines > 15) chatLines = 15;
         seekbarChatLines.setProgress(chatLines - 4);
         tvChatLinesLabel.setText(String.format(Locale.getDefault(), "Quantidade de linhas do chat: %d linhas", chatLines));
+
+        // 5. Botoes do jogo (v1.21): tamanho 70-130%, opacidade 30-100%
+        int buttonSize = Preferences.getInt(this, Preferences.BUTTON_SIZE_PERCENT, 100);
+        if (buttonSize < 70) buttonSize = 70;
+        if (buttonSize > 130) buttonSize = 130;
+        if (seekbarButtonSize != null) seekbarButtonSize.setProgress(buttonSize - 70);
+        if (tvButtonSizeLabel != null) {
+            tvButtonSizeLabel.setText(String.format(Locale.getDefault(),
+                    "Tamanho dos botões: %d%%", buttonSize));
+        }
+        int buttonOpacity = Preferences.getInt(this, Preferences.BUTTON_OPACITY_PERCENT, 100);
+        if (buttonOpacity < 30) buttonOpacity = 30;
+        if (buttonOpacity > 100) buttonOpacity = 100;
+        if (seekbarButtonOpacity != null) seekbarButtonOpacity.setProgress(buttonOpacity - 30);
+        if (tvButtonOpacityLabel != null) {
+            tvButtonOpacityLabel.setText(String.format(Locale.getDefault(),
+                    "Transparência dos botões: %d%%%s", buttonOpacity,
+                    buttonOpacity >= 100 ? " (sólido)" : ""));
+        }
     }
 
     @Override
@@ -212,6 +239,37 @@ public class SettingsActivity extends AppCompatActivity {
             @Override public void onStopTrackingTouch(SeekBar seekBar) {}
         });
 
+        // v1.21: sliders dos botoes do jogo (rotulo ao vivo; salva no
+        // Salvar/voltar/onPause, igual aos sliders do chat)
+        if (seekbarButtonSize != null) {
+            seekbarButtonSize.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                @Override
+                public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                    if (tvButtonSizeLabel != null) {
+                        tvButtonSizeLabel.setText(String.format(Locale.getDefault(),
+                                "Tamanho dos botões: %d%%", 70 + progress));
+                    }
+                }
+                @Override public void onStartTrackingTouch(SeekBar seekBar) {}
+                @Override public void onStopTrackingTouch(SeekBar seekBar) {}
+            });
+        }
+        if (seekbarButtonOpacity != null) {
+            seekbarButtonOpacity.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                @Override
+                public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                    int opacity = 30 + progress;
+                    if (tvButtonOpacityLabel != null) {
+                        tvButtonOpacityLabel.setText(String.format(Locale.getDefault(),
+                                "Transparência dos botões: %d%%%s", opacity,
+                                opacity >= 100 ? " (sólido)" : ""));
+                    }
+                }
+                @Override public void onStartTrackingTouch(SeekBar seekBar) {}
+                @Override public void onStopTrackingTouch(SeekBar seekBar) {}
+            });
+        }
+
         // B3: voz e no Discord (dentro do jogo nao existe sem plugin)
         if (btnVoiceDiscord != null) {
             btnVoiceDiscord.setOnClickListener(v -> DiscordHelper.openVoiceChannel(this));
@@ -268,8 +326,14 @@ public class SettingsActivity extends AppCompatActivity {
         Preferences.putString(this, Preferences.CHAT_WIDTH_PERCENT, String.valueOf(chatWidth));
         Preferences.putString(this, Preferences.CHAT_LINES_COUNT, String.valueOf(chatLines));
 
+        // v1.21: botoes do jogo salvos no aparelho (SharedPreferences)
+        int buttonSize = (seekbarButtonSize != null) ? (70 + seekbarButtonSize.getProgress()) : 100;
+        int buttonOpacity = (seekbarButtonOpacity != null) ? (30 + seekbarButtonOpacity.getProgress()) : 100;
+        Preferences.putInt(this, Preferences.BUTTON_SIZE_PERCENT, buttonSize);
+        Preferences.putInt(this, Preferences.BUTTON_OPACITY_PERCENT, buttonOpacity);
+
         // Sync to settings.ini if available
-        syncToSettingsIni(selectedFps, switchFpsCounter != null && switchFpsCounter.isChecked(), chatLines, chatFont, chatWidth);
+        syncToSettingsIni(selectedFps, switchFpsCounter != null && switchFpsCounter.isChecked(), chatLines, chatFont, chatWidth, buttonSize, buttonOpacity);
 
         if (showToast) {
             Toast.makeText(this, "Configurações salvas com sucesso", Toast.LENGTH_SHORT).show();
@@ -300,15 +364,26 @@ public class SettingsActivity extends AppCompatActivity {
         tvChatWidthLabel.setText("Largura da caixa do chat: 45%");
         tvChatLinesLabel.setText("Quantidade de linhas do chat: 7 linhas");
 
+        // v1.21: voltar ao padrao tambem nos botoes do jogo
+        if (seekbarButtonSize != null) seekbarButtonSize.setProgress(30); // 100%
+        if (seekbarButtonOpacity != null) seekbarButtonOpacity.setProgress(70); // 100%
+        if (tvButtonSizeLabel != null) tvButtonSizeLabel.setText("Tamanho dos botões: 100%");
+        if (tvButtonOpacityLabel != null) tvButtonOpacityLabel.setText("Transparência dos botões: 100% (sólido)");
+
         persistSettings(false);
         Toast.makeText(this, "Configurações restauradas para o padrão", Toast.LENGTH_SHORT).show();
     }
 
-    private void syncToSettingsIni(int fpsLimit, boolean fpsCounter, int chatLines, int chatFontSize, int chatWidth) {
+    private void syncToSettingsIni(int fpsLimit, boolean fpsCounter, int chatLines, int chatFontSize, int chatWidth, int buttonSize, int buttonOpacity) {
         try {
+            // v1.21: o nativo le <pasta do jogo>/SAMP/settings.ini
+            // (Config.GAME_PATH). Antes a sincronizacao so procurava na
+            // pasta do app e num caminho antigo: com os dados em
+            // NexusMobile, os sliders nunca chegavam ao jogo.
+            File iniFile = new File(com.glory.Config.GAME_PATH + "SAMP/settings.ini");
+            if (!iniFile.exists()) iniFile = null;
             File externalDir = getExternalFilesDir(null);
-            File iniFile = null;
-            if (externalDir != null) {
+            if (iniFile == null && externalDir != null) {
                 iniFile = new File(externalDir, "SAMP/settings.ini");
             }
             if (iniFile == null || !iniFile.exists()) {
@@ -323,6 +398,10 @@ public class SettingsActivity extends AppCompatActivity {
                 boolean foundHudType = false;
                 boolean foundFpsLimit = false, foundFps = false, foundChatLines = false;
                 boolean foundFontSize = false, foundChatSizeX = false;
+                boolean foundButtonScale = false, foundButtonOpacity = false;
+                // v1.21: % do slider vira fracao que o nativo espera
+                String buttonScale = String.format(Locale.US, "%.6f", buttonSize / 100.0f);
+                String buttonOpacityStr = String.format(Locale.US, "%.6f", buttonOpacity / 100.0f);
                 boolean isClassic = "classic".equalsIgnoreCase(selectedHud);
                 // B2: largura do slider (%) vira fracao 0.30-0.70, que e o
                 // que o nativo espera em ChatSizeX (uisettings normaliza).
@@ -349,6 +428,12 @@ public class SettingsActivity extends AppCompatActivity {
                             // agora vale o slider nos dois HUDs
                             lines.add("ChatSizeX=" + chatSizeX);
                             foundChatSizeX = true;
+                        } else if (trimmed.startsWith("buttonscale=")) {
+                            lines.add("buttonscale=" + buttonScale);
+                            foundButtonScale = true;
+                        } else if (trimmed.startsWith("buttonopacity=")) {
+                            lines.add("buttonopacity=" + buttonOpacityStr);
+                            foundButtonOpacity = true;
                         } else if (trimmed.startsWith("hud_type=")) {
                             lines.add("hud_type=" + selectedHud);
                             foundHudType = true;
@@ -372,6 +457,8 @@ public class SettingsActivity extends AppCompatActivity {
                 if (!foundChatLines) missing.add("chatlines=" + chatLines);
                 if (!foundFontSize) missing.add("FontSize=" + chatFontSize + ".000000");
                 if (!foundChatSizeX) missing.add("ChatSizeX=" + chatSizeX);
+                if (!foundButtonScale) missing.add("buttonscale=" + buttonScale);
+                if (!foundButtonOpacity) missing.add("buttonopacity=" + buttonOpacityStr);
                 if (!missing.isEmpty()) {
                     int guiIndex = -1;
                     for (int i = 0; i < lines.size(); i++) {
