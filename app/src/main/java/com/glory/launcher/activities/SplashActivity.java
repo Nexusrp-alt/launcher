@@ -91,6 +91,11 @@ public class SplashActivity extends AppCompatActivity implements EasyPermissions
         handler.postDelayed((Runnable) () -> {
             Intent intent = new Intent(this, MainActivity.class);
             intent.putExtras(getIntent());
+            // v1.22 L4: atalho do icone chega como action; repassa para a
+            // tela inicial disparar o mesmo fluxo do botao JOGAR.
+            if (getIntent() != null && getIntent().getAction() != null) {
+                intent.setAction(getIntent().getAction());
+            }
             startActivity(intent);
             finish();
         }, 1000);

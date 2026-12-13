@@ -39,6 +39,7 @@ import com.glory.launcher.dialogs.WhatsNewDialog;
 import com.glory.launcher.network.model.LauncherManifest;
 import com.glory.launcher.util.DiscordHelper;
 import com.glory.launcher.util.GameLaunchHelper;
+import com.glory.launcher.util.LauncherExtras;
 import com.glory.launcher.util.NicknameHelper;
 
 import java.io.File;
@@ -93,6 +94,8 @@ public class MainActivity extends AppCompatActivity {
     private View btnNews;
     // v1.21: chamar um amigo + aviso de atualizacao (sem travar)
     private View btnShareFriend;
+    // v1.22 L2: print + compartilhar com 1 toque
+    private View btnScreenshot;
     private View bannerUpdate;
     private TextView tvUpdateTitle;
     private View btnUpdateClose;
@@ -113,14 +116,35 @@ public class MainActivity extends AppCompatActivity {
         initViews();
         setupClickListeners();
         showGuideIfFirstTime();
+        handleShortcutIntent(getIntent());
 
         // Request storage permission if needed
         checkStoragePermission();
     }
 
+    // v1.22 L4: atalho "Entrar no Nexus" (segurar o icone do app).
+    // Dispara o MESMO fluxo do botao JOGAR (onPlayClicked ->
+    // GameLaunchHelper), com todas as verificacoes de permissao,
+    // dados e nickname. Na primeira abertura o guia vem antes.
+    private void handleShortcutIntent(Intent intent) {
+        if (intent == null || !"com.nexus.launcher.PLAY_NOW".equals(intent.getAction())) return;
+        setIntent(new Intent());
+        if (!Preferences.getBoolean(this, Preferences.GUIDE_SEEN)) return;
+        handler.postDelayed(this::onPlayClicked, 600);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleShortcutIntent(intent);
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
+        // v1.22 L1: reaplica o teto de FPS conforme a bateria atual
+        LauncherExtras.applyFpsCap(this);
         refreshNickname();
         refreshGameDataStatusAsync();
         refreshServerStatusAsync();
@@ -153,6 +177,7 @@ public class MainActivity extends AppCompatActivity {
         btnGuide = findViewById(R.id.btn_guide);
         btnNews = findViewById(R.id.btn_news);
         btnShareFriend = findViewById(R.id.btn_share_friend);
+        btnScreenshot = findViewById(R.id.btn_screenshot);
         bannerUpdate = findViewById(R.id.banner_update);
         tvUpdateTitle = findViewById(R.id.tv_update_title);
         btnUpdateClose = findViewById(R.id.btn_update_close);
@@ -254,6 +279,10 @@ public class MainActivity extends AppCompatActivity {
         // v1.21: chamar um amigo (compartilhar convite pronto)
         if (btnShareFriend != null) {
             btnShareFriend.setOnClickListener(v -> shareInvite());
+        }
+        // v1.22 L2: print da tela inicial + compartilhar
+        if (btnScreenshot != null) {
+            btnScreenshot.setOnClickListener(v -> LauncherExtras.captureAndShareScreenshot(MainActivity.this));
         }
         // v1.21: aviso de atualizacao — tocar baixa, X fecha. Nunca trava.
         if (bannerUpdate != null) {
@@ -376,6 +405,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void onPlayClicked() {
+        // v1.22 L1: teto de FPS do modo bateria vale ao entrar no jogo
+        LauncherExtras.applyFpsCap(this);
         GameLaunchHelper.executePlayFlow(this, 1, newNickname -> {
             if (tvNickname != null) tvNickname.setText(newNickname);
         });

@@ -1,5 +1,7 @@
 package com.glory.launcher.activities;
 
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
 import android.view.View;
@@ -16,6 +18,7 @@ import androidx.appcompat.widget.SwitchCompat;
 
 import com.glory.launcher.Preferences;
 import com.glory.launcher.util.DiscordHelper;
+import com.glory.launcher.util.LauncherExtras;
 import com.glory.game.R;
 
 import java.io.BufferedReader;
@@ -35,6 +38,12 @@ public class SettingsActivity extends AppCompatActivity {
     private Button btnFps30, btnFps60, btnFps90, btnFps120;
     private SwitchCompat switchFpsCounter, switchFastConnect, switchWifiOnly;
     private Button btnVoiceDiscord;
+    // v1.22: L1 modo bateria, L3 limpar espaco, L5 backup
+    private SwitchCompat switchBatterySaver;
+    private TextView tvBatteryStatus;
+    private Button btnCleanCache, btnExportSettings, btnImportSettings;
+    private static final int REQ_EXPORT_BACKUP = 2201;
+    private static final int REQ_IMPORT_BACKUP = 2202;
 
     private SeekBar seekbarChatFont, seekbarChatWidth, seekbarChatLines;
     private TextView tvChatFontLabel, tvChatWidthLabel, tvChatLinesLabel;
@@ -88,6 +97,12 @@ public class SettingsActivity extends AppCompatActivity {
         tvButtonSizeLabel = findViewById(R.id.tv_button_size_label);
         tvButtonOpacityLabel = findViewById(R.id.tv_button_opacity_label);
 
+        switchBatterySaver = findViewById(R.id.switch_battery_saver);
+        tvBatteryStatus = findViewById(R.id.tv_battery_status);
+        btnCleanCache = findViewById(R.id.btn_clean_cache);
+        btnExportSettings = findViewById(R.id.btn_export_settings);
+        btnImportSettings = findViewById(R.id.btn_import_settings);
+
         btnSave = findViewById(R.id.btn_save_settings);
         btnReset = findViewById(R.id.btn_reset_settings);
     }
@@ -120,6 +135,11 @@ public class SettingsActivity extends AppCompatActivity {
         // B6: baixar so no Wi-Fi, ligado por padrao
         boolean wifiOnly = Preferences.getBoolean(this, Preferences.WIFI_ONLY_DOWNLOAD, true);
         if (switchWifiOnly != null) switchWifiOnly.setChecked(wifiOnly);
+
+        // v1.22 L1: modo bateria (desligado por padrao) + estado na tela
+        boolean batterySaver = Preferences.getBoolean(this, Preferences.BATTERY_SAVER_MODE, false);
+        if (switchBatterySaver != null) switchBatterySaver.setChecked(batterySaver);
+        updateBatteryStatus();
 
         // 4. Chat settings
         int chatFont = 20;
@@ -275,6 +295,45 @@ public class SettingsActivity extends AppCompatActivity {
             btnVoiceDiscord.setOnClickListener(v -> DiscordHelper.openVoiceChannel(this));
         }
 
+        // v1.22 L1: ligar/desligar o modo bateria ja aplica o teto
+        if (switchBatterySaver != null) {
+            switchBatterySaver.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                Preferences.putBoolean(this, Preferences.BATTERY_SAVER_MODE, isChecked);
+                LauncherExtras.applyFpsCap(this);
+                updateBatteryStatus();
+            });
+        }
+        // v1.22 L3: limpar espaco com confirmacao
+        if (btnCleanCache != null) {
+            btnCleanCache.setOnClickListener(v -> confirmCleanCache());
+        }
+        // v1.22 L5: backup das configuracoes via seletor de arquivos
+        if (btnExportSettings != null) {
+            btnExportSettings.setOnClickListener(v -> {
+                Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("application/json");
+                intent.putExtra(Intent.EXTRA_TITLE, "nexus-backup-configuracoes.json");
+                try {
+                    startActivityForResult(intent, REQ_EXPORT_BACKUP);
+                } catch (Exception e) {
+                    Toast.makeText(this, "Não foi possível abrir o seletor de arquivos", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+        if (btnImportSettings != null) {
+            btnImportSettings.setOnClickListener(v -> {
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("*/*");
+                try {
+                    startActivityForResult(intent, REQ_IMPORT_BACKUP);
+                } catch (Exception e) {
+                    Toast.makeText(this, "Não foi possível abrir o seletor de arquivos", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+
         // Save Button
         btnSave.setOnClickListener(v -> saveSettings());
 
@@ -317,6 +376,7 @@ public class SettingsActivity extends AppCompatActivity {
         if (switchFpsCounter != null) Preferences.putBoolean(this, Preferences.FPS_COUNTER, switchFpsCounter.isChecked());
         if (switchFastConnect != null) Preferences.putBoolean(this, Preferences.FAST_CONNECT, switchFastConnect.isChecked());
         if (switchWifiOnly != null) Preferences.putBoolean(this, Preferences.WIFI_ONLY_DOWNLOAD, switchWifiOnly.isChecked());
+        if (switchBatterySaver != null) Preferences.putBoolean(this, Preferences.BATTERY_SAVER_MODE, switchBatterySaver.isChecked());
 
         int chatFont = (seekbarChatFont != null) ? (14 + seekbarChatFont.getProgress()) : 20;
         int chatWidth = (seekbarChatWidth != null) ? (30 + seekbarChatWidth.getProgress()) : 45;
@@ -334,6 +394,11 @@ public class SettingsActivity extends AppCompatActivity {
 
         // Sync to settings.ini if available
         syncToSettingsIni(selectedFps, switchFpsCounter != null && switchFpsCounter.isChecked(), chatLines, chatFont, chatWidth, buttonSize, buttonOpacity);
+
+        // v1.22 L1: depois de sincronizar, o teto do modo bateria
+        // (se ligado) sobrescreve so a linha FPSLimit do ini.
+        LauncherExtras.applyFpsCap(this);
+        updateBatteryStatus();
 
         if (showToast) {
             Toast.makeText(this, "Configurações salvas com sucesso", Toast.LENGTH_SHORT).show();
@@ -355,6 +420,7 @@ public class SettingsActivity extends AppCompatActivity {
         if (switchFpsCounter != null) switchFpsCounter.setChecked(false);
         if (switchFastConnect != null) switchFastConnect.setChecked(true);
         if (switchWifiOnly != null) switchWifiOnly.setChecked(true);
+        if (switchBatterySaver != null) switchBatterySaver.setChecked(false);
 
         if (seekbarChatFont != null) seekbarChatFont.setProgress(6); // 20
         if (seekbarChatWidth != null) seekbarChatWidth.setProgress(15); // 45
@@ -372,6 +438,71 @@ public class SettingsActivity extends AppCompatActivity {
 
         persistSettings(false);
         Toast.makeText(this, "Configurações restauradas para o padrão", Toast.LENGTH_SHORT).show();
+    }
+
+    // v1.22 L1: estado do modo bateria na tela de configuracoes
+    private void updateBatteryStatus() {
+        if (tvBatteryStatus != null) {
+            tvBatteryStatus.setText(LauncherExtras.batteryStatusText(this));
+        }
+    }
+
+    // v1.22 L3: limpar espaco (so cache/temporarios do launcher)
+    private void confirmCleanCache() {
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Limpar espaço?")
+                .setMessage("Apaga só o cache e os temporários do launcher (prints compartilhados e restos de download parcial).\n\n"
+                        + "Não apaga os dados do jogo, sua conta nem suas configurações.\n\n"
+                        + "Se um download dos dados estava interrompido, ele recomeça do zero.")
+                .setPositiveButton("Limpar", (dialog, which) -> {
+                    new Thread(() -> {
+                        long freed = LauncherExtras.cleanLauncherCache(this);
+                        runOnUiThread(() -> Toast.makeText(this,
+                                freed > 0
+                                        ? "Espaço liberado: " + LauncherExtras.formatBytes(freed)
+                                        : "Nada para limpar: o cache já estava vazio",
+                                Toast.LENGTH_LONG).show());
+                    }).start();
+                })
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
+    // v1.22 L5: resultado do seletor de arquivos do backup
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        Uri uri = data.getData();
+        if (requestCode == REQ_EXPORT_BACKUP) {
+            new Thread(() -> {
+                try {
+                    LauncherExtras.writeBackupToUri(this, uri);
+                    runOnUiThread(() -> Toast.makeText(this,
+                            "Backup das configurações salvo", Toast.LENGTH_SHORT).show());
+                } catch (Exception e) {
+                    runOnUiThread(() -> Toast.makeText(this,
+                            "Não consegui salvar o backup", Toast.LENGTH_SHORT).show());
+                }
+            }).start();
+        } else if (requestCode == REQ_IMPORT_BACKUP) {
+            new Thread(() -> {
+                try {
+                    int applied = LauncherExtras.importSettingsBackup(this, uri);
+                    runOnUiThread(() -> {
+                        loadSettings();
+                        persistSettings(false);
+                        Toast.makeText(this,
+                                "Backup recuperado: " + applied + " configurações aplicadas",
+                                Toast.LENGTH_LONG).show();
+                    });
+                } catch (Exception e) {
+                    runOnUiThread(() -> Toast.makeText(this,
+                            "Esse arquivo não é um backup válido do Nexus",
+                            Toast.LENGTH_LONG).show());
+                }
+            }).start();
+        }
     }
 
     private void syncToSettingsIni(int fpsLimit, boolean fpsCounter, int chatLines, int chatFontSize, int chatWidth, int buttonSize, int buttonOpacity) {
