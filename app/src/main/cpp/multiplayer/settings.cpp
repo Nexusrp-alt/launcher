@@ -66,6 +66,16 @@ CSettings::CSettings()
     if (m_Settings.iChatLines < 4) m_Settings.iChatLines = 4;
     if (m_Settings.iChatLines > 15) m_Settings.iChatLines = 15;
 
+    // v1.21: tamanho/transparencia dos botoes do jogo (sliders das
+    // configuracoes do launcher, espelhados no ini). Fora da faixa ou
+    // chave ausente = padrao 1.0 (layout v1.20 intacto).
+    m_Settings.fButtonScale = reader.GetReal("gui", "buttonscale", 1.0f);
+    if (m_Settings.fButtonScale < 0.70f) m_Settings.fButtonScale = 0.70f;
+    if (m_Settings.fButtonScale > 1.30f) m_Settings.fButtonScale = 1.30f;
+    m_Settings.fButtonOpacity = reader.GetReal("gui", "buttonopacity", 1.0f);
+    if (m_Settings.fButtonOpacity < 0.30f) m_Settings.fButtonOpacity = 0.30f;
+    if (m_Settings.fButtonOpacity > 1.0f) m_Settings.fButtonOpacity = 1.0f;
+
     // spawnscreen
     m_Settings.fSpawnScreenPosX = reader.GetReal("gui", "SpawnScreenPosX", 660.0f);
     m_Settings.fSpawnScreenPosY = reader.GetReal("gui", "SpawnScreenPosY", 950.0f);

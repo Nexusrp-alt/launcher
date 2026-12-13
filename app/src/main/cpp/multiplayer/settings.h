@@ -26,6 +26,8 @@ struct stSettings
     float fChatSizeY;
     int iChatMaxMessages;
     int iChatLines; // B2: linhas visiveis do chat (chatlines= do ini)
+    float fButtonScale;   // v1.21: tamanho dos botoes (buttonscale=, 0.70-1.30, padrao 1)
+    float fButtonOpacity; // v1.21: transparencia/opacidade (buttonopacity=, 0.30-1, padrao 1)
     float fSpawnScreenPosX;
     float fSpawnScreenPosY;
     float fSpawnScreenSizeX;
