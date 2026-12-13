@@ -68,20 +68,18 @@
     }
   },
   "launcher": {
-    "apkUrl": "https://github.com/Nexusrp-alt/launcher/releases/download/v1.20/nexus-1.20.apk",
-    "versionCode": 20,
-    "versionName": "1.20"
+    "apkUrl": "https://github.com/Nexusrp-alt/launcher/releases/download/v1.21/nexus-1.21.apk",
+    "versionCode": 21,
+    "versionName": "1.21"
   },
   "changelog": {
-    "versionCode": 20,
-    "versionName": "1.20",
+    "versionCode": 21,
+    "versionName": "1.21",
     "items": [
-      "Radar limpo no canto: coracao, colete, arma, dinheiro e TAB sem embolar",
-      "Joystick sem caixa preta e correr inteiro na tela, sem cortar no rodape",
-      "Botao de trocar de arma no arco, junto de mirar, atirar, agachar e camera",
-      "Icone de mergulhar nao aparece mais em terra firme",
-      "Teclado menor embaixo, sem cobrir o jogo nem o dialogo",
-      "Chat legivel com fundo leve e fileira de botoes logo abaixo do chat",
+      "Tela inicial mostra se o servidor esta online, quantos jogadores tem e o ping, antes de apertar JOGAR",
+      "Aviso quando sair versao nova do launcher, sem travar o jogo: toca, baixa e instala por cima",
+      "Botao Chamar um amigo: manda o convite pronto com Discord, download e IP do servidor",
+      "Botoes do jogo do seu jeito: tamanho e transparencia ajustaveis nas configuracoes",
       "Download rapido, dados que nao se perdem, moto/carro brasileiros e trava de Wi-Fi iguais"
     ]
   },
