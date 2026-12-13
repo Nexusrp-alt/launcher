@@ -39,6 +39,13 @@ public class SampQuery {
         DatagramPacket packet = this.assemblePacket("i");
         this.send(packet);
         byte[] reply = this.receiveBytes();
+        // v1.21: resposta valida tem cabecalho SAMP + opcode 'i' e pelo
+        // menos senha/jogadores/maximo/tamanho do nome (11+1+2+2+4).
+        // Sem isso, pacote lixo ou cortado virava "online" falso.
+        if (reply.length < 20 || reply[0] != 'S' || reply[1] != 'A'
+                || reply[2] != 'M' || reply[3] != 'P' || reply[10] != 'i') {
+            throw new IllegalStateException("Resposta invalida do servidor");
+        }
         ByteBuffer buff = ByteBuffer.wrap(reply);
         buff.order(ByteOrder.LITTLE_ENDIAN);
         buff.position(11);
@@ -163,16 +170,21 @@ public class SampQuery {
         return rules;
     }
 
-    public long getPing() { // Finished
-        long ping = 0;
+    public long getPing() {
+        // v1.21: ping de verdade (query 'p' com eco). Se o servidor nao
+        // responder, receiveBytes() lanca excecao — nunca devolve o
+        // timeout (~2000 ms) disfarcado de ping.
         DatagramPacket packet = this.assemblePacket("p0101");
         long beforeSend = System.currentTimeMillis();
         this.send(packet);
-        this.receiveBytes();
+        byte[] reply = this.receiveBytes();
         long afterReceive = System.currentTimeMillis();
-        ping = afterReceive - beforeSend;
-
-        return ping;
+        if (reply.length < 15 || reply[0] != 'S' || reply[10] != 'p'
+                || reply[11] != '0' || reply[12] != '1'
+                || reply[13] != '0' || reply[14] != '1') {
+            throw new IllegalStateException("Resposta de ping invalida");
+        }
+        return afterReceive - beforeSend;
     }
 
     public boolean connect() {
@@ -193,7 +205,7 @@ public class SampQuery {
         } catch (Exception e) { return false; }
     }
 
-    public void close() { socket.close(); }
+    public void close() { if (socket != null) socket.close(); }
 
     private DatagramPacket assemblePacket(String type) {
         DatagramPacket sendPacket = null;
@@ -231,12 +243,21 @@ public class SampQuery {
 
     private byte[] receiveBytes() {
         byte[] receivedData = new byte[3072];
-        DatagramPacket receivedPacket = null;
+        DatagramPacket receivedPacket =
+                new DatagramPacket(receivedData, receivedData.length);
         try {
-            receivedPacket = new DatagramPacket(receivedData, receivedData.length);
             socket.receive(receivedPacket);
+        } catch (IOException e) {
+            // v1.21 (correcao): antes o timeout era engolido e voltava
+            // um buffer zerado; getInfo() lia jogadores=0/maximo=0 e a
+            // tela inicial mostrava "Servidor online" com o servidor
+            // FORA. Agora sem resposta = excecao, e quem chama mostra
+            // o aviso honesto de sem resposta.
+            throw new IllegalStateException("Servidor nao respondeu", e);
         }
-        catch (IOException e) { System.out.println(e); }
-        return receivedPacket.getData();
+        // So os bytes que chegaram de verdade (nada de resto zerado).
+        byte[] reply = new byte[receivedPacket.getLength()];
+        System.arraycopy(receivedData, 0, reply, 0, reply.length);
+        return reply;
     }
 }
