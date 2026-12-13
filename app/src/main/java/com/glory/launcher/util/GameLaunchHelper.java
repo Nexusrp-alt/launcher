@@ -11,12 +11,8 @@ import androidx.appcompat.app.AlertDialog;
 
 import com.glory.Config;
 import com.glory.Utils;
-import com.glory.game.BuildConfig;
 import com.glory.launcher.activities.DataDownloadActivity;
-import com.glory.launcher.activities.ForceUpdateActivity;
 import com.glory.launcher.activities.MainActivity;
-import com.glory.launcher.network.ManifestManager;
-import com.glory.launcher.network.model.LauncherManifest;
 
 import java.io.File;
 
@@ -82,28 +78,10 @@ public class GameLaunchHelper {
             return;
         }
 
-        // 2. Forced Update Gate
-        LauncherManifest manifest = ManifestManager.getInstance().getManifest(activity);
-        if (manifest != null && manifest.getLauncher() != null) {
-            int remoteVerCode = manifest.getLauncher().getVersionCode();
-            int currentVerCode = BuildConfig.VERSION_CODE;
-            // Só força quando o remoto é MAIS NOVO (ver MainActivity:
-            // "!=" forçava downgrade quando o manifest remoto estava velho).
-            if (remoteVerCode > 0 && remoteVerCode > currentVerCode) {
-                if (BuildConfig.DEBUG) {
-                    Log.i(TAG, "Forced update check (DEBUG build, not blocking): " + remoteVerCode + " vs " + currentVerCode);
-                } else {
-                    Intent updateIntent = new Intent(activity, ForceUpdateActivity.class);
-                    updateIntent.putExtra(ForceUpdateActivity.EXTRA_APK_URL, manifest.getLauncher().getApkUrl());
-                    updateIntent.putExtra(ForceUpdateActivity.EXTRA_REMOTE_VERSION_NAME, manifest.getLauncher().getVersionName());
-                    updateIntent.putExtra(ForceUpdateActivity.EXTRA_REMOTE_VERSION_CODE, remoteVerCode);
-                    updateIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                    activity.startActivity(updateIntent);
-                    activity.finish();
-                    return;
-                }
-            }
-        }
+        // 2. Atualizacao (v1.21): NAO bloqueia mais o JOGAR. Versao nova
+        // vira so um aviso na tela inicial (MainActivity), com link para
+        // baixar e X para fechar. Antes este passo abria a tela de
+        // atualizacao forcada e encerrava o launcher.
 
         // 3. Nickname Validation Gate
         String nickname = NicknameHelper.getNickname(activity);
