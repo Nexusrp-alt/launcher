@@ -68,21 +68,21 @@
     }
   },
   "launcher": {
-    "apkUrl": "https://github.com/Nexusrp-alt/launcher/releases/download/v1.19/nexus-1.19.apk",
-    "versionCode": 19,
-    "versionName": "1.19"
+    "apkUrl": "https://github.com/Nexusrp-alt/launcher/releases/download/v1.20/nexus-1.20.apk",
+    "versionCode": 20,
+    "versionName": "1.20"
   },
   "changelog": {
-    "versionCode": 19,
-    "versionName": "1.19",
+    "versionCode": 20,
+    "versionName": "1.20",
     "items": [
-      "Login de verdade: o teclado nao cobre mais a senha nem o botao de entrar",
-      "Pedais do carro nao aparecem mais a pe; correr, atirar, mirar e agachar limpos no arco do polegar",
-      "F e Y de interacao sempre visiveis na fileira, junto de MENU, CONFIG e CELULAR",
-      "Joystick sem caixa preta: so o circulo do polegar, como tem que ser",
-      "Radar, arma, dinheiro e TAB menores e sem embolar no canto",
-      "Chat com fundo so atras das mensagens e barra de chat acima do teclado",
-      "Download rapido dos dados e moto/carro brasileiros continuam iguais"
+      "Radar limpo no canto: coracao, colete, arma, dinheiro e TAB sem embolar",
+      "Joystick sem caixa preta e correr inteiro na tela, sem cortar no rodape",
+      "Botao de trocar de arma no arco, junto de mirar, atirar, agachar e camera",
+      "Icone de mergulhar nao aparece mais em terra firme",
+      "Teclado menor embaixo, sem cobrir o jogo nem o dialogo",
+      "Chat legivel com fundo leve e fileira de botoes logo abaixo do chat",
+      "Download rapido, dados que nao se perdem, moto/carro brasileiros e trava de Wi-Fi iguais"
     ]
   },
   "schema": 2
