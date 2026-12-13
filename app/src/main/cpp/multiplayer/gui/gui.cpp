@@ -1683,9 +1683,11 @@ void UI::renderKeys()
     // v1.18: altura de dedo de verdade (~8,5% da altura da tela, min
     // 46px). Antes ScaleY(50) dava 33px em 720p (minimo 38) com fonte
     // efetiva de ~34px: texto espremido/cortado e alvo menor que o dedo.
-    float btnH = io.DisplaySize.y * 0.085f;
-    if (btnH < 46.0f) btnH = 46.0f;
-    if (btnH > 96.0f) btnH = 96.0f;
+    // v1.19: fileira menor e translucida (no video eram blocos roxos
+    // gigantes cobrindo 1/3 da tela). 7% da altura continua dedo.
+    float btnH = io.DisplaySize.y * 0.070f;
+    if (btnH < 42.0f) btnH = 42.0f;
+    if (btnH > 80.0f) btnH = 80.0f;
     float btnW = btnH * 1.30f;
     ImVec2 vecButSize = ImVec2(btnW, btnH);
 
@@ -1697,7 +1699,7 @@ void UI::renderKeys()
     // Nexus identity: white text on translucent dark-violet buttons,
     // violet when pressed (was amber/grey left over from the base client).
     ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 1.0f, 1.0f, 1.0f));
-    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.12f, 0.05f, 0.22f, 0.82f));
+    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.12f, 0.05f, 0.22f, 0.62f));
     ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.29f, 0.16f, 0.42f, 0.92f));
     ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.63f, 0.0f, 1.0f, 1.0f));
     ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
@@ -1732,10 +1734,12 @@ void UI::renderKeys()
     // com o botao seguinte cobrindo o fim da palavra. Agora cada caixa
     // tem texto inteiro + respiro dos dois lados, em qualquer tela/fonte.
     auto nexusLargura = [&](const char* texto, float minimo) {
-        float w = ImGui::CalcTextSize(texto).x + ScaleX(36.0f);
+        float w = ImGui::CalcTextSize(texto).x + ScaleX(24.0f);
         return w > minimo ? w : minimo;
     };
-    const float wToggle  = nexusLargura(">>", btnW);
+    const float wToggle  = nexusLargura(">>", btnW * 0.85f);
+    const float wF       = nexusLargura("F", btnW * 0.85f);
+    const float wY       = nexusLargura("Y", btnW * 0.85f);
     const float wAlt     = nexusLargura("Alt", btnW);
     const float wMenu    = nexusLargura("MENU", btnW * 1.30f);
     const float wConfig  = nexusLargura("CONFIG", btnW * 1.55f);
@@ -1774,6 +1778,33 @@ void UI::renderKeys()
                 {
                     LocalPlayerKeys.bKeys[ePadKeys::KEY_FIRE] = true;
                 }
+            }
+        }
+    }
+
+    // v1.19: F/Y de interacao SEMPRE visiveis na primeira fileira
+    // (antes escondidos atras do >>: sem F/Y o jogador nao entra em
+    // casa/loja/prefeitura -- referencia mostra F/Y sempre na tela).
+    {
+        static uint32_t s_lastF1Tick = 0;
+        static uint32_t s_lastY1Tick = 0;
+        uint32_t agora = GetTickCount();
+        ImGui::SameLine();
+        if (ImGui::Button("F", ImVec2(wF, btnH)))
+        {
+            if (agora - s_lastF1Tick >= 400)
+            {
+                s_lastF1Tick = agora;
+                LocalPlayerKeys.bKeys[ePadKeys::KEY_SECONDARY_ATTACK] = true;
+            }
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Y", ImVec2(wY, btnH)))
+        {
+            if (agora - s_lastY1Tick >= 400)
+            {
+                s_lastY1Tick = agora;
+                LocalPlayerKeys.bKeys[ePadKeys::KEY_YES] = true;
             }
         }
     }
@@ -1902,35 +1933,13 @@ void UI::renderKeys()
     // /inventario e /ajuda, cujos botoes do HUD Java estavam gone.
     if (m_bKeysStatus)
     {
-        static uint32_t s_lastFTick = 0;
         static uint32_t s_lastTabTick = 0;
-        static uint32_t s_lastYTick = 0;
         static uint32_t s_lastNTick = 0;
         static uint32_t s_lastHTick = 0;
         static uint32_t s_lastInvTick = 0;
         static uint32_t s_lastAjudaTick = 0;
         uint32_t now = GetTickCount();
 
-        if (ImGui::Button("F", vecButSize))
-        {
-            if (now - s_lastFTick >= 400)
-            {
-                s_lastFTick = now;
-                LocalPlayerKeys.bKeys[ePadKeys::KEY_SECONDARY_ATTACK] = true;
-            }
-        }
-
-        ImGui::SameLine();
-        if (ImGui::Button("Y", vecButSize))
-        {
-            if (now - s_lastYTick >= 400)
-            {
-                s_lastYTick = now;
-                LocalPlayerKeys.bKeys[ePadKeys::KEY_YES] = true;
-            }
-        }
-
-        ImGui::SameLine();
         if (ImGui::Button("Tab", vecButSize))
         {
             if (now - s_lastTabTick >= 350)
