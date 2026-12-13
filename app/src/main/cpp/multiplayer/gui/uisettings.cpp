@@ -27,9 +27,9 @@ float UISettings::m_outlineSize = 2.0f;
 float UISettings::m_padding = 15.0f;
 
 /* keyboard */
-ImVec2 UISettings::m_keyboardPos = ImVec2(0.0f, 213.0f/*180.0f*/);
-ImVec2 UISettings::m_keyboardSize = ImVec2(640.0f, 300.0f);//ImVec2(640.0f, 300.0f);
-float UISettings::m_keyboardRowHeight = 52.0f;//52.0f;
+ImVec2 UISettings::m_keyboardPos = ImVec2(0.0f, 298.0f); // v1.20: ancorado embaixo (62%..100%)
+ImVec2 UISettings::m_keyboardSize = ImVec2(640.0f, 182.0f); // v1.20: 38% da altura (antes 62% e vazava da tela)
+float UISettings::m_keyboardRowHeight = 36.0f; // v1.20: entrada + 4 fileiras = 180 de 480
 
 /* splashscreen */
 ImVec2 UISettings::m_splashscreenLogoPos;
@@ -76,7 +76,7 @@ ImColor UISettings::m_buttonColor = ImColor(1.0f, 1.0f, 1.0f, 0.18f);
 ImColor UISettings::m_buttonFocusedColor = ImColor(1.0f, 1.0f, 1.0f, 0.30f);
 
 /* keyboard */
-ImColor UISettings::m_keyboardBackgroundColor = ImColor(0, 0, 0, 150);
+ImColor UISettings::m_keyboardBackgroundColor = ImColor(0, 0, 0, 110);
 
 /* dialog */
 ImColor UISettings::m_dialogBackgroundColor = ImColor(0, 0, 0, 200);
@@ -201,7 +201,13 @@ void UISettings::UpdateChatConfig(float xPercent, float yPercent, float widthPer
 	if (m_chatSize.x < 360.0f) m_chatSize.x = 360.0f;
 	// v1.18: chat nunca passa de 46% da largura (nao invade o centro
 	// nem os avisos/textdraws do servidor no topo-direita).
-	if (m_chatSize.x > display_size.x * 0.46f) m_chatSize.x = display_size.x * 0.46f;
+	if (m_chatSize.x > display_size.x * 0.42f) m_chatSize.x = display_size.x * 0.42f; // v1.20: nao invade centro/radar
+
+	// v1.20: fonte minima legivel proporcional a tela (20px em 720p
+	// era minusculo no video); quem escolheu maior no slider mantem.
+	float fonteMinima = display_size.y * 0.032f;
+	if (m_chatFontSize < fonteMinima) m_chatFontSize = fonteMinima;
+	if (m_chatFontSize > 36.0f) m_chatFontSize = 36.0f;
 
 	float lineHeight = m_chatFontSize * 1.35f;
 	if (lineHeight < 16.0f) lineHeight = 16.0f;

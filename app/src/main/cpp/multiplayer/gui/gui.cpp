@@ -1707,9 +1707,12 @@ void UI::renderKeys()
 
     // Fileira sempre ABAIXO do chat (nunca sobre ele) e acima do meio
     // da tela: chat ocupa o topo-esquerda, centro livre.
-    float keysPosY = UISettings::chatPos().y + UISettings::chatSize().y + ScaleY(10.0f);
-    if (keysPosY < io.DisplaySize.y * 0.30f) keysPosY = io.DisplaySize.y * 0.30f;
-    if (keysPosY > io.DisplaySize.y * 0.44f) keysPosY = io.DisplaySize.y * 0.44f;
+    // v1.20: logo abaixo da caixa do chat (nunca sobre ela), sem o
+    // minimo forcado de 30% que empurrava a fileira p/ o meio da tela
+    // quando o chat era curto. Teto de 40% p/ nao cair no joystick.
+    float keysPosY = UISettings::chatPos().y + UISettings::chatSize().y + ScaleY(8.0f);
+    if (keysPosY < io.DisplaySize.y * 0.16f) keysPosY = io.DisplaySize.y * 0.16f;
+    if (keysPosY > io.DisplaySize.y * 0.40f) keysPosY = io.DisplaySize.y * 0.40f;
     float keysPosX = UISettings::chatPos().x;
     ImGui::SetNextWindowPos(ImVec2(keysPosX, keysPosY), ImGuiCond_Always);
     ImGui::Begin("###keys", nullptr,
