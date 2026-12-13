@@ -762,6 +762,32 @@ void Render2dStuff()
             w->m_RectScreen.bottom = -800.0f;
             w->m_RectPaddedScreen = w->m_RectScreen;
         };
+        // v1.20: regiao de TOQUE invisivel de verdade. No video o
+        // PED_MOVE desenhava a caixa preta quadrada mesmo com alpha 0
+        // (o GTA ignora o alpha da regiao) e o WIDGET_SPRINT desenhava
+        // o boneco de correr deslocado p/ baixo, cortado no rodape,
+        // deixando o circulo do BUTTON_SPRINT vazio. Correcao: escala
+        // de desenho ~0 (nada desenhado) mantendo o retangulo de toque
+        // inteiro -- o toque continua onde o dedo espera.
+        auto nexusRegiaoInvisivel = [&](int id, float xFrac, float y448, float rx, float ry) {
+            auto w = CTouchInterface::m_pWidgets[id];
+            if (!w) return;
+            float cx = xFrac * virtW;
+            float cy = y448;
+            if (cx - rx < 10.0f) cx = rx + 10.0f;
+            if (cx + rx > virtW - 10.0f) cx = virtW - 10.0f - rx;
+            if (cy + ry > 438.0f) cy = 438.0f - ry;
+            w->m_fOriginX = cx;
+            w->m_fOriginY = cy;
+            w->m_fScaleX = 0.1f;
+            w->m_fScaleY = 0.1f;
+            w->m_Color = CRGBA(255, 255, 255, 0);
+            w->m_RectScreen.left   = (cx - rx) * mult;
+            w->m_RectScreen.right  = (cx + rx) * mult;
+            w->m_RectScreen.top    = (cy - ry) * mult;
+            w->m_RectScreen.bottom = (cy + ry) * mult;
+            w->m_RectPaddedScreen = w->m_RectScreen;
+        };
         // Regiao eliptica (joystick): mesmo padrao, raios X/Y separados.
         auto nexusRegiao = [&](int id, float xFrac, float y448, float rx, float ry) {
             auto w = CTouchInterface::m_pWidgets[id];
@@ -805,14 +831,19 @@ void Render2dStuff()
 
         // Mirar: abaixo do cluster radar/dinheiro/TAB (que ocupa o
         // topo-direita ate ~y162), a esquerda da camera.
-        nexusBotao(WidgetIDs::WIDGET_ENTER_TARGETING, 0.845f, 205.0f, 32.0f, icone);
-        nexusBotao(WidgetIDs::WIDGET_EXIT_TARGETING,  0.845f, 205.0f, 32.0f, icone);
+        nexusBotao(WidgetIDs::WIDGET_ENTER_TARGETING, 0.845f, 212.0f, 32.0f, icone);
+        nexusBotao(WidgetIDs::WIDGET_EXIT_TARGETING,  0.845f, 212.0f, 32.0f, icone);
+
+        // Trocar de arma: a esquerda do mirar, mesmo tamanho de dedo
+        // (antes estacionado fora da tela; tocar na arma do HUD Java
+        // continua valendo tambem).
+        nexusBotao(WidgetIDs::WIDGET_SWAP_WEAPONS, 0.750f, 212.0f, 26.0f, icone);
 
         // Atirar: meio-direita do arco. Posicao/tamanho do editor de
         // HUD valem quando o jogador personalizou (x em 1920, y 1080).
         {
             float xFrac = 0.835f;
-            float y448 = 300.0f;
+            float y448 = 292.0f;
             float raio = 38.0f;
             bool aplicar = true;
             if (pSettings) {
@@ -837,42 +868,47 @@ void Render2dStuff()
                 nexusBotao(WidgetIDs::WIDGET_ATTACK, xFrac, y448, raio, iconeForte);
         }
 
-        // Correr/nadar: canto inferior direito, inteiro na tela
-        // (378+40=418 < 430). BUTTON_SPRINT, SPRINT (regiao) e SWIM
-        // no mesmo lugar.
-        nexusBotao(WidgetIDs::WIDGET_BUTTON_SPRINT, 0.915f, 378.0f, 40.0f, iconeForte);
-        nexusBotao(WidgetIDs::WIDGET_SPRINT, 0.915f, 378.0f, 40.0f, iconeForte);
-        nexusBotao(WidgetIDs::WIDGET_BUTTON_SWIM, 0.915f, 378.0f, 40.0f, iconeForte);
-        nexusBotao(WidgetIDs::WIDGET_BUTTON_DIVE, 0.745f, 385.0f, 30.0f, icone);
+        // Correr/nadar: canto inferior direito, INTEIRO na tela com
+        // folga (368+38=406 de 448; no video o boneco cortava no
+        // rodape e o circulo ficava vazio -- era a regiao SPRINT
+        // desenhando deslocada, agora invisivel com toque mantido).
+        nexusBotao(WidgetIDs::WIDGET_BUTTON_SPRINT, 0.915f, 368.0f, 38.0f, iconeForte);
+        nexusRegiaoInvisivel(WidgetIDs::WIDGET_SPRINT, 0.915f, 368.0f, 49.0f, 49.0f);
+        nexusBotao(WidgetIDs::WIDGET_BUTTON_SWIM, 0.915f, 368.0f, 38.0f, iconeForte);
         // Agachar: a esquerda do correr, sem embolar com atirar.
-        nexusBotao(WidgetIDs::WIDGET_BUTTON_CROUCH, 0.745f, 385.0f, 30.0f, icone);
+        // v1.20: o icone de MERGULHAR (DIVE) aparecia em terra firme
+        // por cima do agachar (video na praca) -- o GTA liga esse
+        // widget fora da agua e nao ha sinal confiavel de "na agua"
+        // no cliente. Estacionado sempre: em terra some, e na agua
+        // quem nada e o botao de nadar no lugar do correr.
+        nexusBotao(WidgetIDs::WIDGET_BUTTON_CROUCH, 0.750f, 378.0f, 28.0f, icone);
+        nexusEsconder(WidgetIDs::WIDGET_BUTTON_DIVE);
 
         // Camera e entrar/sair: coluna da borda direita, abaixo do TAB.
-        nexusBotao(WidgetIDs::WIDGET_CAM_TOGGLE, 0.945f, 205.0f, 22.0f, iconeFraco);
+        nexusBotao(WidgetIDs::WIDGET_CAM_TOGGLE, 0.945f, 212.0f, 22.0f, iconeFraco);
         nexusBotao(WidgetIDs::WIDGET_ENTER_CAR, 0.945f, 275.0f, 24.0f, icone);
 
         // Veiculo: mesmo arco (acelerar onde corre, freio onde
         // agacha, mao onde atira, buzina onde mira, direcao no
         // lugar do joystick).
-        nexusBotao(WidgetIDs::WIDGET_ACCELERATE, 0.915f, 378.0f, 40.0f, iconeForte);
-        nexusBotao(WidgetIDs::WIDGET_BRAKE, 0.745f, 385.0f, 34.0f, icone);
-        nexusBotao(WidgetIDs::WIDGET_VEHICLE_STEER_LEFT, 0.070f, 378.0f, 34.0f, icone);
-        nexusBotao(WidgetIDs::WIDGET_VEHICLE_STEER_RIGHT, 0.190f, 378.0f, 34.0f, icone);
-        nexusBotao(WidgetIDs::WIDGET_HORN, 0.845f, 205.0f, 28.0f, iconeFraco);
-        nexusBotao(WidgetIDs::WIDGET_HANDBRAKE, 0.835f, 300.0f, 34.0f, icone);
-        nexusBotao(WidgetIDs::WIDGET_CAR_SHOOT, 0.835f, 300.0f, 34.0f, icone);
+        nexusBotao(WidgetIDs::WIDGET_ACCELERATE, 0.915f, 368.0f, 38.0f, iconeForte);
+        nexusBotao(WidgetIDs::WIDGET_BRAKE, 0.750f, 378.0f, 32.0f, icone);
+        nexusBotao(WidgetIDs::WIDGET_VEHICLE_STEER_LEFT, 0.070f, 368.0f, 34.0f, icone);
+        nexusBotao(WidgetIDs::WIDGET_VEHICLE_STEER_RIGHT, 0.190f, 368.0f, 34.0f, icone);
+        nexusBotao(WidgetIDs::WIDGET_HORN, 0.845f, 212.0f, 28.0f, iconeFraco);
+        nexusBotao(WidgetIDs::WIDGET_HANDBRAKE, 0.835f, 292.0f, 34.0f, icone);
+        nexusBotao(WidgetIDs::WIDGET_CAR_SHOOT, 0.835f, 292.0f, 34.0f, icone);
 
-        // Joystick: regiao de toque INVISIVEL (alpha 0 -- era a caixa
-        // preta gigante do video) e circulo faint como na referencia.
-        nexusRegiao(WidgetIDs::WIDGET_PED_MOVE, 0.115f, 365.0f, 70.0f, 58.0f);
-        if (auto w = CTouchInterface::m_pWidgets[WidgetIDs::WIDGET_PED_MOVE])
-            w->m_Color = CRGBA(255, 255, 255, 0);
-        nexusBotao(WidgetIDs::WIDGET_THUMB_CIRCLE, 0.115f, 365.0f, 50.0f, iconeFraco);
+        // Joystick limpo: regiao de toque invisivel de verdade
+        // (escala de desenho ~0, retangulo de toque inteiro -- o
+        // alpha 0 sozinho nao escondia a caixa preta) e so o circulo
+        // do polegar desenhado, como na referencia.
+        nexusRegiaoInvisivel(WidgetIDs::WIDGET_PED_MOVE, 0.115f, 358.0f, 72.0f, 62.0f);
+        nexusBotao(WidgetIDs::WIDGET_THUMB_CIRCLE, 0.115f, 358.0f, 46.0f, iconeFraco);
 
-        // Widgets sem uso no Nexus (troca de arma e pelo HUD Java,
-        // telefone e o CELULAR): estacionados sempre, para nao
-        // desenharem icone solto por cima do arco.
-        nexusEsconder(WidgetIDs::WIDGET_SWAP_WEAPONS);
+        // Widgets sem uso no Nexus (telefone e o CELULAR da fileira):
+        // estacionados sempre, para nao desenharem icone solto.
+        // (SWAP_WEAPONS agora tem lugar no arco, acima.)
         nexusEsconder(WidgetIDs::WIDGET_PHONE);
         nexusEsconder(WidgetIDs::WIDGET_VC_SHOOT);
         nexusEsconder(WidgetIDs::WIDGET_VC_SHOOT_ALT);
@@ -900,6 +936,7 @@ void Render2dStuff()
             nexusEsconder(WidgetIDs::WIDGET_BUTTON_SWIM);
             nexusEsconder(WidgetIDs::WIDGET_BUTTON_DIVE);
             nexusEsconder(WidgetIDs::WIDGET_BUTTON_CROUCH);
+            nexusEsconder(WidgetIDs::WIDGET_SWAP_WEAPONS);
             nexusEsconder(WidgetIDs::WIDGET_PED_MOVE);
             nexusEsconder(WidgetIDs::WIDGET_THUMB_CIRCLE);
         }
@@ -913,6 +950,7 @@ void Render2dStuff()
             nexusEsconder(WidgetIDs::WIDGET_BUTTON_SWIM);
             nexusEsconder(WidgetIDs::WIDGET_BUTTON_DIVE);
             nexusEsconder(WidgetIDs::WIDGET_BUTTON_CROUCH);
+            nexusEsconder(WidgetIDs::WIDGET_SWAP_WEAPONS);
             nexusEsconder(WidgetIDs::WIDGET_CAM_TOGGLE);
             nexusEsconder(WidgetIDs::WIDGET_PED_MOVE);
             nexusEsconder(WidgetIDs::WIDGET_THUMB_CIRCLE);
