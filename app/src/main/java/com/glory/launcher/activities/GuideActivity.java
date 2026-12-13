@@ -29,7 +29,7 @@ public class GuideActivity extends AppCompatActivity {
             "Na tela inicial, toque em Baixar dados do jogo e espere terminar. Use Wi-Fi: são 1,7 GB de download e o celular precisa de uns 5 GB livres.",
             "Toque no seu nome no topo da tela e digite no formato Nome_Sobrenome. É esse nome que vira a sua conta no servidor.",
             "Toque em JOGAR AGORA. Na primeira vez, crie sua conta com /registrar e depois entre sempre com /login e a sua senha.",
-            "Botões grandes na direita: mirar, atirar e correr. Na fileira da esquerda: MENU, CONFIG e CELULAR (ligar, banco, Uber, emergência). Toque em >> para F/Y de interação, inventário e ajuda. Tocar no mapa abre as configurações. Bom jogo!"
+            "Botões na direita: mirar, atirar, correr e agachar; no carro viram acelerar, freio e direção. Na fileira da esquerda: F/Y de interação, MENU, CONFIG e CELULAR (ligar, banco, Uber, emergência). Toque em >> para Tab, inventário e ajuda. Tocar no mapa abre as configurações. Bom jogo!"
     };
 
     private static final int[] IMAGES = {

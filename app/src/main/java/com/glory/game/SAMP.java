@@ -788,6 +788,19 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
 
         mKeyboard = new CustomKeyboard(this);
         mDialog = new DialogManager(this);
+        // v1.19 (bug raiz do login impossivel no teste 2026-12-13): o
+        // HeightProvider existia mas NUNCA era criado e onHeightChanged
+        // estava vazio -- o teclado do sistema abria por cima do dialogo
+        // de login (campo de senha e botao escondidos atras do teclado)
+        // e da barra de chat. Agora a altura do teclado e medida e
+        // repassada para o dialogo e para a barra subirem acima dele.
+        try {
+            mHeightProvider = new HeightProvider(this);
+            mHeightProvider.setHeightListener(this);
+            mHeightProvider.init(getWindow().getDecorView());
+        } catch (Throwable t) {
+            Log.e(TAG, "HeightProvider falhou: " + t);
+        }
         mAttachEdit = new AttachEdit(this);
         mLoadingScreen = new LoadingScreen(this);
 
@@ -896,5 +909,14 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
 
     @Override
     public void onHeightChanged(int orientation, int height) {
+        // v1.19: repassa a altura do teclado (antes vazio: dialogo de
+        // login e barra de chat ficavam atras do teclado).
+        if (height < 0) height = 0;
+        try {
+            if (mDialog != null) mDialog.onHeightChanged(height);
+        } catch (Throwable ignored) {}
+        try {
+            if (mKeyboard != null) mKeyboard.onHeightChanged(height);
+        } catch (Throwable ignored) {}
     }
 }

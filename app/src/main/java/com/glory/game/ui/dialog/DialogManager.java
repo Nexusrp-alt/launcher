@@ -154,6 +154,9 @@ public class DialogManager {
         layoutParams2.gravity = 17;
         this.mMainLayout.setLayoutParams(layoutParams2);
 
+        if (mMainLayout != null) mMainLayout.setPadding(
+                mMainLayout.getPaddingLeft(), mMainLayout.getPaddingTop(),
+                mMainLayout.getPaddingRight(), 0);
         loadDialog();
         Util.ShowLayout(this.mMainLayout, true);
     }
@@ -177,26 +180,31 @@ public class DialogManager {
     }
 
     public void onHeightChanged(int i) {
-        if (mMainLayout.getVisibility() == View.VISIBLE) {
-            int i2 = this.mDialogStyle;
-            if (i2 != 1 && i2 != 3) {
-                return;
+        // v1.19 (bug raiz): antes isto mexia na gravity de um layout
+        // match_parent (gravity nao move nada) e ninguem chamava --
+        // o teclado cobria o campo de senha e o botao do login.
+        // Agora o padding inferior da raiz encolhe a area util para
+        // acima do teclado e o dialogo (centrado por constraints)
+        // sobe inteiro para a parte visivel. Sem teclado, padding 0.
+        if (mMainLayout == null) return;
+        int kb = (i > 150) ? i : 0;
+        boolean inputStyle = (mDialogStyle == 1 || mDialogStyle == 3);
+        if (!inputStyle) kb = 0;
+        if (mMainLayout.getPaddingBottom() != kb) {
+            mMainLayout.setPadding(mMainLayout.getPaddingLeft(),
+                    mMainLayout.getPaddingTop(),
+                    mMainLayout.getPaddingRight(), kb);
+        }
+        if (mDialogTextLayout != null) {
+            ConstraintLayout.LayoutParams lp =
+                    (ConstraintLayout.LayoutParams) mDialogTextLayout.getLayoutParams();
+            // Com teclado aberto o texto encolhe (rola) para campo e
+            // botoes caberem acima do teclado; sem teclado, natural.
+            int alvo = (kb > 0) ? (int) Util.scale(this.activity, 72.0f) : -2;
+            if (lp.height != alvo) {
+                lp.height = alvo;
+                mDialogTextLayout.setLayoutParams(lp);
             }
-            if (i <= 150) {
-                ConstraintLayout.LayoutParams layoutParams = (ConstraintLayout.LayoutParams) this.mDialogTextLayout.getLayoutParams();
-                layoutParams.height = -2;
-                this.mDialogTextLayout.setLayoutParams(layoutParams);
-                FrameLayout.LayoutParams layoutParams2 = (FrameLayout.LayoutParams) this.mMainLayout.getLayoutParams();
-                layoutParams2.gravity = 17;
-                this.mMainLayout.setLayoutParams(layoutParams2);
-                return;
-            }
-            ConstraintLayout.LayoutParams layoutParams3 = (ConstraintLayout.LayoutParams) this.mDialogTextLayout.getLayoutParams();
-            layoutParams3.height = (int) Util.scale(this.activity, 104.0f);
-            this.mDialogTextLayout.setLayoutParams(layoutParams3);
-            FrameLayout.LayoutParams layoutParams4 = (FrameLayout.LayoutParams) this.mMainLayout.getLayoutParams();
-            layoutParams4.gravity = 49;
-            this.mMainLayout.setLayoutParams(layoutParams4);
         }
     }
 
@@ -362,6 +370,21 @@ public class DialogManager {
                 }
             });
         }
+        // v1.19: confirmar no teclado (check/enter) envia a resposta
+        // positiva -- antes so escondia o teclado e o jogador tinha
+        // que cacar o botao atras dele.
+        this.mDialogInput.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+                    || actionId == android.view.inputmethod.EditorInfo.IME_ACTION_GO
+                    || actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEND
+                    || actionId == android.view.inputmethod.EditorInfo.IME_ACTION_NEXT
+                    || (event != null && event.getKeyCode() == android.view.KeyEvent.KEYCODE_ENTER
+                        && event.getAction() == android.view.KeyEvent.ACTION_DOWN)) {
+                SendDialogResponse(1, mCurrentListitem, mCurrentInputtext);
+                return true;
+            }
+            return false;
+        });
         this.mDialogInput.addTextChangedListener(new TextWatcher() {
             public void afterTextChanged(Editable editable) {
             }

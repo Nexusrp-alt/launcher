@@ -28,7 +28,7 @@ public:
     void toggleVisibility() { m_showingChat = !m_showingChat; }
     // Chat apagado (fade) nao consome toque: antes a area invisivel
     // no topo-esquerda bloqueava camera/botoes e abria teclado do nada.
-    bool isVisible() const { return m_showingChat && m_fadeAlpha > 0.05f && const_cast<Chat*>(this)->visible(); }
+    bool isVisible() const { return m_showingChat && !m_lines.empty() && m_fadeAlpha > 0.05f && const_cast<Chat*>(this)->visible(); }
 
     bool isKeyboardActive() const { return m_keyboardActive; }
     void setKeyboardActive(bool active) { m_keyboardActive = active; }
