@@ -33,6 +33,12 @@ public class Preferences {
     public static final String CHAT_LINES_COUNT = "CHAT_LINES_COUNT";
     // B6: baixar dados so no Wi-Fi (ligado por padrao)
     public static final String WIFI_ONLY_DOWNLOAD = "WIFI_ONLY_DOWNLOAD";
+    // v1.21: tamanho e transparencia (opacidade) dos botoes do jogo,
+    // em % (tamanho 70-130, padrao 100; opacidade 30-100, padrao 100).
+    // Salvo aqui e espelhado no settings.ini (buttonscale/buttonopacity)
+    // para o lado nativo (fileira e botoes do arco).
+    public static final String BUTTON_SIZE_PERCENT = "BUTTON_SIZE_PERCENT";
+    public static final String BUTTON_OPACITY_PERCENT = "BUTTON_OPACITY_PERCENT";
 
     public static <T> void putObject(Context context, String str, T t) {
         SharedPreferences.Editor edit = context.getSharedPreferences(NAME, 0).edit();
