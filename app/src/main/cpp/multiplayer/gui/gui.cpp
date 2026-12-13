@@ -1688,6 +1688,20 @@ void UI::renderKeys()
     float btnH = io.DisplaySize.y * 0.070f;
     if (btnH < 42.0f) btnH = 42.0f;
     if (btnH > 80.0f) btnH = 80.0f;
+    // v1.21: tamanho/transparencia dos botoes (configuracoes do
+    // launcher). Padrao 1.0/1.0 = fileira v1.20 intacta. A fonte
+    // acompanha porque e proporcional a btnH (abaixo).
+    float btnScale = 1.0f;
+    float btnOpacity = 1.0f;
+    if (pSettings) {
+        btnScale = pSettings->Get().fButtonScale;
+        btnOpacity = pSettings->Get().fButtonOpacity;
+    }
+    if (btnScale < 0.70f) btnScale = 0.70f;
+    if (btnScale > 1.30f) btnScale = 1.30f;
+    if (btnOpacity < 0.30f) btnOpacity = 0.30f;
+    if (btnOpacity > 1.0f) btnOpacity = 1.0f;
+    btnH *= btnScale;
     float btnW = btnH * 1.30f;
     ImVec2 vecButSize = ImVec2(btnW, btnH);
 
@@ -1698,10 +1712,12 @@ void UI::renderKeys()
 
     // Nexus identity: white text on translucent dark-violet buttons,
     // violet when pressed (was amber/grey left over from the base client).
-    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 1.0f, 1.0f, 1.0f));
-    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.12f, 0.05f, 0.22f, 0.62f));
-    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.29f, 0.16f, 0.42f, 0.92f));
-    ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.63f, 0.0f, 1.0f, 1.0f));
+    // v1.21: opacidade do jogador multiplica o alfa de fundo/texto
+    // (o botao apertado continua bem visivel: piso de 0.85 no ativo).
+    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 1.0f, 1.0f, btnOpacity));
+    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.12f, 0.05f, 0.22f, 0.62f * btnOpacity));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.29f, 0.16f, 0.42f, 0.92f * btnOpacity));
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.63f, 0.0f, 1.0f, btnOpacity < 0.85f ? 0.85f : btnOpacity));
     ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
     ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
 
