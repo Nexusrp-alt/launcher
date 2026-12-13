@@ -68,18 +68,19 @@
     }
   },
   "launcher": {
-    "apkUrl": "https://github.com/Nexusrp-alt/launcher/releases/download/v1.21/nexus-1.21.apk",
-    "versionCode": 21,
-    "versionName": "1.21"
+    "apkUrl": "https://github.com/Nexusrp-alt/launcher/releases/download/v1.22/nexus-1.22.apk",
+    "versionCode": 22,
+    "versionName": "1.22"
   },
   "changelog": {
-    "versionCode": 21,
-    "versionName": "1.21",
+    "versionCode": 22,
+    "versionName": "1.22",
     "items": [
-      "Tela inicial mostra se o servidor esta online, quantos jogadores tem e o ping, antes de apertar JOGAR",
-      "Aviso quando sair versao nova do launcher, sem travar o jogo: toca, baixa e instala por cima",
-      "Botao Chamar um amigo: manda o convite pronto com Discord, download e IP do servidor",
-      "Botoes do jogo do seu jeito: tamanho e transparencia ajustaveis nas configuracoes",
+      "Modo bateria nas configuracoes: com bateria baixa ou economia de energia, o FPS baixa sozinho para economizar",
+      "Botao Print na tela inicial: tira print e compartilha com 1 toque",
+      "Limpar espaco nas configuracoes: apaga so cache e temporarios do launcher, sem tocar nos dados do jogo",
+      "Atalho Entrar no Nexus: segure o icone do app e entre direto no jogo",
+      "Backup das configuracoes: salve e recupere seus ajustes em um arquivo, sem senha",
       "Download rapido, dados que nao se perdem, moto/carro brasileiros e trava de Wi-Fi iguais"
     ]
   },
