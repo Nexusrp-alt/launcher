@@ -161,8 +161,11 @@ void InitGame(RPCParameters* rpcParams)
 	pPlayerPool->GetLocalPlayer()->HandleClassSelection();
 
 	
+	// v1.23 auditoria: botao de voz NAO aparece -- voz por proximidade
+	// nao funciona na AtroxHost gratuita (plugin nao carrega) e o botao
+	// invisivel ficava sobre a area de atirar recebendo toque.
 	if (pUI) {
-		pUI->voicebutton()->setVisible(true);
+		pUI->voicebutton()->setVisible(false);
 	}
 
 	/*if (pVoice && pVoice->recorder()->active())
@@ -230,6 +233,10 @@ void DialogBox(RPCParameters *rpcParams)
 	if (wDialogID < 0)
 	{
 		extern bool g_bNexusJavaDialogVisible;
+		// v1.23 auditoria: avisa o Java p/ esconder o dialogo da tela
+		// (antes so a flag limpava e o dialogo ficava aberto na frente
+		// do jogo). ShowDialog liga a flag; desliga logo depois.
+		if (pJavaWrapper) pJavaWrapper->ShowDialog(0, -1, (char*)"", (char*)"", (char*)"", (char*)"");
 		g_bNexusJavaDialogVisible = false;
 		return;
 	}
