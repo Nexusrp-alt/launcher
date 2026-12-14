@@ -68,15 +68,15 @@
     }
   },
   "launcher": {
-    "apkUrl": "https://github.com/Nexusrp-alt/launcher/releases/download/v1.24/nexus-1.24.apk",
-    "versionCode": 24,
-    "versionName": "1.24"
+    "apkUrl": "https://github.com/Nexusrp-alt/launcher/releases/download/v1.25/nexus-1.25.apk",
+    "versionCode": 25,
+    "versionName": "1.25"
   },
   "changelog": {
-    "versionCode": 24,
-    "versionName": "1.24",
+    "versionCode": 25,
+    "versionName": "1.25",
     "items": [
-      "Teclado fecha de verdade pelo voltar e pelo novo botao X, sem prender os botoes de andar/correr/mirar/atirar",
+      "Joystick e botao de correr com area de toque inteira de volta: andar e correr respondem ao dedo",
       "Posicao do chat ajustada no editor de HUD agora fica salva e nao volta pro canto ao fechar o TAB",
       "Mensagem longa com link/comando nao corta mais no chat; digitacao limitada a 128 letras igual ao SA-MP",
       "Correr e camera com mais folga de toque, sem encostar em atirar/mirar; fileira nao fica por cima do chat grande",
