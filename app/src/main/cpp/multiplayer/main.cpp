@@ -602,15 +602,25 @@ extern "C" {
 
 	{
 
-		if(pSettings)
+		// v1.24: voltar fecha o teclado DE VERDADE nos dois modos.
+		// Antes so escondia a barra Java (Android) sem limpar a flag
+		// do chat nem religar o input: botoes mortos de novo; no modo
+		// nativo nao fechava nada. hide() faz os tres.
+		if(pUI && pUI->keyboard())
 
-		{
+			pUI->keyboard()->hide();
 
-			if(pSettings->Get().iAndroidKeyboard)
+	}
 
-				pJavaWrapper->HideKeyboard();
+	JNIEXPORT void JNICALL Java_com_glory_game_SAMP_onInputCancel(JNIEnv *pEnv, jobject thiz)
 
-		}
+	{
+
+		// v1.24: botao X da barra de digitacao: fecha sem enviar
+		// (nao apaga texto de dialogo nem manda mensagem vazia).
+		if(pUI && pUI->keyboard())
+
+			pUI->keyboard()->hide();
 
 	}
 
