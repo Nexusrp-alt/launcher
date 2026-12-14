@@ -60,19 +60,19 @@ public class SampQuery {
         for (int i = 0; len > i; i++) { hostnameBA[i] = buff.get(); }
 
         /* todo Ñ„Ð¸ÐºÑ ÐºÐ¾Ð´Ð¸Ñ€Ð¾Ð²ÐºÐ¸*/
-        String hostname = new String(hostnameBA, Charset.forName("cp1251"));
+        String hostname = new String(hostnameBA, Charset.forName("cp1252"));
         /**/
         int lenG = buff.getInt();
         byte[] gamemodeBA = new byte[lenG];
         for (int i = 0; lenG > i; i++) { gamemodeBA[i] = buff.get(); }
 
-        String gamemode = new String(gamemodeBA, Charset.forName("cp1251"));
+        String gamemode = new String(gamemodeBA, Charset.forName("cp1252"));
 
         int lenM = buff.getInt();
         byte[] mapBA = new byte[lenM];
         for (int i = 0; lenM > i; i++) { mapBA[i] = buff.get(); }
 
-        String map = new String(mapBA, Charset.forName("cp1251"));
+        String map = new String(mapBA, Charset.forName("cp1252"));
 
         serverInfo[0] = ""+password;
         serverInfo[1] = ""+players;
