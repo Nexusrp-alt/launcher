@@ -199,10 +199,22 @@ public class Tab {
 
     private void updateOnlineCount() {
         if (mOnline != null && mPlayerData != null) {
-            mOnline.setText(mPlayerData.size() + "/1000");
+            mOnline.setText(mPlayerData.size() + " jogadores");
         }
     }
 
+    // v1.23 auditoria: fechar a janela sem callback (quem chama e o
+    // nativo, que ja acertou input/HUD; close() chamaria de volta).
+    public void hideWindow() {
+        InputMethodManager imm = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null && mSearch != null) {
+            imm.hideSoftInputFromWindow(mSearch.getWindowToken(), 0);
+        }
+        if (mMainLayout != null) {
+            Util.HideLayout(mMainLayout, true);
+        }
+        clearData();
+    }
     public void show(boolean isAnim) {
         updateOnlineCount();
 
