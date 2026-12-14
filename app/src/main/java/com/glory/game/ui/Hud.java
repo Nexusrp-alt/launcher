@@ -1030,8 +1030,19 @@ public class Hud {
         }
     }
     public void applyChatHud() {
+        // v1.24: posicao do chat ajustada no editor vale de verdade
+        // (antes era ignorada e o chat voltava sempre p/ o canto).
+        // Padrao salvo 30/27 em 1920x1080 = 1,5%/2,5% (igual a antes).
         float posX = isClassicHud() ? 0.17f : 0.015f;
         float posY = 0.025f;
+        if (!isClassicHud() && hudPosX[HUD_CHAT] >= 0f && hudPosY[HUD_CHAT] >= 0f) {
+            posX = hudPosX[HUD_CHAT] / 1920f;
+            posY = hudPosY[HUD_CHAT] / 1080f;
+            if (posX < 0f) posX = 0f;
+            if (posX > 0.55f) posX = 0.55f;
+            if (posY < 0f) posY = 0f;
+            if (posY > 0.65f) posY = 0.65f;
+        }
         float widthPercent = (hudScaleX[HUD_CHAT] > 0f) ? (hudScaleX[HUD_CHAT] / 100f) : (isClassicHud() ? 0.50f : 0.42f);
         float fontSize = (hudSensitivity[HUD_CHAT] > 0f) ? hudSensitivity[HUD_CHAT] : 20f;
 
@@ -1538,7 +1549,9 @@ public class Hud {
             } else {
                 main_hud.setVisibility(View.VISIBLE);
                 updateRadarToCircleFrame();
-                setNativeChatConfig(0.015f, 0.025f, 0.42f, 7, 20.0f);
+                // v1.24: sem resetar o chat p/ o padrao a cada ShowHud
+                // (fechar o TAB apagava largura/fonte/posicao do jogador);
+                // applyAllHudElements -> applyChatHud aplica o salvo.
                 applyAllHudElements();
             }
             Log.d("HUD", "HUD shown (isClassic=" + classic + ")");

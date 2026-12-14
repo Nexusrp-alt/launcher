@@ -26,11 +26,13 @@ public class CustomKeyboard {
     public interface InputListener
     {
         public void OnInputEnd(String str);
+        public void OnInputCancel();
     }
 
     private LinearLayout mInputLayout = null;
     private EditText mInputEt = null;
 
+    private Button mButtonClose = null;
     private Button mButtonSlash = null;
     private Button mButtonSend = null;
     private Button mButtonHistoryNext = null;
@@ -61,6 +63,7 @@ public class CustomKeyboard {
 
         mInputLayout = layout.findViewById(R.id.main_input);
         mInputEt = layout.findViewById(R.id.main_et_input);
+        mButtonClose = layout.findViewById(R.id.main_but_input_close);
         mButtonSlash = layout.findViewById(R.id.main_but_input_slash);
         mButtonSend = layout.findViewById(R.id.main_but_input_send);
         mButtonHistoryPrev = layout.findViewById(R.id.main_but_input_prev);
@@ -76,6 +79,19 @@ public class CustomKeyboard {
         if (mButtonSlash != null) mButtonSlash.setContentDescription("Comando");
 
         mInputHistory = new ArrayList<String>();
+
+        // v1.24: X fecha a digitacao sem enviar. Antes, fechar o
+        // Gboard pelo voltar/seta deixava a barra aberta e os botoes
+        // do jogo escondidos ate enviar alguma coisa.
+        if (mButtonClose != null) {
+            mButtonClose.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    InputListener listener = (InputListener) mContext;
+                    listener.OnInputCancel();
+                }
+            });
+        }
 
         mButtonSlash.setOnClickListener(new View.OnClickListener() {
             @Override
