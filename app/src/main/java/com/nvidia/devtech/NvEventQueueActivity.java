@@ -174,6 +174,7 @@ public abstract class NvEventQueueActivity extends AppCompatActivity implements 
     }
 
     public void showTabWindow() { runOnUiThread(() -> mTab.show(true)); }
+    public void hideTabWindow() { runOnUiThread(() -> { if (mTab != null) mTab.hideWindow(); }); }
 
     public void setTabStat(int id, String name, int score, int ping) { runOnUiThread(() -> mTab.setStat(id, name, score, ping) ); }
 
