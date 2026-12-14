@@ -149,7 +149,7 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
     public void OnInputEnd(String str) {
         byte[] toReturn = null;
         try {
-            toReturn = str.getBytes("windows-1251");
+            toReturn = str.getBytes("windows-1252");
         } catch (UnsupportedEncodingException e) {
         }
 
