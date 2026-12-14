@@ -909,9 +909,11 @@ void Render2dStuff()
         // folga (368+38=406 de 448; no video o boneco cortava no
         // rodape e o circulo ficava vazio -- era a regiao SPRINT
         // desenhando deslocada, agora invisivel com toque mantido).
-        nexusBotao(WidgetIDs::WIDGET_BUTTON_SPRINT, dirX(68.0f), 368.0f, 38.0f, iconeForte);
-        nexusRegiaoInvisivel(WidgetIDs::WIDGET_SPRINT, dirX(68.0f), 368.0f, 49.0f, 49.0f);
-        nexusBotao(WidgetIDs::WIDGET_BUTTON_SWIM, dirX(68.0f), 368.0f, 38.0f, iconeForte);
+        // v1.24: 368->372: a area de toque do correr encostava na do
+        // atirar (dist. 98,7 < soma dos toques 98,8).
+        nexusBotao(WidgetIDs::WIDGET_BUTTON_SPRINT, dirX(68.0f), 372.0f, 38.0f, iconeForte);
+        nexusRegiaoInvisivel(WidgetIDs::WIDGET_SPRINT, dirX(68.0f), 372.0f, 49.0f, 49.0f);
+        nexusBotao(WidgetIDs::WIDGET_BUTTON_SWIM, dirX(68.0f), 372.0f, 38.0f, iconeForte);
         // Agachar: a esquerda do correr, sem embolar com atirar.
         // v1.20: o icone de MERGULHAR (DIVE) aparecia em terra firme
         // por cima do agachar (video na praca) -- o GTA liga esse
@@ -922,13 +924,15 @@ void Render2dStuff()
         nexusEsconder(WidgetIDs::WIDGET_BUTTON_DIVE);
 
         // Camera e entrar/sair: coluna da borda direita, abaixo do TAB.
-        nexusBotao(WidgetIDs::WIDGET_CAM_TOGGLE, dirX(44.0f), 212.0f, 22.0f, iconeFraco);
-        nexusBotao(WidgetIDs::WIDGET_ENTER_CAR, dirX(44.0f), 275.0f, 24.0f, icone);
+        // v1.24: camera/entrar colados na borda (44->40/42): mais
+        // folga de toque entre camera e mirar.
+        nexusBotao(WidgetIDs::WIDGET_CAM_TOGGLE, dirX(40.0f), 212.0f, 22.0f, iconeFraco);
+        nexusBotao(WidgetIDs::WIDGET_ENTER_CAR, dirX(42.0f), 275.0f, 24.0f, icone);
 
         // Veiculo: mesmo arco (acelerar onde corre, freio onde
         // agacha, mao onde atira, buzina onde mira, direcao no
         // lugar do joystick).
-        nexusBotao(WidgetIDs::WIDGET_ACCELERATE, dirX(68.0f), 368.0f, 38.0f, iconeForte);
+        nexusBotao(WidgetIDs::WIDGET_ACCELERATE, dirX(68.0f), 372.0f, 38.0f, iconeForte);
         nexusBotao(WidgetIDs::WIDGET_BRAKE, dirX(199.0f), 378.0f, 32.0f, icone);
         nexusBotao(WidgetIDs::WIDGET_VEHICLE_STEER_LEFT, esqX(56.0f), 368.0f, 34.0f, icone);
         nexusBotao(WidgetIDs::WIDGET_VEHICLE_STEER_RIGHT, esqX(151.0f), 368.0f, 34.0f, icone);
