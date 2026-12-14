@@ -769,6 +769,7 @@ void Render2dStuff()
         const bool esconderBotoes = g_bNexusJavaDialogVisible ||
             (pUI && ((pUI->dialog() && pUI->dialog()->visible()) ||
                      (pUI->keyboard() && pUI->keyboard()->visible()) ||
+                     (pUI->playertablist() && pUI->playertablist()->visible()) ||
                      (pUI->chat() && pUI->chat()->isKeyboardActive())));
         auto nexusEsconder = [&](int id) {
             auto w = CTouchInterface::m_pWidgets[id];
@@ -801,11 +802,21 @@ void Render2dStuff()
             w->m_fScaleX = 0.1f;
             w->m_fScaleY = 0.1f;
             w->m_Color = CRGBA(255, 255, 255, 0);
-            w->m_RectScreen.left   = (cx - rx) * mult;
-            w->m_RectScreen.right  = (cx + rx) * mult;
-            w->m_RectScreen.top    = (cy - ry) * mult;
-            w->m_RectScreen.bottom = (cy + ry) * mult;
-            w->m_RectPaddedScreen = w->m_RectScreen;
+            // v1.23: a caixa quadrada escura do joystick era o
+            // m_RectScreen inteiro desenhado pelo GTA (ele ignora
+            // alpha/escala da regiao e desenha o retangulo). Desenho
+            // = ponto de 4px no centro (invisivel na pratica); toque
+            // = retangulo inteiro no m_RectPaddedScreen, que e onde
+            // o GTA testa o dedo. So o circulo do THUMB_CIRCLE
+            // aparece, como na referencia.
+            w->m_RectScreen.left   = cx * mult - 2.0f;
+            w->m_RectScreen.right  = cx * mult + 2.0f;
+            w->m_RectScreen.top    = cy * mult - 2.0f;
+            w->m_RectScreen.bottom = cy * mult + 2.0f;
+            w->m_RectPaddedScreen.left   = (cx - rx) * mult;
+            w->m_RectPaddedScreen.right  = (cx + rx) * mult;
+            w->m_RectPaddedScreen.top    = (cy - ry) * mult;
+            w->m_RectPaddedScreen.bottom = (cy + ry) * mult;
         };
         // Regiao eliptica (joystick): mesmo padrao, raios X/Y separados.
         auto nexusRegiao = [&](int id, float xFrac, float y448, float rx, float ry) {
@@ -848,20 +859,27 @@ void Render2dStuff()
         CPlayerPed* pPedLocal = pGame ? pGame->FindPlayerPed() : nullptr;
         const bool emVeiculo = pPedLocal && pPedLocal->IsInVehicle();
 
+        // v1.23 auditoria: arco ancorado na borda DIREITA (offset em
+        // unidades virtuais), joystick/direcao na ESQUERDA. Antes era
+        // fracao da largura: em 20:9 o correr ficava a ~47 unid. do
+        // canto (longe do polegar) e em 4:3 atirar/entrar-no-carro e
+        // trocar-arma/mirar tinham areas de toque sobrepostas.
+        auto dirX = [&](float offset) { return (virtW - offset) / virtW; };
+        auto esqX = [&](float offset) { return offset / virtW; };
         // Mirar: abaixo do cluster radar/dinheiro/TAB (que ocupa o
         // topo-direita ate ~y162), a esquerda da camera.
-        nexusBotao(WidgetIDs::WIDGET_ENTER_TARGETING, 0.845f, 212.0f, 32.0f, icone);
-        nexusBotao(WidgetIDs::WIDGET_EXIT_TARGETING,  0.845f, 212.0f, 32.0f, icone);
+        nexusBotao(WidgetIDs::WIDGET_ENTER_TARGETING, dirX(123.0f), 212.0f, 32.0f, icone);
+        nexusBotao(WidgetIDs::WIDGET_EXIT_TARGETING,  dirX(123.0f), 212.0f, 32.0f, icone);
 
         // Trocar de arma: a esquerda do mirar, mesmo tamanho de dedo
         // (antes estacionado fora da tela; tocar na arma do HUD Java
         // continua valendo tambem).
-        nexusBotao(WidgetIDs::WIDGET_SWAP_WEAPONS, 0.750f, 212.0f, 26.0f, icone);
+        nexusBotao(WidgetIDs::WIDGET_SWAP_WEAPONS, dirX(199.0f), 212.0f, 26.0f, icone);
 
         // Atirar: meio-direita do arco. Posicao/tamanho do editor de
         // HUD valem quando o jogador personalizou (x em 1920, y 1080).
         {
-            float xFrac = 0.835f;
+            float xFrac = dirX(131.0f);
             float y448 = 292.0f;
             float raio = 38.0f;
             bool aplicar = true;
@@ -891,39 +909,39 @@ void Render2dStuff()
         // folga (368+38=406 de 448; no video o boneco cortava no
         // rodape e o circulo ficava vazio -- era a regiao SPRINT
         // desenhando deslocada, agora invisivel com toque mantido).
-        nexusBotao(WidgetIDs::WIDGET_BUTTON_SPRINT, 0.915f, 368.0f, 38.0f, iconeForte);
-        nexusRegiaoInvisivel(WidgetIDs::WIDGET_SPRINT, 0.915f, 368.0f, 49.0f, 49.0f);
-        nexusBotao(WidgetIDs::WIDGET_BUTTON_SWIM, 0.915f, 368.0f, 38.0f, iconeForte);
+        nexusBotao(WidgetIDs::WIDGET_BUTTON_SPRINT, dirX(68.0f), 368.0f, 38.0f, iconeForte);
+        nexusRegiaoInvisivel(WidgetIDs::WIDGET_SPRINT, dirX(68.0f), 368.0f, 49.0f, 49.0f);
+        nexusBotao(WidgetIDs::WIDGET_BUTTON_SWIM, dirX(68.0f), 368.0f, 38.0f, iconeForte);
         // Agachar: a esquerda do correr, sem embolar com atirar.
         // v1.20: o icone de MERGULHAR (DIVE) aparecia em terra firme
         // por cima do agachar (video na praca) -- o GTA liga esse
         // widget fora da agua e nao ha sinal confiavel de "na agua"
         // no cliente. Estacionado sempre: em terra some, e na agua
         // quem nada e o botao de nadar no lugar do correr.
-        nexusBotao(WidgetIDs::WIDGET_BUTTON_CROUCH, 0.750f, 378.0f, 28.0f, icone);
+        nexusBotao(WidgetIDs::WIDGET_BUTTON_CROUCH, dirX(199.0f), 378.0f, 28.0f, icone);
         nexusEsconder(WidgetIDs::WIDGET_BUTTON_DIVE);
 
         // Camera e entrar/sair: coluna da borda direita, abaixo do TAB.
-        nexusBotao(WidgetIDs::WIDGET_CAM_TOGGLE, 0.945f, 212.0f, 22.0f, iconeFraco);
-        nexusBotao(WidgetIDs::WIDGET_ENTER_CAR, 0.945f, 275.0f, 24.0f, icone);
+        nexusBotao(WidgetIDs::WIDGET_CAM_TOGGLE, dirX(44.0f), 212.0f, 22.0f, iconeFraco);
+        nexusBotao(WidgetIDs::WIDGET_ENTER_CAR, dirX(44.0f), 275.0f, 24.0f, icone);
 
         // Veiculo: mesmo arco (acelerar onde corre, freio onde
         // agacha, mao onde atira, buzina onde mira, direcao no
         // lugar do joystick).
-        nexusBotao(WidgetIDs::WIDGET_ACCELERATE, 0.915f, 368.0f, 38.0f, iconeForte);
-        nexusBotao(WidgetIDs::WIDGET_BRAKE, 0.750f, 378.0f, 32.0f, icone);
-        nexusBotao(WidgetIDs::WIDGET_VEHICLE_STEER_LEFT, 0.070f, 368.0f, 34.0f, icone);
-        nexusBotao(WidgetIDs::WIDGET_VEHICLE_STEER_RIGHT, 0.190f, 368.0f, 34.0f, icone);
-        nexusBotao(WidgetIDs::WIDGET_HORN, 0.845f, 212.0f, 28.0f, iconeFraco);
-        nexusBotao(WidgetIDs::WIDGET_HANDBRAKE, 0.835f, 292.0f, 34.0f, icone);
-        nexusBotao(WidgetIDs::WIDGET_CAR_SHOOT, 0.835f, 292.0f, 34.0f, icone);
+        nexusBotao(WidgetIDs::WIDGET_ACCELERATE, dirX(68.0f), 368.0f, 38.0f, iconeForte);
+        nexusBotao(WidgetIDs::WIDGET_BRAKE, dirX(199.0f), 378.0f, 32.0f, icone);
+        nexusBotao(WidgetIDs::WIDGET_VEHICLE_STEER_LEFT, esqX(56.0f), 368.0f, 34.0f, icone);
+        nexusBotao(WidgetIDs::WIDGET_VEHICLE_STEER_RIGHT, esqX(151.0f), 368.0f, 34.0f, icone);
+        nexusBotao(WidgetIDs::WIDGET_HORN, dirX(123.0f), 212.0f, 28.0f, iconeFraco);
+        nexusBotao(WidgetIDs::WIDGET_HANDBRAKE, dirX(131.0f), 292.0f, 34.0f, icone);
+        nexusBotao(WidgetIDs::WIDGET_CAR_SHOOT, dirX(131.0f), 292.0f, 34.0f, icone);
 
         // Joystick limpo: regiao de toque invisivel de verdade
         // (escala de desenho ~0, retangulo de toque inteiro -- o
         // alpha 0 sozinho nao escondia a caixa preta) e so o circulo
         // do polegar desenhado, como na referencia.
-        nexusRegiaoInvisivel(WidgetIDs::WIDGET_PED_MOVE, 0.115f, 358.0f, 72.0f, 62.0f);
-        nexusBotao(WidgetIDs::WIDGET_THUMB_CIRCLE, 0.115f, 358.0f, 46.0f, iconeFraco);
+        nexusRegiaoInvisivel(WidgetIDs::WIDGET_PED_MOVE, esqX(92.0f), 358.0f, 72.0f, 62.0f);
+        nexusBotao(WidgetIDs::WIDGET_THUMB_CIRCLE, esqX(92.0f), 358.0f, 46.0f, iconeFraco);
 
         // Widgets sem uso no Nexus (telefone e o CELULAR da fileira):
         // estacionados sempre, para nao desenharem icone solto.
@@ -1473,7 +1491,7 @@ void AND_TouchEvent_hook(int type, int num, int posX, int posY)
 
             case 2: // push
 
-                pUI->touchEvent(ImVec2(posX, posY), TouchType::push);
+                pUI->touchEvent(ImVec2(posX, posY), TouchType::push, num);
 
                 break;
 
@@ -1481,7 +1499,7 @@ void AND_TouchEvent_hook(int type, int num, int posX, int posY)
 
             case 3: // move
 
-                pUI->touchEvent(ImVec2(posX, posY), TouchType::move);
+                pUI->touchEvent(ImVec2(posX, posY), TouchType::move, num);
 
                 break;
 
@@ -1489,7 +1507,7 @@ void AND_TouchEvent_hook(int type, int num, int posX, int posY)
 
             case 1: // pop
 
-                pUI->touchEvent(ImVec2(posX, posY), TouchType::pop);
+                pUI->touchEvent(ImVec2(posX, posY), TouchType::pop, num);
 
                 break;
 
@@ -1532,7 +1550,12 @@ void AND_TouchEvent_hook(int type, int num, int posX, int posY)
 
 
 
-        if (!Diag_IsNoChatTouch() && pChat && pChat->isVisible() && (pChat->contains(ImVec2(posX, posY)) || pChat->isInteracting())) {
+        // v1.23: chat NAO consome o toque do GTA. Antes qualquer dedo
+        // comecando sobre a caixa do chat (42% x 30% da tela) era
+        // engolido: camera/joystick mortos naquela area. Tocar no
+        // chat continua abrindo o teclado (UI::touchEvent, no pop
+        // sem arrastar); arrastar gira a camera como na referencia.
+        if (false) {
 
             AND_TouchEvent(1, 0, 0, 0);
 
@@ -1656,6 +1679,19 @@ void AND_TouchEvent_hook(int type, int num, int posX, int posY)
     }
 
 
+
+    // v1.23 auto-cura: input desligado sem teclado/dialogo/tab
+    // abertos e flag presa (ex.: teclado fechado pelo sistema) --
+    // religa em vez de engolir o toque para sempre. Era um dos
+    // caminhos do "aperto andar/atirar/mirar/correr e nada".
+    if (!pGame->IsGameInputEnabled() && pUI &&
+        !(pUI->keyboard() && pUI->keyboard()->visible()) &&
+        !(pUI->dialog() && pUI->dialog()->visible()) &&
+        !(pUI->playertablist() && pUI->playertablist()->visible()) &&
+        !g_bNexusJavaDialogVisible)
+    {
+        pGame->EnableGameInput(true);
+    }
 
     if (pGame->IsGameInputEnabled())
 
