@@ -29,9 +29,25 @@
             android:imeOptions="actionSend|flagNoFullscreen|flagNoExtractUi"
             android:hint="Sua mensagem ou /comando"
             android:inputType="text|textCapSentences"
+            android:maxLength="128"
             android:singleLine="true"
             android:textColor="#FFFFFF"
             android:textSize="14sp" />
+
+        <Button
+            android:id="@+id/main_but_input_close"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginRight="@dimen/_5sdp"
+            android:layout_weight="0.1"
+            android:background="@drawable/ic_buttoncolor"
+            android:contentDescription="Fechar teclado sem enviar"
+            android:gravity="center"
+            android:minWidth="@dimen/_40sdp"
+            android:minHeight="@dimen/_27sdp"
+            android:text="X"
+            android:textSize="14sp"
+            android:textStyle="bold" />
 
         <Button
             android:id="@+id/main_but_input_prev"
