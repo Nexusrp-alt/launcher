@@ -79,6 +79,7 @@ public:
     }
 
     virtual void touchEvent(const ImVec2& pos, TouchType type) override;
+    void touchEvent(const ImVec2& pos, TouchType type, int pointerId);
 
     bool isKeysWindowHovered(const ImVec2& pos);
     bool OnTouchEvent(int type, int num, int x, int y);

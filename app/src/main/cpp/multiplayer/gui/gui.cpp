@@ -744,7 +744,9 @@ void UI::drawList()
 
 
 
-void UI::touchEvent(const ImVec2& pos, TouchType type)
+void UI::touchEvent(const ImVec2& pos, TouchType type) { touchEvent(pos, type, -1); }
+
+void UI::touchEvent(const ImVec2& pos, TouchType type, int pointerId)
 
 
 
@@ -753,6 +755,13 @@ void UI::touchEvent(const ImVec2& pos, TouchType type)
 
 
     if(!visible()) return;
+
+    // v1.23 auditoria: dialogo Java (login/menus) ou TAB abertos --
+    // nenhum toque chega ao chat/spawn atras deles. Antes tocar no
+    // login sobre a area do chat abria o teclado atras do dialogo
+    // (o bloqueio nos hooks roda DEPOIS deste touchEvent).
+    if (g_bNexusJavaDialogVisible) return;
+    if (m_playerTabList && m_playerTabList->visible()) return;
 
 
 
@@ -816,7 +825,7 @@ void UI::touchEvent(const ImVec2& pos, TouchType type)
 
 
 
-        m_chat->touchEvent(pos, type);
+        m_chat->touchEvent(pos, type, pointerId);
 
 
 
@@ -1677,6 +1686,7 @@ void UI::renderKeys()
     if (g_bNexusJavaDialogVisible) return;
     if (m_keyboard && m_keyboard->visible()) return;
     if (m_chat && m_chat->isKeyboardActive()) return;
+    if (m_playerTabList && m_playerTabList->visible()) return;
     if (pGame && !pGame->IsToggledHUDElement(HUD_ELEMENT_BUTTONS)) return;
 
     ImGuiIO& io = ImGui::GetIO();
@@ -2009,6 +2019,42 @@ void UI::renderKeys()
             {
                 s_lastAjudaTick = now;
                 pNetGame->SendChatCommand("/ajuda");
+            }
+        }
+
+        // v1.23 auditoria: CHAT sempre alcancavel. Antes so tocando no
+        // chat -- mas chat apagado (fade de 10s) ou ainda sem mensagem
+        // nao recebia toque: teclado inalcançavel ate chegar mensagem.
+        ImGui::SameLine();
+        static uint32_t s_lastChatTick = 0;
+        if (ImGui::Button("CHAT", ImVec2(nexusLargura("CHAT", btnW * 1.30f), btnH)))
+        {
+            if (now - s_lastChatTick >= 500)
+            {
+                s_lastChatTick = now;
+                if (m_chat && m_keyboard) {
+                    m_chat->resetFadeTimer();
+                    m_keyboard->show(m_chat);
+                    m_chat->setKeyboardActive(true);
+                }
+            }
+        }
+    }
+
+    // v1.23 auditoria: textdraw selecionavel (SelectTextDraw) sem saida:
+    // o jogador ficava preso (sem controle, sem HUD) ate o servidor
+    // cancelar. ESC cancela do jeito do SA-MP (clique 0xFFFF).
+    if (pNetGame->GetTextDrawPool() && pNetGame->GetTextDrawPool()->GetState())
+    {
+        ImGui::SameLine();
+        static uint32_t s_lastEscTick = 0;
+        if (ImGui::Button("ESC", ImVec2(nexusLargura("ESC", btnW), btnH)))
+        {
+            uint32_t now = GetTickCount();
+            if (now - s_lastEscTick >= 500)
+            {
+                s_lastEscTick = now;
+                pNetGame->GetTextDrawPool()->SetSelectState(false, 0);
             }
         }
     }
