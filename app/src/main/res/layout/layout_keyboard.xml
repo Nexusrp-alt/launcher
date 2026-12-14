@@ -26,7 +26,7 @@
             android:layout_marginRight="@dimen/_15sdp"
             android:layout_weight="0.7"
             android:ems="10"
-            android:imeOptions="actionUnspecified|actionGo|actionSend|actionDone|flagNoFullscreen|flagNoExtractUi"
+            android:imeOptions="actionSend|flagNoFullscreen|flagNoExtractUi"
             android:hint="Sua mensagem ou /comando"
             android:inputType="text|textCapSentences"
             android:singleLine="true"
@@ -73,6 +73,19 @@
             android:minHeight="@dimen/_27sdp"
             android:text="/"
             android:textSize="18sp"
+            android:textStyle="bold" />
+        <Button
+            android:id="@+id/main_but_input_send"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_weight="0.1"
+            android:background="@drawable/ic_buttoncolor"
+            android:contentDescription="Enviar mensagem"
+            android:gravity="center"
+            android:minWidth="@dimen/_40sdp"
+            android:minHeight="@dimen/_27sdp"
+            android:text="Enviar"
+            android:textSize="14sp"
             android:textStyle="bold" />
     </LinearLayout>
 
