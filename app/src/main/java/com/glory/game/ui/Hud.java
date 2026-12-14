@@ -1500,10 +1500,12 @@ public class Hud {
 
     private void setWantedStarState(ImageView star, boolean active) {
         if (star != null) {
+            // v1.23 auditoria: estava invertido (procurado 0 = 5
+            // estrelas amarelas acesas; procurado 5 = todas pretas).
             if (active) {
-                star.setImageResource(R.drawable.ic_starnew_off);
-            } else {
                 star.setImageResource(R.drawable.ic_starnew_on);
+            } else {
+                star.setImageResource(R.drawable.ic_starnew_off);
             }
         }
     }

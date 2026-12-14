@@ -32,6 +32,7 @@ public class CustomKeyboard {
     private EditText mInputEt = null;
 
     private Button mButtonSlash = null;
+    private Button mButtonSend = null;
     private Button mButtonHistoryNext = null;
     private Button mButtonHistoryPrev = null;
 
@@ -61,14 +62,15 @@ public class CustomKeyboard {
         mInputLayout = layout.findViewById(R.id.main_input);
         mInputEt = layout.findViewById(R.id.main_et_input);
         mButtonSlash = layout.findViewById(R.id.main_but_input_slash);
+        mButtonSend = layout.findViewById(R.id.main_but_input_send);
         mButtonHistoryPrev = layout.findViewById(R.id.main_but_input_prev);
         mButtonHistoryNext = layout.findViewById(R.id.main_but_input_next);
         if (mButtonHistoryPrev != null) {
-            mButtonHistoryPrev.setText("⋁");
+            mButtonHistoryPrev.setText("⋀");
             mButtonHistoryPrev.setContentDescription("Comando anterior");
         }
         if (mButtonHistoryNext != null) {
-            mButtonHistoryNext.setText("⋀");
+            mButtonHistoryNext.setText("⋁");
             mButtonHistoryNext.setContentDescription("Proximo comando");
         }
         if (mButtonSlash != null) mButtonSlash.setContentDescription("Comando");
@@ -78,7 +80,10 @@ public class CustomKeyboard {
         mButtonSlash.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                mInputEt.getText().insert(mInputEt.getSelectionStart(), "/");
+                int sel = mInputEt.getSelectionStart();
+                if (sel < 0) sel = mInputEt.getText().length();
+                mInputEt.getText().insert(sel, "/");
+                mInputEt.setSelection(sel + 1);
             }
         });
 
@@ -123,7 +128,11 @@ public class CustomKeyboard {
             @Override
             public boolean onEditorAction(TextView textView, int i, KeyEvent keyEvent)
             {
-                if(i== EditorInfo.IME_ACTION_DONE || i == EditorInfo.IME_ACTION_NEXT)
+                // v1.23 auditoria: o IME pode mostrar GO/SEND/DONE
+                // conforme o teclado; so DONE/NEXT enviavam e a
+                // mensagem ficava presa. Aceita todos + botao Enviar.
+                if(i == EditorInfo.IME_ACTION_DONE || i == EditorInfo.IME_ACTION_NEXT
+                        || i == EditorInfo.IME_ACTION_GO || i == EditorInfo.IME_ACTION_SEND)
                 {
                     Editable editableText = mInputEt.getText();
                     if(editableText != null)
@@ -135,11 +144,22 @@ public class CustomKeyboard {
                         OnInputEnd(str);
                     }
 
+                    return true;
                 }
                 return false;
             }
         });
 
+        if (mButtonSend != null) {
+            mButtonSend.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    String str = mInputEt.getText().toString();
+                    mInputEt.setText("");
+                    OnInputEnd(str);
+                }
+            });
+        }
         HideInputLayout();
     }
 
