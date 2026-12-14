@@ -144,6 +144,16 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
     }
 
     private native void onInputEnd(byte[] str);
+    private native void onInputCancel();
+
+    @Override
+    public void OnInputCancel() {
+        try {
+            onInputCancel();
+        } catch (UnsatisfiedLinkError e) {
+            Log.e(TAG, e.getMessage());
+        }
+    }
 
     @Override
     public void OnInputEnd(String str) {
@@ -873,9 +883,8 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if (keyCode == KeyEvent.KEYCODE_BACK) {
-            onEventBackPressed();
-        }
+        // v1.24: sem chamar onEventBackPressed aqui -- o super ja
+        // dispara onBackPressed, e o voltar fechava duas vezes.
         return super.onKeyDown(keyCode, event);
     }
 
