@@ -799,8 +799,12 @@ void Render2dStuff()
             if (cy + ry > 438.0f) cy = 438.0f - ry;
             w->m_fOriginX = cx;
             w->m_fOriginY = cy;
-            w->m_fScaleX = 0.1f;
-            w->m_fScaleY = 0.1f;
+            // v1.25 botoes2: escala real de volta (0.1 + RectScreen
+            // de 4px matou o toque do joystick/sprint na v1.23+;
+            // o GTA testa o dedo no RectScreen, nao no padded, e
+            // desenhava a caixa mesmo assim -- premissa falsa).
+            w->m_fScaleX = rx;
+            w->m_fScaleY = ry;
             w->m_Color = CRGBA(255, 255, 255, 0);
             // v1.23: a caixa quadrada escura do joystick era o
             // m_RectScreen inteiro desenhado pelo GTA (ele ignora
@@ -809,14 +813,11 @@ void Render2dStuff()
             // = retangulo inteiro no m_RectPaddedScreen, que e onde
             // o GTA testa o dedo. So o circulo do THUMB_CIRCLE
             // aparece, como na referencia.
-            w->m_RectScreen.left   = cx * mult - 2.0f;
-            w->m_RectScreen.right  = cx * mult + 2.0f;
-            w->m_RectScreen.top    = cy * mult - 2.0f;
-            w->m_RectScreen.bottom = cy * mult + 2.0f;
-            w->m_RectPaddedScreen.left   = (cx - rx) * mult;
-            w->m_RectPaddedScreen.right  = (cx + rx) * mult;
-            w->m_RectPaddedScreen.top    = (cy - ry) * mult;
-            w->m_RectPaddedScreen.bottom = (cy + ry) * mult;
+            w->m_RectScreen.left   = (cx - rx) * mult;
+            w->m_RectScreen.right  = (cx + rx) * mult;
+            w->m_RectScreen.top    = (cy - ry) * mult;
+            w->m_RectScreen.bottom = (cy + ry) * mult;
+            w->m_RectPaddedScreen = w->m_RectScreen;
         };
         // Regiao eliptica (joystick): mesmo padrao, raios X/Y separados.
         auto nexusRegiao = [&](int id, float xFrac, float y448, float rx, float ry) {
