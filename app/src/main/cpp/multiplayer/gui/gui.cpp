@@ -1738,7 +1738,9 @@ void UI::renderKeys()
     // quando o chat era curto. Teto de 40% p/ nao cair no joystick.
     float keysPosY = UISettings::chatPos().y + UISettings::chatSize().y + ScaleY(8.0f);
     if (keysPosY < io.DisplaySize.y * 0.16f) keysPosY = io.DisplaySize.y * 0.16f;
-    if (keysPosY > io.DisplaySize.y * 0.40f) keysPosY = io.DisplaySize.y * 0.40f;
+    // v1.24: teto 40%->46%: com chat de muitas linhas a fileira
+    // ficava POR CIMA das ultimas linhas do chat.
+    if (keysPosY > io.DisplaySize.y * 0.46f) keysPosY = io.DisplaySize.y * 0.46f;
     float keysPosX = UISettings::chatPos().x;
     ImGui::SetNextWindowPos(ImVec2(keysPosX, keysPosY), ImGuiCond_Always);
     ImGui::Begin("###keys", nullptr,
