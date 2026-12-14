@@ -39,6 +39,7 @@ public:
     void HideHudLogo();
 
     void ShowTabWindow();
+    void HideTabWindow();
     void SetTabStat(int id, char* name, int score, int ping);
 
     void ShowKeyboard();
@@ -79,6 +80,7 @@ public:
     jmethodID s_showHudEditor;
 
     jmethodID s_showTabWindow;
+    jmethodID s_hideTabWindow;
     jmethodID s_setTabStat;
 
     jmethodID s_showHud;

@@ -43,6 +43,7 @@ CJavaWrapper::CJavaWrapper(JNIEnv *env, jobject activity)
     s_showHudEditor = env->GetMethodID(clas, "showHudEditor", "()V");
 
     s_showTabWindow = env->GetMethodID(clas, "showTabWindow", "()V");
+	s_hideTabWindow = env->GetMethodID(clas, "hideTabWindow", "()V");
     s_setTabStat = env->GetMethodID(clas, "setTabStat", "(ILjava/lang/String;II)V");
 
     s_updateHudInfo = env->GetMethodID(clas, "updateHudInfo", "(IIIIIIIIIII)V");
@@ -236,6 +237,17 @@ void CJavaWrapper::ShowTabWindow()
     EXCEPTION_CHECK(env);
 }
 
+void CJavaWrapper::HideTabWindow()
+{
+    JNIEnv* env = nullptr;
+    if (javaVM->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) != JNI_OK || !env)
+    {
+        LOGI("HideTabWindow: No env");
+        return;
+    }
+    if (s_hideTabWindow) env->CallVoidMethod(activity, s_hideTabWindow);
+    EXCEPTION_CHECK(env);
+}
 void CJavaWrapper::HideKeyboard()
 {
     JNIEnv* p;
