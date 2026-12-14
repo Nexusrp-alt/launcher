@@ -68,19 +68,18 @@
     }
   },
   "launcher": {
-    "apkUrl": "https://github.com/Nexusrp-alt/launcher/releases/download/v1.23/nexus-1.23.apk",
-    "versionCode": 23,
-    "versionName": "1.23"
+    "apkUrl": "https://github.com/Nexusrp-alt/launcher/releases/download/v1.24/nexus-1.24.apk",
+    "versionCode": 24,
+    "versionName": "1.24"
   },
   "changelog": {
-    "versionCode": 23,
-    "versionName": "1.23",
+    "versionCode": 24,
+    "versionName": "1.24",
     "items": [
-      "Botoes de andar, correr, mirar e atirar respondem de verdade: corrigida a trava que escondia joystick e botoes",
-      "Arco de botoes colado no canto direito em qualquer tela, sem sobrepor toque; joystick sem caixa quadrada escura",
-      "Botao CHAT na fileira >>: teclado abre mesmo com o chat apagado; teclado maior, sem faixa morta, e botao Enviar no teclado do Android",
-      "TAB fecha de verdade por qualquer caminho e o HUD volta; estrelas de procurado certas (acesas so com procurado)",
-      "Acentos do portugues certos no chat e nos dialogos; dialogo fechado pelo servidor some da tela",
+      "Teclado fecha de verdade pelo voltar e pelo novo botao X, sem prender os botoes de andar/correr/mirar/atirar",
+      "Posicao do chat ajustada no editor de HUD agora fica salva e nao volta pro canto ao fechar o TAB",
+      "Mensagem longa com link/comando nao corta mais no chat; digitacao limitada a 128 letras igual ao SA-MP",
+      "Correr e camera com mais folga de toque, sem encostar em atirar/mirar; fileira nao fica por cima do chat grande",
       "Download rapido, dados que nao se perdem, moto/carro brasileiros e trava de Wi-Fi iguais"
     ]
   },
