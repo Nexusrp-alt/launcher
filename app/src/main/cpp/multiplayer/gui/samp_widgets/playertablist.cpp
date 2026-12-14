@@ -33,9 +33,12 @@ void PlayerTabList::show()
     pNetGame->UpdatePlayerScoresAndPings();
     Update();
 
-    pGame->EnableGameInput(false);
-    pUI->keyboard()->setVisible(false);
-    pJavaWrapper->ShowTabWindow();
+    // v1.23 auditoria: hide() de verdade (limpa flag do chat e religa
+    // input); setVisible(false) deixava a flag presa e os botoes
+    // mortos depois de fechar o TAB no modo teclado Android.
+    if (pUI && pUI->keyboard()) pUI->keyboard()->hide();
+    if (pGame) pGame->EnableGameInput(false);
+    if (pJavaWrapper) pJavaWrapper->ShowTabWindow();
 
     m_bVisible = true;
 }
@@ -44,8 +47,15 @@ void PlayerTabList::hide()
 {
     if (!m_bVisible) return;
 
-    pGame->EnableGameInput(true);
     m_bVisible = false;
+    if (pGame) pGame->EnableGameInput(true);
+    // v1.23 auditoria: fechar pelo botao Tab da fileira nao fechava a
+    // janela Java nem voltava o HUD (so o X fechava). Agora fecha tudo
+    // por qualquer caminho.
+    if (pJavaWrapper) {
+        pJavaWrapper->HideTabWindow();
+        pJavaWrapper->ShowHud();
+    }
 }
 
 void PlayerTabList::Update()

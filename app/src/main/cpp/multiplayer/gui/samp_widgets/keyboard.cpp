@@ -4,6 +4,9 @@
 #include "../../log.h"
 #include "../settings.h"
 #include "../java/jniutil.h"
+#include "chat.h"
+
+extern Chat* pChat;
 
 extern CGame* pGame;
 extern UI* pUI;
@@ -169,10 +172,13 @@ void Keyboard::hide()
     {
         pJavaWrapper->HideKeyboard();
     }
-    else {
-        this->setVisible(false);
-        pGame->EnableGameInput(true);
-    }
+    // v1.23: fechar o teclado SEMPRE devolve o jogo -- visivel=false,
+    // input religado e flag do chat limpa, nos dois modos. Antes o
+    // modo Android nao religava o input nem limpava a flag: botoes
+    // de andar/atirar/mirar/correr mortos ate o proximo envio.
+    this->setVisible(false);
+    if (pGame) pGame->EnableGameInput(true);
+    if (pChat) pChat->setKeyboardActive(false);
     
     if(pJavaWrapper != NULL) { 
         pJavaWrapper->ShowHudLogo();
@@ -263,6 +269,9 @@ void KeyboardInput::performLayout()
 
 void KeyboardInput::addCharToInput(char value)
 {
+	// Teto do SA-MP: sem ele o tamanho uint8 do chat estourava e a
+	// mensagem saia cortada/quebrada no servidor.
+	if (m_input.size() >= 128) return;
 	m_input += value;
 	m_caption = Encoding::cp2utf(m_input);
 }
@@ -280,8 +289,14 @@ void KeyboardInput::draw(ImGuiRenderer* renderer)
 	float divLinePosY = (absolutePosition().y + size().y) - UISettings::outlineSize();
 	float font_sz = UISettings::fontSize();
 
+	// v1.23 auditoria: texto longo passava por cima dos botoes / << >>
+	// e saia da tela. Corta na area livre antes dos botoes.
+	float textoMaxX = absolutePosition().x + width();
+	if (m_buttonTub) textoMaxX = m_buttonTub->absolutePosition().x - 8.0f;
+	renderer->pushClipRect(absolutePosition(), ImVec2(textoMaxX, absolutePosition().y + height()), true);
 	renderer->drawText(absolutePosition() + ImVec2(UISettings::padding(), (height() - font_sz) / 2),
 					   ImColor(1.0f, 1.0f, 1.0f), m_caption, false, font_sz);
+	renderer->popClipRect();
 
 	renderer->drawLine(
 			ImVec2(absolutePosition().x, divLinePosY),
@@ -297,11 +312,14 @@ void KeyboardInput::draw(ImGuiRenderer* renderer)
 KeyboardLayout::KeyboardLayout()
 		: Layout(Orientation::VERTICAL)
 {
-	for (int i = 0; i < 5; i++)
+	// v1.23 auditoria: eram 5 fileiras e a 5a vazia comia 1/5 da altura
+	// (teclas espremidas + faixa morta embaixo). Sao 4 fileiras reais.
+	for (int i = 0; i < 4; i++)
 	{
 		m_rows[i] = new Row();
 		this->addChild(m_rows[i]);
 	}
+	m_rows[4] = nullptr;
 }
 
 void KeyboardLayout::performLayout()
@@ -478,6 +496,9 @@ KeyboardLayoutLowerENG::KeyboardLayoutLowerENG()
 
 void KeyboardLayoutLowerENG::performLayout()
 {
+	// v1.23 auditoria: performLayout adicionava as teclas de novo a
+	// cada chamada (20, 30... teclas por fileira). So monta uma vez.
+	if (m_rows[0]->childCount() > 0) { KeyboardLayout::performLayout(); return; }
 	m_rows[0]->setPadding(0.0f);
 	m_rows[0]->setSpacing(0.0f);
 	m_rows[0]->addKey(std::string ("q"), 'q');
@@ -544,6 +565,9 @@ KeyboardLayoutUpperENG::KeyboardLayoutUpperENG()
 
 void KeyboardLayoutUpperENG::performLayout()
 {
+	// v1.23 auditoria: performLayout adicionava as teclas de novo a
+	// cada chamada (20, 30... teclas por fileira). So monta uma vez.
+	if (m_rows[0]->childCount() > 0) { KeyboardLayout::performLayout(); return; }
 	m_rows[0]->setPadding(0.0f);
 	m_rows[0]->setSpacing(0.0f);
 	m_rows[0]->addKey(std::string ("Q"), 'Q');
@@ -607,6 +631,9 @@ KeyboardLayoutLowerRU::KeyboardLayoutLowerRU()
 
 void KeyboardLayoutLowerRU::performLayout()
 {
+	// v1.23 auditoria: performLayout adicionava as teclas de novo a
+	// cada chamada (20, 30... teclas por fileira). So monta uma vez.
+	if (m_rows[0]->childCount() > 0) { KeyboardLayout::performLayout(); return; }
 	// B7: layout PT-BR de acentos (antes era russo). Valor da tecla =
 	// byte latin-1/cp1252, que e o que o servidor SA-MP entende.
 	m_rows[0]->setPadding(0.0f);
@@ -669,6 +696,9 @@ KeyboardLayoutUpperRU::KeyboardLayoutUpperRU()
 
 void KeyboardLayoutUpperRU::performLayout()
 {
+	// v1.23 auditoria: performLayout adicionava as teclas de novo a
+	// cada chamada (20, 30... teclas por fileira). So monta uma vez.
+	if (m_rows[0]->childCount() > 0) { KeyboardLayout::performLayout(); return; }
 	// B7: layout PT-BR de acentos (antes era russo). Valor da tecla =
 	// byte latin-1/cp1252, que e o que o servidor SA-MP entende.
 	m_rows[0]->setPadding(0.0f);
@@ -731,6 +761,9 @@ KeyboardLayoutNUM::KeyboardLayoutNUM()
 
 void KeyboardLayoutNUM::performLayout()
 {
+	// v1.23 auditoria: performLayout adicionava as teclas de novo a
+	// cada chamada (20, 30... teclas por fileira). So monta uma vez.
+	if (m_rows[0]->childCount() > 0) { KeyboardLayout::performLayout(); return; }
 	m_rows[0]->setPadding(0.0f);
 	m_rows[0]->setSpacing(0.0f);
 	m_rows[0]->addKey(std::string ("1"), '1');

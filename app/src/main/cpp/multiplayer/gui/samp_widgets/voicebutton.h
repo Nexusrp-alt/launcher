@@ -28,7 +28,8 @@ public:
 
 	virtual void draw(ImGuiRenderer* renderer) override
 	{
-		if(!pSettings->Get().bVoiceChatEnable) return;
+		if(!pSettings || !pSettings->Get().bVoiceChatEnable) return;
+		if(!m_texture_micro_on || !m_texture_micro_off) return;
 
 		if (countdown > 0 && recording() == 1) countdown--;
 		if (countdown == 0 && recording() == 1) setRecording(0);

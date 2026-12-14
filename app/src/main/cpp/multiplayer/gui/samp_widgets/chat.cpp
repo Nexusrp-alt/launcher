@@ -598,7 +598,9 @@ void Chat::addDebugMessage(const std::string& format, ...)
 
 
 
-void Chat::touchEvent(const ImVec2& pos, TouchType type)
+void Chat::touchEvent(const ImVec2& pos, TouchType type) { touchEvent(pos, type, -1); }
+
+void Chat::touchEvent(const ImVec2& pos, TouchType type, int pointerId)
 
 {
 
@@ -612,8 +614,18 @@ void Chat::touchEvent(const ImVec2& pos, TouchType type)
 
         m_wasFadedOnTouch = false;
 
+        m_activePointer = -1;
+
         return;
 
+    }
+
+    // v1.23 auditoria (multitouch): so o dedo que comecou no chat move/
+    // solta o chat. Antes soltar o dedo do joystick/camera com outro
+    // dedo no chat abria o teclado do nada e matava a interacao.
+    if (m_isInteracting && m_activePointer != -1 && pointerId != -1 &&
+        pointerId != m_activePointer) {
+        return;
     }
 
 
@@ -633,6 +645,8 @@ void Chat::touchEvent(const ImVec2& pos, TouchType type)
         if (contains(pos) || bInPill) {
 
             m_isInteracting = true;
+
+            m_activePointer = pointerId;
 
             m_isDragging = false;
 
@@ -708,14 +722,15 @@ void Chat::touchEvent(const ImVec2& pos, TouchType type)
 
             if (!m_isDragging) {
 
-                // If tapped on pill or anywhere on chat (not dragged)
-
-                if (m_pillVisible &&
+                // v1.23 auditoria: tocar na pilula so volta p/ as
+                // mensagens novas; antes tambem abria o teclado.
+                bool bPillTap = m_pillVisible &&
 
                     pos.x >= (m_pillMin.x - 20.0f) && pos.x <= (m_pillMax.x + 20.0f) &&
 
-                    pos.y >= (m_pillMin.y - 20.0f) && pos.y <= (m_pillMax.y + 20.0f))
+                    pos.y >= (m_pillMin.y - 20.0f) && pos.y <= (m_pillMax.y + 20.0f);
 
+                if (bPillTap)
                 {
 
                     m_scrollPixels = 0.0f;
@@ -724,7 +739,7 @@ void Chat::touchEvent(const ImVec2& pos, TouchType type)
 
 
 
-                if (pUI && (!pUI->playertablist() || !pUI->playertablist()->visible())) {
+                else if (pUI && (!pUI->playertablist() || !pUI->playertablist()->visible())) {
 
                     if (pUI->keyboard()) {
 
@@ -744,6 +759,8 @@ void Chat::touchEvent(const ImVec2& pos, TouchType type)
 
             m_wasFadedOnTouch = false;
 
+            m_activePointer = -1;
+
         }
 
     }
@@ -752,11 +769,37 @@ void Chat::touchEvent(const ImVec2& pos, TouchType type)
 
 
 
+bool Chat::isKeyboardActive()
+{
+    // v1.23 CAUSA RAIZ (video 0-19s: sem joystick/botoes/fileira, so
+    // camera): m_keyboardActive ficava true com o teclado ja fechado
+    // (envio vazio retornava sem limpar; hide() nao limpava). Com a
+    // flag presa, esconderBotoes estacionava todos os widgets e a
+    // fileira sumia -- "botao de andar/atirar/mirar/correr nao
+    // funciona". Auto-cura: teclado nativo fechado = flag falsa.
+    // (Teclado Android/Java nao usa visible(); la quem limpa e o
+    // Keyboard::hide(), chamado no envio/fechamento.)
+    if (m_keyboardActive && pSettings && !pSettings->Get().iAndroidKeyboard &&
+        pUI && pUI->keyboard() && !pUI->keyboard()->visible())
+    {
+        m_keyboardActive = false;
+    }
+    return m_keyboardActive;
+}
+
 void Chat::keyboardEvent(const std::string& input)
 
 {
 
-    if (input.empty() || !pNetGame) return;
+    // v1.23: envio vazio/fechar sem texto tambem encerra o estado de
+    // digitacao (antes retornava com a flag presa em true).
+    if (input.empty())
+    {
+        m_keyboardActive = false;
+        if (pUI && pUI->keyboard()) pUI->keyboard()->hide();
+        return;
+    }
+    if (!pNetGame) { m_keyboardActive = false; return; }
 
 
 
@@ -915,10 +958,29 @@ void Chat::draw(ImGuiRenderer* renderer)
     if (linhasVisiveis > maxLinhas) linhasVisiveis = maxLinhas;
     float bgH = (float)linhasVisiveis * lineHeightBg;
     {
-        int bgAlpha = (int)(55.0f * m_fadeAlpha); // v1.20: fundo leve, sem caixa gigante escura
-        if (bgAlpha > 0 && bgH > 0.0f) {
+        // v1.23: sem caixa gigante -- fundo so atras das linhas que
+        // existem, na largura do texto medido (tags {RRGGBB} fora da
+        // conta), alfa baixo. Texto continua legivel pelo contorno
+        // do drawText; o fundo nao cobre a tela nem o centro.
+        int bgAlpha = (int)(38.0f * m_fadeAlpha);
+        float bgW = 0.0f;
+        int primeira = (int)m_lines.size() - linhasVisiveis;
+        if (primeira < 0) primeira = 0;
+        for (int i = primeira; i < (int)m_lines.size(); ++i) {
+            std::string limpa;
+            const std::string& t = m_lines[i].text;
+            for (size_t k = 0; k < t.size(); ) {
+                if (t[k] == '{' && k + 7 < t.size() && t[k + 7] == '}') { k += 8; continue; }
+                limpa += t[k++];
+            }
+            float w = renderer->calculateTextSize(limpa, fontSizeBg).x;
+            if (w > bgW) bgW = w;
+        }
+        bgW += 16.0f;
+        if (bgW > sz.x + 8.0f) bgW = sz.x + 8.0f;
+        if (bgAlpha > 0 && bgH > 0.0f && bgW > 0.0f) {
             renderer->drawRoundedRect(ImVec2(pos.x - 4.0f, pos.y + sz.y - bgH - 4.0f),
-                                      ImVec2(pos.x + sz.x + 4.0f, pos.y + sz.y + 4.0f),
+                                      ImVec2(pos.x - 4.0f + bgW, pos.y + sz.y + 4.0f),
                                       ImColor(10, 8, 18, bgAlpha), 10.0f, true);
         }
     }

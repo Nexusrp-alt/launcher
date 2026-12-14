@@ -3,6 +3,7 @@
 #include "../../net/netgame.h"
 
 extern CNetGame* pNetGame;
+extern UI* pUI;
 
 Spawn::Spawn()
         : Layout(Orientation::HORIZONTAL)
@@ -15,11 +16,24 @@ Spawn::Spawn()
     m_buttonSpawn->setCallback([]() { if (pNetGame) pNetGame->SendSpawn(); });
     m_buttonNext->setCallback([]() { if (pNetGame) pNetGame->SendNextClass(); });
 
-    m_buttonPrev->setVisible(false);
-    m_buttonSpawn->setVisible(false);
-    m_buttonNext->setVisible(false);
+    // v1.23 auditoria: os 3 botoes nasciam invisiveis e ninguem ligava:
+    // na selecao de classe nao havia como apertar Spawn. O draw abaixo
+    // esconde o conjunto atras de dialogo/teclado (login), entao o
+    // fluxo normal nao muda.
+    m_buttonPrev->setVisible(true);
+    m_buttonSpawn->setVisible(true);
+    m_buttonNext->setVisible(true);
 
     this->addChild(m_buttonPrev);
     this->addChild(m_buttonSpawn);
     this->addChild(m_buttonNext);
+}
+extern bool g_bNexusJavaDialogVisible;
+void Spawn::draw(ImGuiRenderer* renderer)
+{
+    if (g_bNexusJavaDialogVisible) return;
+    if (pUI && ((pUI->dialog() && pUI->dialog()->visible()) ||
+                (pUI->keyboard() && pUI->keyboard()->visible()) ||
+                (pUI->chat() && pUI->chat()->isKeyboardActive()))) return;
+    Layout::draw(renderer);
 }

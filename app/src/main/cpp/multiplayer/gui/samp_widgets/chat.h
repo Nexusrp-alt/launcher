@@ -19,6 +19,7 @@ public:
     virtual void draw(ImGuiRenderer* renderer) override;
 
     virtual void touchEvent(const ImVec2& pos, TouchType type) override;
+    void touchEvent(const ImVec2& pos, TouchType type, int pointerId);
     virtual void keyboardEvent(const std::string& input) override;
 
     [[maybe_unused]] static bool commandClient(const std::string& command);
@@ -30,7 +31,7 @@ public:
     // no topo-esquerda bloqueava camera/botoes e abria teclado do nada.
     bool isVisible() const { return m_showingChat && !m_lines.empty() && m_fadeAlpha > 0.05f && const_cast<Chat*>(this)->visible(); }
 
-    bool isKeyboardActive() const { return m_keyboardActive; }
+    bool isKeyboardActive(); // v1.23: auto-cura flag dessincronizada
     void setKeyboardActive(bool active) { m_keyboardActive = active; }
 
     bool isInteracting() const { return m_isInteracting; }
@@ -76,6 +77,7 @@ private:
     bool m_showingChat = true;
     bool m_keyboardActive = false;
     bool m_isInteracting = false;
+    int m_activePointer = -1;
     bool m_isDragging = false;
 
     ImVec2 m_touchStartPos = ImVec2(0.0f, 0.0f);
