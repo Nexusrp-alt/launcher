@@ -206,6 +206,7 @@ void Keyboard::sendForGB(JNIEnv *pEnv, jobject thiz, jbyteArray str)
 	memcpy(buffer, elements, v8);
 	buffer[v8] = 0;
 	std::string input = std::string(buffer);
+	free(buffer); // v1.24: vazava a cada mensagem enviada
 	if (m_caller) m_caller->keyboardEvent(input);
 	hide();
 	pEnv->ReleaseByteArrayElements(str, elements, JNI_ABORT);
@@ -221,6 +222,16 @@ KeyboardInput::KeyboardInput()
 {
 	m_buttonTub = new Button("/", UISettings::fontSize());
 	this->addChild(m_buttonTub);
+	// v1.24: X fecha o teclado nativo sem enviar (antes so enviando,
+	// nem que fosse vazio; em dialogo isso apagava o texto).
+	m_buttonClose = new Button("X", UISettings::fontSize());
+	this->addChild(m_buttonClose);
+	m_buttonClose->setCallback([]()
+							 {
+								 if (pUI && pUI->keyboard()) pUI->keyboard()->hide();
+							 }
+	);
+	m_buttonClose->setVisible(true);
 	m_buttonPrev = new Button("<<", UISettings::fontSize());
 	this->addChild(m_buttonPrev);
 	m_buttonNext = new Button(">>", UISettings::fontSize());
@@ -256,6 +267,9 @@ void KeyboardInput::performLayout()
 {
 	Widget::performLayout();
 
+	m_buttonClose->setPosition(
+			ImVec2(width() - (m_buttonClose->width() + UISettings::padding() + m_buttonTub->width() + UISettings::padding() + m_buttonPrev->width()*2.3 + UISettings::padding()),
+				   (height() - m_buttonClose->height()) / 2));
 	m_buttonTub->setPosition(
 			ImVec2(width() - (m_buttonTub->width() + UISettings::padding() + m_buttonPrev->width()*2.3 + UISettings::padding()),
 				   (height() - m_buttonTub->height()) / 2));
@@ -292,7 +306,8 @@ void KeyboardInput::draw(ImGuiRenderer* renderer)
 	// v1.23 auditoria: texto longo passava por cima dos botoes / << >>
 	// e saia da tela. Corta na area livre antes dos botoes.
 	float textoMaxX = absolutePosition().x + width();
-	if (m_buttonTub) textoMaxX = m_buttonTub->absolutePosition().x - 8.0f;
+	if (m_buttonClose) textoMaxX = m_buttonClose->absolutePosition().x - 8.0f;
+	else if (m_buttonTub) textoMaxX = m_buttonTub->absolutePosition().x - 8.0f;
 	renderer->pushClipRect(absolutePosition(), ImVec2(textoMaxX, absolutePosition().y + height()), true);
 	renderer->drawText(absolutePosition() + ImVec2(UISettings::padding(), (height() - font_sz) / 2),
 					   ImColor(1.0f, 1.0f, 1.0f), m_caption, false, font_sz);

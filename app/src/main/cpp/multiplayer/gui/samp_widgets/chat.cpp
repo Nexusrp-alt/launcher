@@ -432,6 +432,23 @@ void Chat::appendWrappedMessage(const std::string& message, const ImColor& defau
 
 
 
+        // v1.24: palavra maior que a largura do chat (link, comando
+        // longo) era posta inteira e cortada pelo clip: o fim sumia.
+        // Quebra a palavra em pedacos que cabem, respeitando tags.
+        while (measureWidth(word) > maxWidth && word.size() > 1) {
+            size_t corte = word.size() - 1;
+            while (corte > 1 && measureWidth(word.substr(0, corte)) > maxWidth) corte--;
+            if (corte <= 1) break;
+            // nao corta no meio de uma tag {RRGGBB} nem de um UTF-8
+            while (corte > 1 && ((unsigned char)word[corte] & 0xC0) == 0x80) corte--;
+            std::string pedaco = word.substr(0, corte);
+            if (!currentLine.empty() && currentLine != activeColorTag)
+                wrappedLines.push_back(currentLine);
+            wrappedLines.push_back(activeColorTag + pedaco);
+            word = word.substr(corte);
+            currentLine = activeColorTag;
+        }
+
         std::string testLine = currentLine + word;
 
         float testW = measureWidth(testLine);

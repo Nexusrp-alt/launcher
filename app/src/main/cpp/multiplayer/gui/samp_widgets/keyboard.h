@@ -26,6 +26,7 @@ private:
 	Button* m_buttonNext;
 	Button* m_buttonPrev;
 	Button* m_buttonTub;
+	Button* m_buttonClose; // v1.24: fechar sem enviar
 	std::string m_caption;
 	std::string m_input;
     bool m_bOpened = false;
