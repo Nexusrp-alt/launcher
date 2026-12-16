@@ -418,6 +418,8 @@ extern "C" void SwitchNextWeapon()
 
 #include <time.h>
 
+#include <stdio.h>
+
 #include <algorithm>
 
 #include <android/log.h>
@@ -766,10 +768,9 @@ void Render2dStuff()
         // normal volta sozinha no frame seguinte ao fechar, porque este
         // bloco reposiciona tudo a cada frame). Antes punho/mira/camera
         // ficavam ao redor do dialogo de login.
-        const bool esconderBotoes = g_bNexusJavaDialogVisible ||
+        const bool esconderBotoes =
             (pUI && ((pUI->dialog() && pUI->dialog()->visible()) ||
                      (pUI->keyboard() && pUI->keyboard()->visible()) ||
-                     (pUI->playertablist() && pUI->playertablist()->visible()) ||
                      (pUI->chat() && pUI->chat()->isKeyboardActive())));
         auto nexusEsconder = [&](int id) {
             auto w = CTouchInterface::m_pWidgets[id];
@@ -799,20 +800,19 @@ void Render2dStuff()
             if (cy + ry > 438.0f) cy = 438.0f - ry;
             w->m_fOriginX = cx;
             w->m_fOriginY = cy;
-            // v1.25 botoes2: escala real de volta (0.1 + RectScreen
-            // de 4px matou o toque do joystick/sprint na v1.23+;
-            // o GTA testa o dedo no RectScreen, nao no padded, e
-            // desenhava a caixa mesmo assim -- premissa falsa).
-            w->m_fScaleX = rx;
-            w->m_fScaleY = ry;
+            // v1.26 botoes3: geometria EXATA da v1.22, que andava
+            // (escala de desenho 0.1 + RectScreen CHEIO). Historico:
+            // v1.23 encolheu o RectScreen p/ 4px e matou o toque;
+            // v1.25 voltou o RectScreen cheio mas trocou a escala
+            // p/ rx/ry -- e o boneco continuou sem andar no video
+            // de 16/12 (bolinha mexe, camera gira, zero deslocamento;
+            // nao da p/ provar que o APK instalado era mesmo a
+            // v1.25). A escala entra na conta de deflexao do
+            // PED_MOVE no GTA: com rx/ry o vetor pode sair zerado/
+            // fora da faixa e o ped nao anda. Volta o que andava.
+            w->m_fScaleX = 0.1f;
+            w->m_fScaleY = 0.1f;
             w->m_Color = CRGBA(255, 255, 255, 0);
-            // v1.23: a caixa quadrada escura do joystick era o
-            // m_RectScreen inteiro desenhado pelo GTA (ele ignora
-            // alpha/escala da regiao e desenha o retangulo). Desenho
-            // = ponto de 4px no centro (invisivel na pratica); toque
-            // = retangulo inteiro no m_RectPaddedScreen, que e onde
-            // o GTA testa o dedo. So o circulo do THUMB_CIRCLE
-            // aparece, como na referencia.
             w->m_RectScreen.left   = (cx - rx) * mult;
             w->m_RectScreen.right  = (cx + rx) * mult;
             w->m_RectScreen.top    = (cy - ry) * mult;
@@ -869,18 +869,18 @@ void Render2dStuff()
         auto esqX = [&](float offset) { return offset / virtW; };
         // Mirar: abaixo do cluster radar/dinheiro/TAB (que ocupa o
         // topo-direita ate ~y162), a esquerda da camera.
-        nexusBotao(WidgetIDs::WIDGET_ENTER_TARGETING, dirX(123.0f), 212.0f, 32.0f, icone);
-        nexusBotao(WidgetIDs::WIDGET_EXIT_TARGETING,  dirX(123.0f), 212.0f, 32.0f, icone);
+        nexusBotao(WidgetIDs::WIDGET_ENTER_TARGETING, 0.845f, 212.0f, 32.0f, icone);
+        nexusBotao(WidgetIDs::WIDGET_EXIT_TARGETING,  0.845f, 212.0f, 32.0f, icone);
 
         // Trocar de arma: a esquerda do mirar, mesmo tamanho de dedo
         // (antes estacionado fora da tela; tocar na arma do HUD Java
         // continua valendo tambem).
-        nexusBotao(WidgetIDs::WIDGET_SWAP_WEAPONS, dirX(199.0f), 212.0f, 26.0f, icone);
+        nexusBotao(WidgetIDs::WIDGET_SWAP_WEAPONS, 0.750f, 212.0f, 26.0f, icone);
 
         // Atirar: meio-direita do arco. Posicao/tamanho do editor de
         // HUD valem quando o jogador personalizou (x em 1920, y 1080).
         {
-            float xFrac = dirX(131.0f);
+            float xFrac = 0.835f;
             float y448 = 292.0f;
             float raio = 38.0f;
             bool aplicar = true;
@@ -912,41 +912,45 @@ void Render2dStuff()
         // desenhando deslocada, agora invisivel com toque mantido).
         // v1.24: 368->372: a area de toque do correr encostava na do
         // atirar (dist. 98,7 < soma dos toques 98,8).
-        nexusBotao(WidgetIDs::WIDGET_BUTTON_SPRINT, dirX(68.0f), 372.0f, 38.0f, iconeForte);
-        nexusRegiaoInvisivel(WidgetIDs::WIDGET_SPRINT, dirX(68.0f), 372.0f, 49.0f, 49.0f);
-        nexusBotao(WidgetIDs::WIDGET_BUTTON_SWIM, dirX(68.0f), 372.0f, 38.0f, iconeForte);
+        // v1.26 botoes3: correr/nadar no centro ORIGINAL da v1.22
+        // (0.915 da largura, y368), icone e regiao de toque juntos.
+        nexusBotao(WidgetIDs::WIDGET_BUTTON_SPRINT, 0.915f, 368.0f, 38.0f, iconeForte);
+        nexusRegiaoInvisivel(WidgetIDs::WIDGET_SPRINT, 0.915f, 368.0f, 49.0f, 49.0f);
+        nexusBotao(WidgetIDs::WIDGET_BUTTON_SWIM, 0.915f, 368.0f, 38.0f, iconeForte);
         // Agachar: a esquerda do correr, sem embolar com atirar.
         // v1.20: o icone de MERGULHAR (DIVE) aparecia em terra firme
         // por cima do agachar (video na praca) -- o GTA liga esse
         // widget fora da agua e nao ha sinal confiavel de "na agua"
         // no cliente. Estacionado sempre: em terra some, e na agua
         // quem nada e o botao de nadar no lugar do correr.
-        nexusBotao(WidgetIDs::WIDGET_BUTTON_CROUCH, dirX(199.0f), 378.0f, 28.0f, icone);
+        nexusBotao(WidgetIDs::WIDGET_BUTTON_CROUCH, 0.750f, 378.0f, 28.0f, icone);
         nexusEsconder(WidgetIDs::WIDGET_BUTTON_DIVE);
 
         // Camera e entrar/sair: coluna da borda direita, abaixo do TAB.
         // v1.24: camera/entrar colados na borda (44->40/42): mais
         // folga de toque entre camera e mirar.
-        nexusBotao(WidgetIDs::WIDGET_CAM_TOGGLE, dirX(40.0f), 212.0f, 22.0f, iconeFraco);
-        nexusBotao(WidgetIDs::WIDGET_ENTER_CAR, dirX(42.0f), 275.0f, 24.0f, icone);
+        nexusBotao(WidgetIDs::WIDGET_CAM_TOGGLE, 0.945f, 212.0f, 22.0f, iconeFraco);
+        nexusBotao(WidgetIDs::WIDGET_ENTER_CAR, 0.945f, 275.0f, 24.0f, icone);
 
         // Veiculo: mesmo arco (acelerar onde corre, freio onde
         // agacha, mao onde atira, buzina onde mira, direcao no
         // lugar do joystick).
-        nexusBotao(WidgetIDs::WIDGET_ACCELERATE, dirX(68.0f), 372.0f, 38.0f, iconeForte);
-        nexusBotao(WidgetIDs::WIDGET_BRAKE, dirX(199.0f), 378.0f, 32.0f, icone);
-        nexusBotao(WidgetIDs::WIDGET_VEHICLE_STEER_LEFT, esqX(56.0f), 368.0f, 34.0f, icone);
-        nexusBotao(WidgetIDs::WIDGET_VEHICLE_STEER_RIGHT, esqX(151.0f), 368.0f, 34.0f, icone);
-        nexusBotao(WidgetIDs::WIDGET_HORN, dirX(123.0f), 212.0f, 28.0f, iconeFraco);
-        nexusBotao(WidgetIDs::WIDGET_HANDBRAKE, dirX(131.0f), 292.0f, 34.0f, icone);
-        nexusBotao(WidgetIDs::WIDGET_CAR_SHOOT, dirX(131.0f), 292.0f, 34.0f, icone);
+        nexusBotao(WidgetIDs::WIDGET_ACCELERATE, 0.915f, 368.0f, 38.0f, iconeForte);
+        nexusBotao(WidgetIDs::WIDGET_BRAKE, 0.750f, 378.0f, 32.0f, icone);
+        nexusBotao(WidgetIDs::WIDGET_VEHICLE_STEER_LEFT, 0.070f, 368.0f, 34.0f, icone);
+        nexusBotao(WidgetIDs::WIDGET_VEHICLE_STEER_RIGHT, 0.190f, 368.0f, 34.0f, icone);
+        nexusBotao(WidgetIDs::WIDGET_HORN, 0.845f, 212.0f, 28.0f, iconeFraco);
+        nexusBotao(WidgetIDs::WIDGET_HANDBRAKE, 0.835f, 292.0f, 34.0f, icone);
+        nexusBotao(WidgetIDs::WIDGET_CAR_SHOOT, 0.835f, 292.0f, 34.0f, icone);
 
         // Joystick limpo: regiao de toque invisivel de verdade
         // (escala de desenho ~0, retangulo de toque inteiro -- o
         // alpha 0 sozinho nao escondia a caixa preta) e so o circulo
         // do polegar desenhado, como na referencia.
-        nexusRegiaoInvisivel(WidgetIDs::WIDGET_PED_MOVE, esqX(92.0f), 358.0f, 72.0f, 62.0f);
-        nexusBotao(WidgetIDs::WIDGET_THUMB_CIRCLE, esqX(92.0f), 358.0f, 46.0f, iconeFraco);
+        // v1.26 botoes3: joystick no centro ORIGINAL da v1.22
+        // (0.115 da largura, y358), regiao e circulo juntos.
+        nexusRegiaoInvisivel(WidgetIDs::WIDGET_PED_MOVE, 0.115f, 358.0f, 72.0f, 62.0f);
+        nexusBotao(WidgetIDs::WIDGET_THUMB_CIRCLE, 0.115f, 358.0f, 46.0f, iconeFraco);
 
         // Widgets sem uso no Nexus (telefone e o CELULAR da fileira):
         // estacionados sempre, para nao desenharem icone solto.
@@ -1006,6 +1010,45 @@ void Render2dStuff()
             nexusEsconder(WidgetIDs::WIDGET_CAR_SHOOT);
         }
 
+    }
+
+
+
+    // v1.26 botoes3: diag de INPUT 1x/s no diag_log.txt (infra
+    // Diag_Breadcrumb existente). Discrimina no proximo teste:
+    // wKeyLR/wKeyUD zerados com o dedo no joystick = toque nao vira
+    // tecla; teclas vivas e boneco parado = PlayerInFocus/curPlayer
+    // ou input do jogo desligado (modal preso). Linha curta de
+    // proposito: o buffer do Diag_Breadcrumb tem 256 bytes.
+    {
+        static uint64_t s_ultimoDiagInputNs = 0;
+        struct timespec tsDiag;
+        clock_gettime(CLOCK_MONOTONIC, &tsDiag);
+        uint64_t agoraDiagNs = (uint64_t)tsDiag.tv_sec * 1000000000ULL + (uint64_t)tsDiag.tv_nsec;
+        if (agoraDiagNs - s_ultimoDiagInputNs >= 1000000000ULL) {
+            s_ultimoDiagInputNs = agoraDiagNs;
+            auto pedMove = (CTouchInterface::m_pWidgets)
+                ? CTouchInterface::m_pWidgets[WidgetIDs::WIDGET_PED_MOVE] : nullptr;
+            char bufDiag[224];
+            snprintf(bufDiag, sizeof(bufDiag),
+                "INPUT lr=%d ud=%d focus=%d cur=%d gameInput=%d dlgJava=%d pedMove en=%d org=%.0f,%.0f scale=%.2f,%.2f rect=%.0f,%.0f,%.0f,%.0f",
+                (int)(int16_t)LocalPlayerKeys.wKeyLR,
+                (int)(int16_t)LocalPlayerKeys.wKeyUD,
+                (int)CWorld::PlayerInFocus,
+                (int)byteCurPlayer,
+                pGame ? (pGame->IsGameInputEnabled() ? 1 : 0) : -1,
+                g_bNexusJavaDialogVisible ? 1 : 0,
+                pedMove ? (pedMove->m_bEnabled ? 1 : 0) : -1,
+                pedMove ? pedMove->m_fOriginX : -1.0f,
+                pedMove ? pedMove->m_fOriginY : -1.0f,
+                pedMove ? pedMove->m_fScaleX : -1.0f,
+                pedMove ? pedMove->m_fScaleY : -1.0f,
+                pedMove ? pedMove->m_RectScreen.left : -1.0f,
+                pedMove ? pedMove->m_RectScreen.top : -1.0f,
+                pedMove ? pedMove->m_RectScreen.right : -1.0f,
+                pedMove ? pedMove->m_RectScreen.bottom : -1.0f);
+            Diag_Breadcrumb(bufDiag);
+        }
     }
 
 
@@ -1527,13 +1570,9 @@ void AND_TouchEvent_hook(int type, int num, int posX, int posY)
         // v1.18: dialogo Java (login/menus) aberto bloqueia o jogo --
         // antes o toque vazava para o GTA atras do login (camera/
         // joystick/botoes respondiam com o dialogo na frente).
-        if (g_bNexusJavaDialogVisible) {
-
-            AND_TouchEvent(1, 0, 0, 0);
-
-            return;
-
-        }
+        // v1.26: gate nativo do dialogo Java removido -- dialogo real
+        // bloqueia na camada Java (tela cheia clicavel); flag presa
+        // invisivel matava todo toque para sempre.
 
         if (pUI->keyboard()->visible() || pUI->dialog()->visible()) {
 
@@ -1692,8 +1731,7 @@ void AND_TouchEvent_hook(int type, int num, int posX, int posY)
     if (!pGame->IsGameInputEnabled() && pUI &&
         !(pUI->keyboard() && pUI->keyboard()->visible()) &&
         !(pUI->dialog() && pUI->dialog()->visible()) &&
-        !(pUI->playertablist() && pUI->playertablist()->visible()) &&
-        !g_bNexusJavaDialogVisible)
+        true)
     {
         pGame->EnableGameInput(true);
     }
