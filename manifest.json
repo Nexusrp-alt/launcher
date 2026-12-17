@@ -68,13 +68,13 @@
     }
   },
   "launcher": {
-    "apkUrl": "https://github.com/Nexusrp-alt/launcher/releases/download/v1.26/nexus-1.26.apk",
+    "apkUrl": "https://github.com/Nexusrp-alt/launcher/releases/download/v1.27/nexus-1.27.apk",
     "versionCode": 26,
-    "versionName": "1.26"
+    "versionName": "1.27"
   },
   "changelog": {
     "versionCode": 26,
-    "versionName": "1.26",
+    "versionName": "1.27",
     "items": [
       "Joystick e botao de correr de volta ao desenho da v1.22, a versao em que andar funcionava",
       "Registro de diagnostico dos botoes 1x por segundo no diag_log, para achar a causa se travar de novo",
