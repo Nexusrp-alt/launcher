@@ -588,7 +588,8 @@ void Render2dStuff()
 
     auto radar = CTouchInterface::m_pWidgets[WIDGET_RADAR];
 
-    if (radar) {
+    // v1.27: input identico a base que anda -- sem reposicionar widget nenhum (radar incluso).
+    if (false && radar) {
 
         radar->m_bEnabled = true;
 
@@ -701,7 +702,11 @@ void Render2dStuff()
     // renderKeys) nem no radar. O tamanho do botao de atirar respeita
     // o ajuste do editor de HUD (fButtonAttackSize, antes lido e
     // nunca aplicado) e a posicao personalizada do editor, se houver.
-    if (CTouchInterface::m_pWidgets && RsGlobal && RsGlobal->maximumHeight > 0) {
+    // v1.27: bloco Nexus de botoes DESLIGADO. Ele escrevia origem/escala/retangulo
+    // de toque todo frame (PED_MOVE escala 0.1, regioes invisiveis, estacionar fora
+    // da tela) e o boneco nao andava. GTA volta a ser dono total dos widgets,
+    // igual ao launcher dos outros. Visual dos botoes volta ao padrao do GTA.
+    if (false && CTouchInterface::m_pWidgets && RsGlobal && RsGlobal->maximumHeight > 0) {
 
         float virtW = 448.0f * (float)RsGlobal->maximumWidth / (float)RsGlobal->maximumHeight;
 
@@ -1025,7 +1030,7 @@ void Render2dStuff()
         struct timespec tsDiag;
         clock_gettime(CLOCK_MONOTONIC, &tsDiag);
         uint64_t agoraDiagNs = (uint64_t)tsDiag.tv_sec * 1000000000ULL + (uint64_t)tsDiag.tv_nsec;
-        if (agoraDiagNs - s_ultimoDiagInputNs >= 1000000000ULL) {
+        if (false && agoraDiagNs - s_ultimoDiagInputNs >= 1000000000ULL) { // v1.27 sem fsync 1x/s
             s_ultimoDiagInputNs = agoraDiagNs;
             auto pedMove = (CTouchInterface::m_pWidgets)
                 ? CTouchInterface::m_pWidgets[WidgetIDs::WIDGET_PED_MOVE] : nullptr;
@@ -1576,7 +1581,7 @@ void AND_TouchEvent_hook(int type, int num, int posX, int posY)
 
         if (pUI->keyboard()->visible() || pUI->dialog()->visible()) {
 
-            AND_TouchEvent(1, 0, 0, 0);
+            AND_TouchEvent(1, num, 0, 0); // v1.27 pop do dedo certo, nao do ponteiro 0
 
             return;
 
@@ -1586,7 +1591,7 @@ void AND_TouchEvent_hook(int type, int num, int posX, int posY)
 
         if (pUI->isKeysWindowHovered(ImVec2(posX, posY))) {
 
-            AND_TouchEvent(1, 0, 0, 0);
+            AND_TouchEvent(1, num, 0, 0); // v1.27 pop do dedo certo, nao do ponteiro 0
 
             return;
 
@@ -1601,7 +1606,7 @@ void AND_TouchEvent_hook(int type, int num, int posX, int posY)
         // sem arrastar); arrastar gira a camera como na referencia.
         if (false) {
 
-            AND_TouchEvent(1, 0, 0, 0);
+            AND_TouchEvent(1, num, 0, 0); // v1.27 pop do dedo certo, nao do ponteiro 0
 
             return;
 
@@ -1617,7 +1622,7 @@ void AND_TouchEvent_hook(int type, int num, int posX, int posY)
 
                 if (!pNetGame->GetTextDrawPool()->onTouchEvent(type, num, posX, posY)) {
 
-                    return AND_TouchEvent(1, 0, 0, 0);
+                    return AND_TouchEvent(1, num, 0, 0); // v1.27 pop do dedo certo, nao do ponteiro 0
 
                 }
 
@@ -1673,7 +1678,7 @@ void AND_TouchEvent_hook(int type, int num, int posX, int posY)
 
                 s_iRadarDownY = posY;
 
-                AND_TouchEvent(1, 0, 0, 0);
+                AND_TouchEvent(1, num, 0, 0); // v1.27 pop do dedo certo, nao do ponteiro 0
 
                 return;
 
@@ -1698,7 +1703,7 @@ void AND_TouchEvent_hook(int type, int num, int posX, int posY)
 
                 }
 
-                AND_TouchEvent(1, 0, 0, 0);
+                AND_TouchEvent(1, num, 0, 0); // v1.27 pop do dedo certo, nao do ponteiro 0
 
                 return;
 
@@ -1712,7 +1717,7 @@ void AND_TouchEvent_hook(int type, int num, int posX, int posY)
 
             if (s_bRadarTouchDown && s_iRadarDownPointer == num) {
 
-                AND_TouchEvent(1, 0, 0, 0);
+                AND_TouchEvent(1, num, 0, 0); // v1.27 pop do dedo certo, nao do ponteiro 0
 
                 return;
 
@@ -1742,7 +1747,7 @@ void AND_TouchEvent_hook(int type, int num, int posX, int posY)
 
     else
 
-        AND_TouchEvent(1, 0, 0, 0);
+        AND_TouchEvent(1, num, 0, 0); // v1.27 pop do dedo certo, nao do ponteiro 0
 
 }
 
