@@ -69,15 +69,15 @@
   },
   "launcher": {
     "apkUrl": "https://github.com/Nexusrp-alt/launcher/releases/download/v1.27/nexus-1.27.apk",
-    "versionCode": 26,
+    "versionCode": 27,
     "versionName": "1.27"
   },
   "changelog": {
-    "versionCode": 26,
+    "versionCode": 27,
     "versionName": "1.27",
     "items": [
-      "Joystick e botao de correr de volta ao desenho da v1.22, a versao em que andar funcionava",
-      "Registro de diagnostico dos botoes 1x por segundo no diag_log, para achar a causa se travar de novo",
+      "Botoes e joystick de volta ao padrao do GTA, igual aos launchers que andam",
+      "Favelas novas no servidor: Palomino Creek, Red County, El Quebrados e Flint County",
       "Download rapido, dados que nao se perdem, moto/carro brasileiros e trava de Wi-Fi iguais"
     ]
   },
