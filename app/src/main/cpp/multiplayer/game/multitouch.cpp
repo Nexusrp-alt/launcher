@@ -63,8 +63,8 @@ int32_t NVEventGetNextEvent_hook(NVEvent* ev, int waitMSecs)
         int type = event.m_data.m_multi.m_action & NV_MULTITOUCH_ACTION_MASK;
         int num = (event.m_data.m_multi.m_action & NV_MULTITOUCH_POINTER_MASK) >> NV_MULTITOUCH_POINTER_SHIFT;
 
-        int xs[3] = {event.m_data.m_multi.m_x1, event.m_data.m_multi.m_x2, event.m_data.m_multi.m_x3};
-        int ys[3] = {event.m_data.m_multi.m_y1, event.m_data.m_multi.m_y2, event.m_data.m_multi.m_y3};
+        int xs[3] = {(int)event.m_data.m_multi.m_x1, (int)event.m_data.m_multi.m_x2, (int)event.m_data.m_multi.m_x3};
+        int ys[3] = {(int)event.m_data.m_multi.m_y1, (int)event.m_data.m_multi.m_y2, (int)event.m_data.m_multi.m_y3};
 
         if (type == NV_MULTITOUCH_CANCEL)
         {
