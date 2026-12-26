@@ -13,12 +13,11 @@
 #   4. Para publicar uma versão: crie uma tag v1.0 (git tag v1.0 + push)
 #      e o APK vai para Releases automaticamente.
 #
-# ATENÇÃO — assinatura do APK: este workflow gera uma chave (keystore)
-# nova a cada build, só para teste. Para o APK público, crie UMA chave
-# permanente e guarde como segredo no GitHub (RELEASE_STORE_FILE em
-# base64, RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS,
-# RELEASE_KEY_PASSWORD). Sem a mesma chave, o celular não aceita
-# atualizar o app instalado.
+# ATENÇÃO — assinatura do APK: se os secrets da chave PERMANENTE
+# existirem (RELEASE_KEYSTORE_BASE64, RELEASE_STORE_PASSWORD,
+# RELEASE_KEY_ALIAS, RELEASE_KEY_PASSWORD), usa ela. Sem secrets,
+# gera chave de teste nova a cada build (com aviso): sem a mesma
+# chave, o celular não aceita atualizar o app instalado por cima.
 #
 # Correção 2026-12-09: android-actions/setup-android@v3 quebra porque
 # tenta instalar o pacote legado "tools", que não existe mais nos
@@ -70,36 +69,64 @@ jobs:
           yes | "$SDKMANAGER" --licenses || true
           "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0" "cmake;3.18.1" "ndk;26.2.11394342"
 
-      - name: Criar chave de teste para assinar o APK
+      # v1.28: se os secrets da chave PERMANENTE existirem no GitHub
+      # (RELEASE_KEYSTORE_BASE64, RELEASE_STORE_PASSWORD,
+      # RELEASE_KEY_ALIAS, RELEASE_KEY_PASSWORD), usa ela -- assim o
+      # celular aceita atualizar por cima. Sem secrets, gera chave de
+      # teste nova (comportamento antigo: atualizar por cima falha e
+      # precisa reinstalar mantendo a pasta de dados).
+      - name: Preparar chave de assinatura
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          SECRET_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          SECRET_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          SECRET_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
-          keytool -genkeypair -v \
-            -keystore /tmp/nexus-test.keystore \
-            -alias nexus -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass nexus123 -keypass nexus123 \
-            -dname "CN=Nexus RP, OU=Nexus RP, O=Nexus RP, C=BR"
+          # v1.28 ciclo2: secrets pela metade = erro claro, nunca
+          # cair calado na chave de teste nem quebrar no Gradle.
+          if [ -n "$RELEASE_KEYSTORE_BASE64$SECRET_STORE_PASSWORD$SECRET_KEY_ALIAS$SECRET_KEY_PASSWORD" ] && \
+             { [ -z "$RELEASE_KEYSTORE_BASE64" ] || [ -z "$SECRET_STORE_PASSWORD" ] || \
+               [ -z "$SECRET_KEY_ALIAS" ] || [ -z "$SECRET_KEY_PASSWORD" ]; }; then
+            echo "::error::Secrets de assinatura incompletos: defina os 4 (RELEASE_KEYSTORE_BASE64, RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS, RELEASE_KEY_PASSWORD) ou nenhum."
+            exit 1
+          fi
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
+            echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > /tmp/nexus-release.keystore
+            echo "RELEASE_STORE_FILE=/tmp/nexus-release.keystore" >> "$GITHUB_ENV"
+            echo "RELEASE_STORE_PASSWORD=$SECRET_STORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_ALIAS=$SECRET_KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_PASSWORD=$SECRET_KEY_PASSWORD" >> "$GITHUB_ENV"
+            echo "Assinatura: chave permanente (secrets)"
+          else
+            keytool -genkeypair -v \
+              -keystore /tmp/nexus-test.keystore \
+              -alias nexus -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass nexus123 -keypass nexus123 \
+              -dname "CN=Nexus RP, OU=Nexus RP, O=Nexus RP, C=BR"
+            echo "RELEASE_STORE_FILE=/tmp/nexus-test.keystore" >> "$GITHUB_ENV"
+            echo "RELEASE_STORE_PASSWORD=nexus123" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_ALIAS=nexus" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_PASSWORD=nexus123" >> "$GITHUB_ENV"
+            echo "::warning::Sem secrets da chave permanente: APK com chave de teste nova, atualizar por cima vai falhar"
+          fi
 
       - name: Montar o APK (release)
-        env:
-          RELEASE_STORE_FILE: /tmp/nexus-test.keystore
-          RELEASE_STORE_PASSWORD: nexus123
-          RELEASE_KEY_ALIAS: nexus
-          RELEASE_KEY_PASSWORD: nexus123
         run: |
           chmod +x gradlew
           ./gradlew assembleVer_releaseRelease --max-workers=2 --console=plain --stacktrace
 
-      - name: Renomear o APK para nexus-1.27.apk
-        run: cp app/build/outputs/apk/ver_release/release/mobile-game-release.apk app/build/outputs/apk/ver_release/release/nexus-1.27.apk
+      - name: Renomear o APK para nexus-1.28.apk
+        run: cp app/build/outputs/apk/ver_release/release/mobile-game-release.apk app/build/outputs/apk/ver_release/release/nexus-1.28.apk
 
       - name: Publicar o APK como artefato
         uses: actions/upload-artifact@v4
         with:
           name: nexus-launcher-apk
-          path: app/build/outputs/apk/ver_release/release/nexus-1.27.apk
+          path: app/build/outputs/apk/ver_release/release/nexus-1.28.apk
           if-no-files-found: error
 
       - name: Anexar o APK ao Release (só quando for tag v*)
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: app/build/outputs/apk/ver_release/release/nexus-1.27.apk
+          files: app/build/outputs/apk/ver_release/release/nexus-1.28.apk
