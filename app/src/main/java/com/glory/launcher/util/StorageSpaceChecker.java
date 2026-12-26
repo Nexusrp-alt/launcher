@@ -57,12 +57,39 @@ public class StorageSpaceChecker {
         return needed;
     }
 
+    /** Ciclo3: mesma conta descontando o que ja foi baixado e esta no
+     *  disco (o espaco livre ja exclui esses bytes; cobrar o zip inteiro
+     *  de novo barrava quem ja tinha baixado com espaco suficiente).
+     *  O desconto tem teto no tamanho total dos zips: nunca desconta o
+     *  tamanho extraido nem as margens. Extraido parcial ja no disco
+     *  nao e descontado (conservador, de proposito). */
+    public static long requiredBytes(LauncherManifest.DataInfo dataInfo,
+                                     List<LauncherManifest.DataFile> files,
+                                     long alreadyDownloadedBytes) {
+        long totalZipBytes = 0;
+        if (files != null) {
+            for (LauncherManifest.DataFile df : files) {
+                if (df != null && df.getSize() > 0) totalZipBytes += df.getSize();
+            }
+        }
+        long discount = Math.min(Math.max(0L, alreadyDownloadedBytes), totalZipBytes);
+        return Math.max(0L, requiredBytes(dataInfo, files) - discount);
+    }
+
     /** Atalho: mesma conta a partir do manifest inteiro. Devolve 0 se nao
      *  houver manifest (quem chama decide o que fazer — o servico mostra
      *  erro de manifest e a tela deixa o servico decidir). */
     public static long requiredBytes(LauncherManifest manifest) {
         if (manifest == null || manifest.getData() == null) return 0;
         return requiredBytes(manifest.getData(), manifest.getData().getFiles());
+    }
+
+    /** Atalho com desconto do ja baixado (ver overload acima). */
+    public static long requiredBytes(LauncherManifest manifest,
+                                     long alreadyDownloadedBytes) {
+        if (manifest == null || manifest.getData() == null) return 0;
+        return requiredBytes(manifest.getData(), manifest.getData().getFiles(),
+                alreadyDownloadedBytes);
     }
 
     /** Espaco livre em bytes no diretorio dos dados. Devolve -1 quando nao

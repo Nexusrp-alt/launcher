@@ -29,12 +29,12 @@ public class PersianUtils {
     }
 
     public static String formatBytes(long bytes) {
-        if (bytes <= 0) return "0 byte";
+        if (bytes <= 0) return "0 bytes";
         final String[] units = new String[]{"byte", "KB", "MB", "GB", "TB"};
         int digitGroups = (int) (Math.log10(bytes) / Math.log10(1024));
         if (digitGroups >= units.length) digitGroups = units.length - 1;
         double value = bytes / Math.pow(1024, digitGroups);
-        String formatted = String.format(Locale.US, digitGroups == 0 ? "%.0f" : "%.1f", value);
+        String formatted = String.format(new Locale("pt", "BR"), digitGroups == 0 ? "%.0f" : "%.1f", value);
         return formatted + " " + units[digitGroups];
     }
 
@@ -42,11 +42,11 @@ public class PersianUtils {
         if (bytesPerSec <= 0) return "0 KB/s";
         double kb = bytesPerSec / 1024.0;
         if (kb < 1024.0) {
-            String val = String.format(Locale.US, "%.1f", kb);
+            String val = String.format(new Locale("pt", "BR"), "%.1f", kb);
             return val + " KB/s";
         }
         double mb = kb / 1024.0;
-        String val = String.format(Locale.US, "%.1f", mb);
+        String val = String.format(new Locale("pt", "BR"), "%.1f", mb);
         return val + " MB/s";
     }
 
