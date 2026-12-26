@@ -13,7 +13,7 @@ import com.glory.launcher.network.model.LauncherManifest;
 
 import java.util.List;
 
-// L2 (ideia 7): telinha "O que ha de novo".
+// L2 (ideia 7): telinha "O que há de novo".
 // As novidades vem do campo "changelog" do manifest.json (o unico
 // arquivo remoto que funciona - o backend antigo de noticias
 // /nexus/news.json esta morto: Config.API_LINK hoje aponta para o
@@ -33,7 +33,7 @@ public class WhatsNewDialog {
         show(activity, changelog);
     }
 
-    // Botao "O que ha de novo": usa o manifest em cache; se nao houver,
+    // Botao "O que há de novo": usa o manifest em cache; se nao houver,
     // busca na internet e mostra quando chegar.
     public static void showFromCacheOrFetch(Activity activity) {
         if (activity == null || activity.isFinishing()) return;
@@ -57,7 +57,7 @@ public class WhatsNewDialog {
                 if (fallbackManifest != null && fallbackManifest.getChangelog() != null) {
                     show(activity, fallbackManifest.getChangelog());
                 } else {
-                    Toast.makeText(activity, "Nao foi possivel carregar as novidades", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(activity, "Não foi possível carregar as novidades", Toast.LENGTH_SHORT).show();
                 }
             }
         });
@@ -74,7 +74,7 @@ public class WhatsNewDialog {
         }
         if (sb.length() == 0) return;
         String versionName = changelog.getVersionName();
-        String title = "O que ha de novo";
+        String title = "O que há de novo";
         if (versionName != null && !versionName.isEmpty()) {
             title += " na v" + versionName;
         }
