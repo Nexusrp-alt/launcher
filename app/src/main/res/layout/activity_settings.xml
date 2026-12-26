@@ -25,7 +25,7 @@
             android:layout_height="36dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:clickable="true"
-            android:contentDescription="Back"
+            android:contentDescription="Voltar"
             android:focusable="true"
             android:padding="6dp"
             android:rotation="180"
@@ -54,7 +54,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:fontFamily="@font/montserrat_semibold"
-            android:text="• Personalização do HUD e do desempenho"
+            android:text="• Tela do jogo e desempenho"
             android:textColor="#78909C"
             android:textSize="12sp"
             app:layout_constraintBaseline_toBaselineOf="@+id/tv_settings_title"
@@ -86,7 +86,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/montserrat_semibold"
-                android:text="Layout da interface e do HUD (Estilo do HUD)"
+                android:text="Estilo da tela do jogo"
                 android:textColor="#00E5FF"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -130,7 +130,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:fontFamily="@font/montserrat_semibold"
-                            android:text="HUD Nexus"
+                            android:text="Tela Nexus"
                             android:textColor="#FFFFFF"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -149,7 +149,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:fontFamily="@font/montserrat_semibold"
-                        android:text="Design moderno com radar circular exclusivo, acesso rápido, menu, mochila e teclas de controle integradas"
+                        android:text="Visual moderno, com mapa redondo e barra de vida nova"
                         android:textColor="#B0BEC5"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -197,7 +197,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:fontFamily="@font/montserrat_semibold"
-                        android:text="Design clássico de San Andreas: radar no canto superior esquerdo, chat padrão e botões [ >> | Alt | Y | N | H ] e G"
+                        android:text="Visual clássico do GTA San Andreas, com o mapa no canto de cima"
                         android:textColor="#B0BEC5"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -618,7 +618,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:fontFamily="@font/montserrat_semibold"
-                    android:text="Vale para a fileira (Alt, F, Y, MENU, CONFIG, CELULAR), os botões de mirar, atirar, correr, câmera e do carro, e os botões do HUD. Para voltar ao normal, toque em Restaurar padrão no fim da tela."
+                    android:text="Vale para os botões do Nexus na tela (a fileira de teclas). Os botões padrão do GTA (joystick, mirar, atirar, correr e carro) não mudam de tamanho. Para voltar ao normal, toque em Restaurar padrão no fim da tela."
                     android:textColor="#78909C"
                     android:textSize="10sp" />
 
@@ -633,7 +633,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:fontFamily="@font/montserrat_semibold"
-                android:text="Downloads e voz"
+                android:text="Download e voz"
                 android:textColor="#00E5FF"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -712,7 +712,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:fontFamily="@font/montserrat_semibold"
-                android:text="Bateria, espaço e backup"
+                android:text="Bateria, espaço e cópia dos ajustes"
                 android:textColor="#00E5FF"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -778,7 +778,7 @@
                     android:layout_marginTop="14dp"
                     android:background="@drawable/settings_pill_bg"
                     android:fontFamily="@font/montserrat_semibold"
-                    android:text="Limpar espaço (só cache do launcher)"
+                    android:text="Limpar espaço (só arquivos temporários)"
                     android:textColor="#FFFFFF"
                     android:textSize="13sp" />
 
@@ -787,7 +787,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:fontFamily="@font/montserrat_semibold"
-                    android:text="Apaga só cache e temporários do launcher. Não apaga os dados do jogo, sua conta nem suas configurações."
+                    android:text="Apaga só os arquivos temporários do Nexus. Não apaga os dados do jogo, sua conta nem suas configurações."
                     android:textColor="#78909C"
                     android:textSize="10sp" />
 
@@ -805,7 +805,7 @@
                         android:layout_weight="1"
                         android:background="@drawable/settings_pill_bg"
                         android:fontFamily="@font/montserrat_semibold"
-                        android:text="Salvar backup"
+                        android:text="Salvar cópia"
                         android:textColor="#FFFFFF"
                         android:textSize="13sp" />
 
@@ -817,7 +817,7 @@
                         android:layout_weight="1"
                         android:background="@drawable/settings_pill_bg"
                         android:fontFamily="@font/montserrat_semibold"
-                        android:text="Recuperar backup"
+                        android:text="Recuperar cópia"
                         android:textColor="#FFFFFF"
                         android:textSize="13sp" />
                 </LinearLayout>
@@ -827,7 +827,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:fontFamily="@font/montserrat_semibold"
-                    android:text="Backup dos seus ajustes (FPS, botões, chat, Wi-Fi, modo bateria) em um arquivo. Sem senha e sem dados do jogo."
+                    android:text="Cópia dos seus ajustes (FPS, botões, chat, Wi-Fi, modo bateria) em um arquivo. Sem senha e sem dados do jogo."
                     android:textColor="#78909C"
                     android:textSize="10sp" />
 

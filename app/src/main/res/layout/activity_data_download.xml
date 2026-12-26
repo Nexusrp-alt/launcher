@@ -164,7 +164,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="Verificar arquivo"
+                    android:text="Conferir"
                     android:textColor="#7A6899"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -201,7 +201,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="Extrair"
+                    android:text="Instalar"
                     android:textColor="#7A6899"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -360,7 +360,7 @@
             android:layout_width="match_parent"
             android:layout_height="46dp"
             android:layout_marginTop="20dp"
-            android:text="Tentar novamente"
+            android:text="Tentar de novo"
             android:textColor="#14091F"
             android:textSize="15sp"
             android:textStyle="bold"

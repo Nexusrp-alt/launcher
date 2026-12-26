@@ -65,7 +65,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
-            android:text="A versão do launcher está desatualizada"
+            android:text="A versão do Nexus está desatualizada"
             android:textColor="#FFFFFF"
             android:textSize="20sp"
             android:textStyle="bold" />
@@ -77,7 +77,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:gravity="center"
-            android:text="Para entrar no jogo, instale a versão mais recente do launcher."
+            android:text="Para entrar no jogo, instale a versão mais nova do Nexus. Depois de baixar: Arquivos &gt; Downloads &gt; toque no APK &gt; Instalar (sem desinstalar nada)."
             android:textColor="#C3B5D9"
             android:textSize="14sp" />
 

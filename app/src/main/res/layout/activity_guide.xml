@@ -69,7 +69,7 @@
             android:fontFamily="@font/montserrat_bold"
             android:paddingStart="24dp"
             android:paddingEnd="24dp"
-            android:text="Proximo"
+            android:text="Próximo"
             android:textColor="#FFFFFF"
             android:textSize="14sp" />
     </LinearLayout>
