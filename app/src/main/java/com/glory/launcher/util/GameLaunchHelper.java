@@ -44,7 +44,7 @@ public class GameLaunchHelper {
                 .setTitle("Seus dados continuam no celular")
                 .setMessage("O Nexus perdeu a permissão de acesso a todos os arquivos "
                         + "(acontece ao desinstalar e instalar de novo). Os dados do jogo "
-                        + "continuam no celular, só estão invisíveis para o launcher.\n\n"
+                        + "continuam no celular, só estão invisíveis para o Nexus.\n\n"
                         + "Ative \"Permitir acesso a todos os arquivos\" para o Nexus e "
                         + "volte: ele encontra os dados sozinho, sem baixar nada de novo.")
                 .setPositiveButton("Abrir permissões", (dialog, which) -> {

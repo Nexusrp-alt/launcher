@@ -193,19 +193,19 @@ public final class LauncherExtras {
             int width = decor.getWidth();
             int height = decor.getHeight();
             if (width <= 0 || height <= 0) {
-                Toasty.error(activity, "Não consegui tirar o print agora", Toast.LENGTH_SHORT).show();
+                Toasty.error(activity, "Não consegui tirar a foto da tela agora", Toast.LENGTH_SHORT).show();
                 return;
             }
             final Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
             PixelCopy.request(activity.getWindow(), bitmap, result -> {
                 if (result != PixelCopy.SUCCESS) {
-                    Toasty.error(activity, "Não consegui tirar o print agora", Toast.LENGTH_SHORT).show();
+                    Toasty.error(activity, "Não consegui tirar a foto da tela agora", Toast.LENGTH_SHORT).show();
                     return;
                 }
                 shareScreenshotBitmap(activity, bitmap);
             }, new Handler(Looper.getMainLooper()));
         } catch (Exception e) {
-            Toasty.error(activity, "Não consegui tirar o print agora", Toast.LENGTH_SHORT).show();
+            Toasty.error(activity, "Não consegui tirar a foto da tela agora", Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -227,14 +227,14 @@ public final class LauncherExtras {
                 share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 activity.runOnUiThread(() -> {
                     try {
-                        activity.startActivity(Intent.createChooser(share, "Compartilhar print"));
+                        activity.startActivity(Intent.createChooser(share, "Compartilhar foto da tela"));
                     } catch (Exception e) {
-                        Toasty.error(activity, "Nenhum app para compartilhar o print", Toast.LENGTH_SHORT).show();
+                        Toasty.error(activity, "Nenhum aplicativo para compartilhar a foto", Toast.LENGTH_SHORT).show();
                     }
                 });
             } catch (Exception e) {
                 activity.runOnUiThread(() ->
-                        Toasty.error(activity, "Não consegui salvar o print", Toast.LENGTH_SHORT).show());
+                        Toasty.error(activity, "Não consegui salvar a foto da tela", Toast.LENGTH_SHORT).show());
             }
         }).start();
     }

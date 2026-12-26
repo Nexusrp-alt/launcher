@@ -84,6 +84,14 @@ public class NicknameHelper {
             return new ValidationResult(false, "O nome de usuário não pode ter mais de 24 caracteres");
         }
 
+        // Ciclo4: espaco/acento/simbolo passava aqui e o SA-MP recusava
+        // depois, sem explicar. So letras, numeros e _ entre nome e
+        // sobrenome (sem _ no comeco/fim nem __).
+        if (!trimmed.matches("[A-Za-z0-9]+(_[A-Za-z0-9]+)+")) {
+            return new ValidationResult(false,
+                    "Use só letras, números e _ , sem espaço nem acento (exemplo: Joao_Silva)");
+        }
+
         return new ValidationResult(true, null);
     }
 
@@ -115,10 +123,13 @@ public class NicknameHelper {
                     wini.store();
                 } else {
                     Utils.writeLog(context, 'w', "SAMP dir not found for settings.ini");
+                    return false;
                 }
             }
             return true;
-        } catch (IOException e) {
+        } catch (Exception e) {
+            // Ciclo3: ini corrompido pode lancar alem de IOException;
+            // nick ja ficou nas Preferences e o JOGAR regrava no ini.
             Utils.writeLog(context, 'e', "Failed to write nickname to settings.ini: " + e.getMessage());
             return false;
         }
@@ -197,8 +208,14 @@ public class NicknameHelper {
                 return;
             }
 
-            saveNickname(activity, newNick);
-            Toasty.success(activity, "Nome de usuário salvo com sucesso", Toast.LENGTH_SHORT).show();
+            boolean savedToIni = saveNickname(activity, newNick);
+            if (savedToIni) {
+                Toasty.success(activity, "Nome de usuário salvo com sucesso", Toast.LENGTH_SHORT).show();
+            } else {
+                Toasty.warning(activity, "Nome guardado no Nexus, mas não deu para gravar "
+                        + "no jogo agora. Ao tocar em JOGAR ele é gravado de novo.",
+                        Toast.LENGTH_LONG).show();
+            }
             dialog.dismiss();
 
             if (listener != null) {

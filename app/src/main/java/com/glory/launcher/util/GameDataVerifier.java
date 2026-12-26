@@ -110,8 +110,8 @@ public class GameDataVerifier {
 
         if (gameDir == null || manifest == null || manifest.getData() == null) {
             result.manifestError = true;
-            result.summary = "Nao foi possivel ler as informacoes do jogo. "
-                    + "Verifique a internet e tente de novo.";
+            result.summary = "Não foi possível ler as informações do jogo. "
+                    + "Confira sua internet e tente de novo.";
             return result;
         }
 
@@ -200,9 +200,9 @@ public class GameDataVerifier {
     private static String buildSummary(Result result) {
         StringBuilder sb = new StringBuilder();
         if (result.installedOk) {
-            sb.append("Arquivos do jogo OK. Nenhum arquivo faltando.");
+            sb.append("Arquivos do jogo certos. Não falta nada.");
             if (result.vehiclePatchOk) {
-                sb.append("\nVeiculos brasileiros do Nexus instalados.");
+                sb.append("\nVeículos brasileiros do Nexus instalados.");
             }
         } else {
             sb.append("Arquivos incompletos. Faltando ou estragado:\n");
@@ -212,21 +212,21 @@ public class GameDataVerifier {
         }
         switch (result.zipStatus) {
             case VALID:
-                sb.append("\nPacote baixado em cache OK (")
+                sb.append("\nPacote baixado guardado no celular (")
                         .append(result.zipName)
-                        .append("). O reparo nao precisa baixar nada, so extrair de novo.");
+                        .append("). O reparo não precisa baixar nada, só instalar de novo.");
                 break;
             case NO_HASH:
-                sb.append("\nPacote em cache encontrado, mas sem codigo de verificacao no manifest.");
+                sb.append("\nPacote guardado no celular encontrado.");
                 break;
             case ABSENT:
-                sb.append("\nPacote nao esta em cache: reparar pode baixar 1,7 GB — use Wi-Fi.");
+                sb.append("\nPacote não está guardado no celular: reparar pode baixar 1,7 GB — use Wi-Fi.");
                 break;
             case WRONG_SIZE:
-                sb.append("\nPacote em cache com tamanho errado (corrompido): reparar pode baixar 1,7 GB — use Wi-Fi.");
+                sb.append("\nPacote guardado com tamanho errado (estragado): reparar pode baixar 1,7 GB — use Wi-Fi.");
                 break;
             case WRONG_SHA:
-                sb.append("\nPacote em cache corrompido (SHA-256 nao confere): reparar pode baixar 1,7 GB — use Wi-Fi.");
+                sb.append("\nPacote guardado no celular está estragado: reparar pode baixar 1,7 GB — use Wi-Fi.");
                 break;
             default:
                 break;

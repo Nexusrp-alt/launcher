@@ -50,7 +50,7 @@ public class DiscordHelper {
             try {
                 context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
             } catch (Exception e2) {
-                Toast.makeText(context, "Nao foi possivel abrir o Discord", Toast.LENGTH_SHORT).show();
+                Toast.makeText(context, "Não foi possível abrir o Discord", Toast.LENGTH_SHORT).show();
             }
         }
     }
