@@ -140,6 +140,13 @@ public class DataDownloadService extends Service {
     private static volatile boolean repairMode = false;
     private volatile boolean isCancelled = false;
     private NotificationManager notificationManager;
+    // v1.28: um pipeline por vez. Antes, toque duplo / pausar+continuar
+    // rapido / cancelar e reabrir enfileiravam um segundo pipeline no
+    // executor (re-conferia, re-disparava conclusao, desfazia a pausa) e
+    // o servico nunca encerrava (notificacao ongoing para sempre).
+    private static boolean pipelineRunning = false;
+    private static String pipelineAction = null;
+    private static String pendingAction = null;
 
     public static void addListener(DownloadListener listener) {
         synchronized (lock) {
@@ -226,32 +233,55 @@ public class DataDownloadService extends Service {
         if (intent == null) return START_NOT_STICKY;
 
         String action = intent.getAction();
-        if (ACTION_START.equals(action)) {
-            repairMode = false;
-            startForegroundNotification("Preparando download...", 0);
-            isPaused = false;
-            isCancelled = false;
-            downloadExecutor.execute(this::runDownloadPipeline);
-        } else if (ACTION_REPAIR.equals(action)) {
-            repairMode = true;
-            startForegroundNotification("Preparando reparo...", 0);
-            isPaused = false;
-            isCancelled = false;
-            downloadExecutor.execute(this::runRepairPipeline);
+        if (ACTION_START.equals(action) || ACTION_REPAIR.equals(action)) {
+            startForegroundNotification(
+                    ACTION_REPAIR.equals(action) ? "Preparando reparo..." : "Preparando download...", 0);
+            requestPipeline(action);
         } else if (ACTION_PAUSE.equals(action)) {
+            boolean running;
+            synchronized (lock) { running = pipelineRunning; }
+            if (!running && currentProgress.step != DownloadStep.DOWNLOADING
+                    && currentProgress.step != DownloadStep.EXTRACTING
+                    && currentProgress.step != DownloadStep.CHECKING_SPACE
+                    && currentProgress.step != DownloadStep.VERIFYING) {
+                // Ciclo2: pausar sem download vivo criava servico
+                // zumbi (sem foreground, nunca encerrava).
+                stopSelf();
+                return START_NOT_STICKY;
+            }
             isPaused = true;
             updateProgress(DownloadStep.PAUSED, currentProgress.bytesDownloaded, currentProgress.totalBytes,
                     currentProgress.percent, 0, 0, "Download pausado");
         } else if (ACTION_RESUME.equals(action)) {
-            if (isPaused) {
-                isPaused = false;
-                downloadExecutor.execute(this::runDownloadPipeline);
+            synchronized (lock) {
+                if (pipelineRunning) {
+                    // Pipeline ainda vivo (pausa nao tinha saido dos loops):
+                    // so despausa, sem enfileirar outro por cima.
+                    isPaused = false;
+                    return START_NOT_STICKY;
+                }
+            }
+            // Ciclo2: vale o PASSO pausado, nao o isPaused da instancia:
+            // servico recriado (sistema matou o anterior) nascia com
+            // isPaused=false e o Continuar nao fazia nada.
+            if (isPaused || currentProgress.step == DownloadStep.PAUSED) {
+                // Retoma no mesmo modo (reparo continua reparo).
+                startForegroundNotification("Preparando download...", currentProgress.percent);
+                requestPipeline(repairMode ? ACTION_REPAIR : ACTION_START);
+            } else {
+                stopSelf();
             }
         } else if (ACTION_CANCEL.equals(action)) {
             isCancelled = true;
-            // Marca IDLE para a tela de download poder recomeçar ao reabrir:
-            // sem isso o passo ficava preso em DOWNLOADING e a guarda do
-            // onCreate não deixava o serviço arrancar de novo.
+            synchronized (lock) {
+                pendingAction = null;
+                if (pipelineRunning) {
+                    // A thread ainda esta escrevendo: quem encerra e o
+                    // fim do pipeline, nao o cancelamento na hora.
+                    return START_NOT_STICKY;
+                }
+            }
+            // Marca IDLE para a tela de download poder recomecar ao reabrir.
             updateProgress(DownloadStep.IDLE, currentProgress.bytesDownloaded, currentProgress.totalBytes,
                     currentProgress.percent, 0, 0, "");
             stopForeground(true);
@@ -261,6 +291,67 @@ public class DataDownloadService extends Service {
         return START_NOT_STICKY;
     }
 
+    private void requestPipeline(String action) {
+        synchronized (lock) {
+            if (pipelineRunning) {
+                if (!isCancelled && action.equals(pipelineAction)) {
+                    // Ja esta fazendo exatamente isso (toque duplo).
+                    // Ciclo2: mesmo pausado nao vira pendente -- pendente
+                    // arrancava sozinho ao sair da pausa, desfazendo o
+                    // Pausar do jogador. Continuar e o ACTION_RESUME.
+                    return;
+                }
+                pendingAction = action; // roda quando o atual sair
+                return;
+            }
+            pipelineRunning = true;
+            pipelineAction = action;
+        }
+        launchPipeline(action);
+    }
+
+    private void launchPipeline(String action) {
+        repairMode = ACTION_REPAIR.equals(action);
+        isPaused = false;
+        isCancelled = false;
+        downloadExecutor.execute(() -> {
+            try {
+                if (ACTION_REPAIR.equals(action)) {
+                    runRepairPipeline();
+                } else {
+                    runDownloadPipeline();
+                }
+            } finally {
+                String next = null;
+                synchronized (lock) {
+                    if (pendingAction != null) {
+                        next = pendingAction;
+                        pendingAction = null;
+                        pipelineAction = next;
+                    } else {
+                        pipelineRunning = false;
+                        pipelineAction = null;
+                    }
+                }
+                if (next != null) {
+                    launchPipeline(next);
+                } else if (currentProgress.step == DownloadStep.COMPLETED
+                        || currentProgress.step == DownloadStep.ERROR
+                        || isCancelled) {
+                    if (isCancelled) {
+                        updateProgress(DownloadStep.IDLE, currentProgress.bytesDownloaded,
+                                currentProgress.totalBytes, currentProgress.percent, 0, 0, "");
+                        stopForeground(true);
+                    } else {
+                        // Mantem a notificacao de conclusao/erro.
+                        stopForeground(false);
+                    }
+                    stopSelf();
+                }
+                // PAUSED: servico fica vivo para o Continuar.
+            }
+        });
+    }
 
     // ------------------------------------------------------------------
     // B6: trava de Wi-Fi. Opcao "baixar so no Wi-Fi" ligada por padrao
@@ -308,7 +399,7 @@ public class DataDownloadService extends Service {
             Log.w(TAG, "B6: Wi-Fi caiu com a trava ligada — download pausado.");
             updateProgress(DownloadStep.PAUSED, currentProgress.bytesDownloaded,
                     currentProgress.totalBytes, currentProgress.percent, 0, 0,
-                    "Wi-Fi caiu: download pausado para nao gastar os dados do chip. "
+                    "Wi-Fi caiu: download pausado para não gastar os dados do chip. "
                             + "Volte para o Wi-Fi e toque em Continuar.");
             return true;
         }
@@ -407,7 +498,7 @@ public class DataDownloadService extends Service {
             if (VehiclePatcher.needsPatch(this, gameDir)) {
                 updateProgress(DownloadStep.EXTRACTING,
                         currentProgress.totalBytes, currentProgress.totalBytes,
-                        100, 0, 0, "Instalando veiculos brasileiros do Nexus...");
+                        100, 0, 0, "Instalando veículos brasileiros do Nexus...");
             }
             VehiclePatcher.Result result = VehiclePatcher.ensurePatch(this, gameDir);
             Log.i(TAG, "Patch de veiculos apos instalacao/reparo: " + result);
@@ -531,14 +622,14 @@ public class DataDownloadService extends Service {
         }
 
         if (manifest == null || manifest.getData() == null) {
-            dispatchError("Informações dos dados do jogo não disponíveis");
+            dispatchError("Não consegui ler as informações do jogo. Confira sua internet e toque em Tentar de novo.");
             return;
         }
 
         LauncherManifest.DataInfo dataInfo = manifest.getData();
         List<LauncherManifest.DataFile> files = dataInfo.getFiles();
         if (files == null || files.isEmpty()) {
-            dispatchError("Arquivo de download não definido no manifesto");
+            dispatchError("Não consegui ler as informações do jogo. Confira sua internet e toque em Tentar de novo.");
             return;
         }
 
@@ -595,15 +686,10 @@ public class DataDownloadService extends Service {
                 return;
             }
         } else if (extractionFailures >= 2) {
-            // Delete corrupt zip and re-download from scratch once
-            Log.w(TAG_EXTRACT, "Retry attempt 2: Extraction failed twice, deleting cached zip and re-downloading.");
-            for (LauncherManifest.DataFile df : files) {
-                File zipFile = new File(tmpDir, df.getName());
-                if (zipFile.exists()) zipFile.delete();
-                File partFile = new File(tmpDir, df.getName() + ".part");
-                if (partFile.exists()) partFile.delete();
-                deletePartFiles(tmpDir, df.getName());
-            }
+            // Ciclo2: pacote ja passou no SHA-256 antes de extrair; falha de
+            // extracao nao e pacote corrompido. Nao apagar o download: zera o
+            // contador e o fluxo re-extrai o que ja esta no disco.
+            Log.w(TAG_EXTRACT, "Retry attempt 2: keeping downloaded package, re-extracting.");
             extractionFailures = 0;
         }
 
@@ -627,28 +713,40 @@ public class DataDownloadService extends Service {
             totalZipBytes += sz;
         }
 
+        // Ciclo3: conta o ja baixado ANTES da checagem de espaco e
+        // desconta (com teto no zip): o livre ja exclui esses bytes,
+        // cobrar o zip inteiro de novo barrava a retomada.
+        long alreadyDownloadedBytes = 0;
+        for (LauncherManifest.DataFile df : files) {
+            if (df != null && df.getName() != null) {
+                alreadyDownloadedBytes += countExistingBytes(df, tmpDir);
+            }
+        }
+
         // Espaco livre necessario: mesma conta do StorageSpaceChecker
-        // (zip + extractedSize do manifest + 100 MB + 256 MB se .7z).
-        // A tela de download ja avisa antes de comecar (ideia 2); isto
-        // aqui e a rede de seguranca caso o espaco mude no meio do caminho.
-        long neededBytes = StorageSpaceChecker.requiredBytes(dataInfo, files);
+        // (zip + extractedSize do manifest + 100 MB + 256 MB se .7z),
+        // menos o ja baixado. A tela de download ja avisa antes de
+        // comecar (ideia 2); isto aqui e a rede de seguranca caso o
+        // espaco mude no meio do caminho.
+        long neededBytes = StorageSpaceChecker.requiredBytes(dataInfo, files,
+                alreadyDownloadedBytes);
         if (totalZipBytes > 0 && !StorageSpaceChecker.hasEnoughSpace(gameDir, neededBytes)) {
-            dispatchError("Espaço insuficiente no aparelho. Mínimo de " + PersianUtils.formatBytes(neededBytes) + " de espaço necessário.");
+            dispatchError("Espaço insuficiente no aparelho. Libere pelo menos "
+                    + PersianUtils.formatBytes(neededBytes)
+                    + " e tente de novo (o que já baixou foi descontado e continua guardado).");
             return;
         }
 
         overallTotalBytes = totalZipBytes;
 
-        for (LauncherManifest.DataFile df : files) {
-            overallBytesDownloaded.addAndGet(countExistingBytes(df, tmpDir));
-        }
+        overallBytesDownloaded.addAndGet(alreadyDownloadedBytes);
 
         // Mostra o que já existe no disco em vez de zerar a tela: sem isso,
         // cada retomada exibia "0 byte de 0 byte" e parecia que tudo o que
         // já tinha baixado se perdeu, quando as partes estavam intactas.
         updateProgress(DownloadStep.CHECKING_SPACE, overallBytesDownloaded.get(), overallTotalBytes,
                 overallTotalBytes > 0 ? (int) ((overallBytesDownloaded.get() * 100) / overallTotalBytes) : 0,
-                0, 0, "Verificando espaço de armazenamento...");
+                0, 0, "Conferindo o espaço livre no celular...");
 
         for (int i = 0; i < files.size(); i++) {
             if (isCancelled) return;
@@ -678,9 +776,9 @@ public class DataDownloadService extends Service {
                             overallTotalBytes > 0
                                     ? (int) ((overallBytesDownloaded.get() * 100) / overallTotalBytes) : 0,
                             0, 0,
-                            "Baixar so no Wi-Fi esta ligado e voce nao esta no Wi-Fi. "
-                                    + "O download e de 1,7 GB: conecte no Wi-Fi e toque em Continuar, "
-                                    + "ou desligue a opcao em Configuracoes.");
+                            "Baixar só no Wi-Fi está ligado e você não está no Wi-Fi. "
+                                    + "O download é de 1,7 GB: conecte no Wi-Fi e toque em Continuar, "
+                                    + "ou desligue a opção em Configurações.");
                     return;
                 }
                 boolean downloadSuccess = false;
@@ -740,17 +838,21 @@ public class DataDownloadService extends Service {
                 // Verify SHA-256 only if non-empty
                 if (df.getSha256() != null && !df.getSha256().trim().isEmpty()) {
                     updateProgress(DownloadStep.VERIFYING, overallBytesDownloaded.get(), overallTotalBytes,
-                            100, 0, 0, "Verificando a integridade do arquivo...");
+                            100, 0, 0, "Conferindo se o arquivo baixou certo...");
                     if (!verifySha256(partFile, df.getSha256())) {
                         partFile.delete();
-                        dispatchError("O código de verificação do arquivo (SHA256) não confere");
+                        dispatchError("O arquivo baixado veio estragado e foi apagado. Toque em Tentar de novo, de preferência no Wi-Fi.");
                         return;
                     }
                 }
 
-                // Rename .part to final zip
+                // Rename .part to final zip (ciclo2: conferir o rename;
+                // sem conferir, a extracao dizia "pacote sumiu")
                 if (completeFile.exists()) completeFile.delete();
-                partFile.renameTo(completeFile);
+                if (!partFile.renameTo(completeFile)) {
+                    dispatchError("Não consegui guardar o pacote baixado no celular. Confira o espaço livre e toque em Tentar de novo.");
+                    return;
+                }
             }
         }
 
@@ -774,14 +876,14 @@ public class DataDownloadService extends Service {
         }
 
         if (manifest == null || manifest.getData() == null) {
-            dispatchError("Informações dos dados do jogo não disponíveis");
+            dispatchError("Não consegui ler as informações do jogo. Confira sua internet e toque em Tentar de novo.");
             return;
         }
 
         LauncherManifest.DataInfo dataInfo = manifest.getData();
         List<LauncherManifest.DataFile> files = dataInfo.getFiles();
         if (files == null || files.isEmpty()) {
-            dispatchError("Arquivo de download não definido no manifesto");
+            dispatchError("Não consegui ler as informações do jogo. Confira sua internet e toque em Tentar de novo.");
             return;
         }
 
@@ -832,7 +934,7 @@ public class DataDownloadService extends Service {
             if (isCancelled || isPaused) return;
             Log.i(TAG, "Reparo: pacote em cache valido, re-extraindo sem baixar.");
             updateProgress(DownloadStep.VERIFYING, 0, 0, 100, 0, 0,
-                    "Pacote em cache OK. Re-extraindo arquivos...");
+                    "Pacote guardado no celular. Instalando os arquivos de novo...");
             performExtraction(gameDir, tmpDir, files, dataInfo);
             return;
         }
@@ -961,10 +1063,35 @@ public class DataDownloadService extends Service {
         }
     }
 
+    /** Ciclo3: total ja baixado (todos os arquivos do manifest) para a
+     *  conta de espaco das telas descontar. So le tamanhos/.progress
+     *  pequenos, nao le o pacote. Qualquer erro devolve 0 (conta antiga,
+     *  conservadora: nunca libera espaco que nao existe). */
+    public static long existingDownloadBytes(LauncherManifest manifest) {
+        try {
+            if (manifest == null || manifest.getData() == null
+                    || manifest.getData().getFiles() == null
+                    || Config.GAME_PATH == null || Config.GAME_PATH.isEmpty()) {
+                return 0;
+            }
+            File tmpDir = new File(Config.GAME_PATH, ".nexus_tmp");
+            long sum = 0;
+            for (LauncherManifest.DataFile df : manifest.getData().getFiles()) {
+                if (df != null && df.getName() != null) {
+                    sum += countExistingBytes(df, tmpDir);
+                }
+            }
+            return Math.max(0L, sum);
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
     /** Bytes ja baixados: arquivo completo, soma dos .progress do
      *  download direto, soma das partes legadas ou o .part de uma
-     *  conexao so. Arquivo "completo" com tamanho errado conta 0. */
-    private long countExistingBytes(LauncherManifest.DataFile df, File tmpDir) {
+     *  conexao so. Arquivo "completo" com tamanho errado conta 0.
+     *  Ciclo3: static (so usa helpers static) p/ existingDownloadBytes. */
+    private static long countExistingBytes(LauncherManifest.DataFile df, File tmpDir) {
         File completeFile = new File(tmpDir, df.getName());
         if (completeFile.exists()) {
             if (df.getSize() <= 0 || completeFile.length() == df.getSize()) {
@@ -1367,6 +1494,15 @@ public class DataDownloadService extends Service {
                 partFile.delete();
                 existingBytes = 0;
             }
+            // Ciclo seguinte: .part ja completo (app morto antes do
+            // rename) nao pode pedir Range alem do fim do arquivo:
+            // o servidor responde 416, as 3 tentativas falham e o
+            // jogador fica em loop de erro com o pacote inteiro no
+            // disco. Completo = sucesso; o SHA-256 e conferido pelo
+            // pipeline logo depois, antes do rename.
+            if (df.getSize() > 0 && existingBytes == df.getSize()) {
+                return true;
+            }
 
             HttpURLConnection conn = null;
             try {
@@ -1456,7 +1592,7 @@ public class DataDownloadService extends Service {
                     retries++;
                     Log.w(TAG, "Size mismatch for " + df.getName() + ": expected " + df.getSize() + ", got " + partFile.length());
                     if (retries >= 3) {
-                        dispatchError("Erro no tamanho do arquivo baixado (" + df.getName() + ")");
+                        dispatchError("O download não terminou direito. Confira sua internet e toque em Tentar de novo: continua de onde parou.");
                         return false;
                     }
                     Thread.sleep(1000 * retries);
@@ -1468,7 +1604,7 @@ public class DataDownloadService extends Service {
                 Log.e(TAG, "Download error on " + df.getName(), e);
                 retries++;
                 if (retries >= 3) {
-                    dispatchError("Erro de conexão com o servidor: " + e.getMessage());
+                    dispatchError("A conexão caiu durante o download. Confira sua internet e toque em Tentar de novo: continua de onde parou.");
                     return false;
                 }
                 try {
@@ -1484,14 +1620,14 @@ public class DataDownloadService extends Service {
 
     private void performExtraction(File gameDir, File tmpDir, List<LauncherManifest.DataFile> files, LauncherManifest.DataInfo dataInfo) {
         updateProgress(DownloadStep.EXTRACTING, currentProgress.totalBytes, currentProgress.totalBytes,
-                100, 0, 0, "Extraindo e instalando arquivos...");
+                100, 0, 0, "Instalando os arquivos do jogo...");
 
         for (LauncherManifest.DataFile df : files) {
             if (isCancelled || isPaused) return;
 
             File zipFile = new File(tmpDir, df.getName());
             if (!zipFile.exists()) {
-                dispatchError("Arquivo compactado de dados não encontrado: " + df.getName());
+                dispatchError("O pacote baixado sumiu do celular. Toque em Tentar de novo para baixar e instalar.");
                 return;
             }
 
@@ -1512,12 +1648,22 @@ public class DataDownloadService extends Service {
             } catch (Exception e) {
                 extractionFailures++;
                 Log.e(TAG_EXTRACT, "Extraction failed (attempt " + extractionFailures + "): " + e.getMessage(), e);
-                dispatchError("Erro ao extrair os arquivos do jogo: " + e.getMessage());
+                dispatchError("Não deu para instalar os arquivos do jogo. Confira o espaço livre e toque em Tentar de novo: o pacote baixado ficou guardado, não baixa de novo.");
                 return;
             }
         }
 
-        // Only after ALL entries are extracted and verified: delete the zip(s) and .nexus_tmp
+        extractionFailures = 0;
+
+        // Ciclo2: conferir COMPLETE ANTES de apagar o pacote. Se nao
+        // completou, o download fica guardado p/ tentar de novo sem baixar.
+        MainActivity.GameDataStatus finalStatus = MainActivity.evaluateGameDataStatus(this);
+        if (finalStatus != MainActivity.GameDataStatus.COMPLETE) {
+            dispatchError("A instalação não completou, mas o pacote ficou guardado: toque em Tentar de novo que continua sem baixar nada.");
+            return;
+        }
+
+        // COMPLETE confirmado: agora sim apaga zip(s) e .nexus_tmp
         try {
             for (LauncherManifest.DataFile df : files) {
                 File f = new File(tmpDir, df.getName());
@@ -1528,15 +1674,6 @@ public class DataDownloadService extends Service {
             }
             tmpDir.delete();
         } catch (Exception ignored) {}
-
-        extractionFailures = 0;
-
-        // Run evaluateGameDataStatus() (expect COMPLETE; else show error with retry)
-        MainActivity.GameDataStatus finalStatus = MainActivity.evaluateGameDataStatus(this);
-        if (finalStatus != MainActivity.GameDataStatus.COMPLETE) {
-            dispatchError("Algumas pastas principais do jogo não foram encontradas após a extração (status: " + finalStatus + ")");
-            return;
-        }
 
         // V1.15: extracao (re)instalou o gta3.img original; aplica o
         // patch de veiculos brasileiros antes de dizer que concluiu.
@@ -1926,8 +2063,9 @@ public class DataDownloadService extends Service {
 
         Log.i(TAG_EXTRACT, "Extração do .7z concluída: " + obbFiles.size() + " OBB(s), " + totalBytesExtracted + " bytes");
 
-        // Libera o espaço do .7z antes da etapa 2 (ver javadoc acima)
-        if (sevenZFile.exists()) sevenZFile.delete();
+        // Ciclo2: NAO apagar o .7z aqui. Pausar/errar na etapa 2 nao pode
+        // custar baixar 1,7 GB de novo; o pacote so sai apos status COMPLETE
+        // em performExtraction.
 
         if (obbFiles.isEmpty()) {
             throw new IOException("Nenhum arquivo .obb encontrado dentro do pacote .7z");
@@ -1993,6 +2131,11 @@ public class DataDownloadService extends Service {
 
     private void updateProgress(DownloadStep step, long downloaded, long total, int percent,
                                 double speed, long eta, String text) {
+        // Ciclo seguinte: teto central 0-100 (retomada com bytes ja
+        // contados podia passar de 100 na tela, ex.: .part maior que
+        // o total do manifest).
+        if (percent < 0) percent = 0;
+        if (percent > 100) percent = 100;
         synchronized (lock) {
             currentProgress.step = step;
             currentProgress.bytesDownloaded = downloaded;
@@ -2021,7 +2164,11 @@ public class DataDownloadService extends Service {
             currentProgress.statusText = errorMessage;
         }
 
-        updateNotification("Erro: " + errorMessage, 0);
+        // Ciclo2: notificacao de erro nao fica ongoing (indispensavel)
+        if (notificationManager != null) {
+            notificationManager.notify(NOTIFICATION_ID,
+                    buildNotification("Erro: " + errorMessage, 0, false));
+        }
 
         mainHandler.post(() -> {
             synchronized (lock) {
@@ -2080,6 +2227,10 @@ public class DataDownloadService extends Service {
     }
 
     private Notification buildNotification(String text, int progress) {
+        return buildNotification(text, progress, true);
+    }
+
+    private Notification buildNotification(String text, int progress, boolean ongoing) {
         Intent intent = new Intent(this, DataDownloadActivity.class);
         PendingIntent pi = PendingIntent.getActivity(this, 0, intent,
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0);
@@ -2088,8 +2239,9 @@ public class DataDownloadService extends Service {
                 .setContentTitle("Baixando dados do jogo Nexus")
                 .setContentText(text)
                 .setSmallIcon(R.drawable.ic_baseline_notifications_24)
-                .setProgress(100, progress, progress == 0)
-                .setOngoing(true)
+                .setProgress(100, Math.max(0, Math.min(100, progress)), progress == 0)
+                .setOngoing(ongoing)
+                .setAutoCancel(!ongoing)
                 .setContentIntent(pi)
                 .build();
     }
