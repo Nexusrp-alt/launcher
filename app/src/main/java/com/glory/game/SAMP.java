@@ -381,6 +381,25 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
         copyAssetDir("Text", new File(baseDir, "Text"));
         copyUpperGxt(baseDir);
         copyAssetDir("data", new File(baseDir, "data"));
+        // v1.28: os .cfg de toque PADRAO voltam ao original do GTA
+        // (joystick/botoes iguais aos outros launchers). Versoes
+        // antigas copiaram o layout Nexus p/ a pasta do jogo e o
+        // copyAssetDir nunca sobrescrevia (so copia se faltar), entao
+        // o layout velho ficava para sempre -- inclusive o PED_MOVE
+        // menor/deslocado. Sobrescreve so os arquivos de PADRAO;
+        // TouchDefaultPhoneWidescreen2.cfg e o layout personalizado
+        // do jogador e NAO e tocado.
+        String[] touchDefaults = {
+                "TouchDefaultPhone3x2.cfg",
+                "TouchDefaultPhoneWidescreen.cfg",
+                "TouchDefaultTablet4x3.cfg",
+                "TouchDefaultTabletWidescreen.cfg",
+                "360Default1280x720.cfg",
+                "360Default960x720.cfg"
+        };
+        for (String cfg : touchDefaults) {
+            copyAssetFileOverwrite("data/" + cfg, new File(new File(baseDir, "data"), cfg));
+        }
         copyAssetDir("Fonts", new File(baseDir, "Fonts"));
         copyAssetDir("Textures/fonts", new File(baseDir, "Textures/fonts"));
         copyAssetDir("xml", new File(baseDir, "xml"));
@@ -512,11 +531,22 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
             } catch (IOException ignored) {
             }
         }
-        if (dest.exists()) {
-            copyLog.append(dest.getName()).append(": apagado para sobrescrever com o asset\n");
-            dest.delete();
+        // v1.28 ciclo2: copia p/ temporario e so troca no fim. Antes
+        // apagava o destino primeiro: falha no meio (disco cheio)
+        // deixava o jogo sem o .cfg/script que estava bom.
+        File tmpDest = new File(dest.getParentFile(), dest.getName() + ".nexus_tmp");
+        if (tmpDest.exists()) tmpDest.delete();
+        copyAssetFile(assetPath, tmpDest);
+        if (!tmpDest.exists() || tmpDest.length() == 0) {
+            copyLog.append(dest.getName()).append(": copia falhou, destino mantido\n");
+            if (tmpDest.exists()) tmpDest.delete();
+            return;
         }
-        copyAssetFile(assetPath, dest);
+        if (dest.exists()) dest.delete();
+        if (!tmpDest.renameTo(dest)) {
+            copyLog.append(dest.getName()).append(": rename falhou\n");
+            tmpDest.delete();
+        }
     }
 
     // Como copyDiskFile, mas só copia se o arquivo de origem for pequeno
@@ -557,6 +587,8 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
     }
 
     private void copyDiskFile(File src, File dest) {
+        // Ciclo2: destino vazio e resto de copia morta, nao arquivo bom.
+        if (dest.exists() && dest.length() == 0) dest.delete();
         if (dest.exists()) {
             copyLog.append(src.getName()).append(" -> SAMP: ja existia\n");
             return;
@@ -665,6 +697,7 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
     }
 
     private void copyAssetFile(String assetPath, File dest) {
+        if (dest.exists() && dest.length() == 0) dest.delete();
         if (dest.exists()) {
             copyLog.append(assetPath).append(": ja existia\n");
             return;
@@ -792,7 +825,8 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
         // está configurada), então o jogo era bloqueado SEMPRE. Só bloqueia
         // quando a assinatura NÃO é válida.
         if (!SignatureChecker.isSignatureValid(this, getPackageName())) {
-            Toast.makeText(this, "Use original launcher! No remake", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Abra o jogo pelo Nexus original", Toast.LENGTH_LONG).show();
+            finish(); // ciclo2: sem finish ficava tela preta presa
             return;
         }
 
@@ -829,7 +863,7 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
             // como funcionar: avisa e sai, com o erro registrado.
             Log.e(TAG, "initializeSAMP falhou: " + t);
             Toast.makeText(this,
-                    "Não foi possível iniciar o jogo. Veja o arquivo logs.txt.",
+                    "Não foi possível iniciar o jogo. Feche e abra o Nexus de novo.",
                     Toast.LENGTH_LONG).show();
             finish();
             return;

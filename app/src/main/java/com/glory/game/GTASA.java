@@ -96,7 +96,7 @@ public class GTASA extends WarMedia {
         // quando a assinatura NÃO é válida.
         if(!SignatureChecker.isSignatureValid(this, getPackageName()))
         {
-            Toast.makeText(this, "Use original launcher! No remake", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Abra o jogo pelo Nexus original", Toast.LENGTH_LONG).show();
             return;
         }
 
