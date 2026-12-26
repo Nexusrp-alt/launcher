@@ -75,21 +75,11 @@ public class App extends MultiDexApplication
 	}
 
 	private void initLogger () {
-		try {
-			File appDir = new File(Config.APP_PATH);
-			if (!appDir.exists()) {
-				appDir.mkdirs();
-			}
-			File logcat = new File(Config.APP_PATH + "/logcat.txt");
-			if (logcat.exists()) {
-				logcat.delete();
-			}
-			logcat.createNewFile();
-			Runtime runtime = Runtime.getRuntime();
-			runtime.exec("logcat -f " + logcat.getAbsolutePath());
-		} catch (Exception e) {
-			Utils.writeLog(getInstance(), 'e', "InitLogger error: "+e.getMessage());
-		}
+		// v1.28: sem logcat continuo. Antes disparava "logcat -f" na
+		// abertura e gravava log sem parar na pasta publica
+		// (NexusMobile/logcat.txt): gasto de bateria/disco e log do
+		// aparelho exposto. Diagnostico continua nos arquivos proprios
+		// do Nexus (copy_log.txt etc.), gerados so quando precisa.
 		try {
 			((ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE)).setNetworkPreference(ConnectivityManager.DEFAULT_NETWORK_PREFERENCE);
 		}
@@ -117,17 +107,19 @@ public class App extends MultiDexApplication
 			activity.getExternalFilesDir((String) null).getAbsolutePath();
 			return true;
 		} catch (Exception unused) {
-			Toasty.error(activity, "Ð½ÐµÑ‚ Ð´Ð¾ÑÑ‚ÑƒÐ¿Ð° Ðº Ñ…Ñ€Ð°Ð½Ð¸Ð»Ð¸Ñ‰Ñƒ!", Toasty.LENGTH_LONG);
+			Toasty.error(activity, "Sem acesso aos arquivos do celular!", Toasty.LENGTH_LONG).show();
 			return false;
 		}
 	}
 
 	public static boolean isAppInstalledFromMarket(String marketNamePacket) {
-		if(getInstance().getPackageManager().
-				getInstallerPackageName(getInstance().getPackageName()).equals(marketNamePacket)) {
-			return true;
+		try {
+			String installer = getInstance().getPackageManager()
+					.getInstallerPackageName(getInstance().getPackageName());
+			return installer != null && installer.equals(marketNamePacket);
+		} catch (Exception e) {
+			return false;
 		}
-		return false;
 	}
 
 	// Yandex Metrika metodi OLIB TASHLANDI

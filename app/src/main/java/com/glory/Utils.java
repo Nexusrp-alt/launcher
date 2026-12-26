@@ -51,7 +51,12 @@ public class Utils extends AppCompatActivity {
             Activity activity,
             int serverId
     ) {
-        if (!Utils.isGameInstalled()) return;
+        if (!Utils.isGameInstalled()) {
+            // Ciclo3: nunca retorno mudo no JOGAR.
+            showMessage("Dados do jogo não encontrados no celular. "
+                    + "Baixe os dados na tela inicial e tente de novo.", context);
+            return;
+        }
 
         File gameFiles = new File(Config.GAME_PATH + "data/ver.ini");
         int TARGET_GAMEFILES_VERSION = 0;
@@ -76,43 +81,88 @@ public class Utils extends AppCompatActivity {
         }
 
         File settings = new File(Config.GAME_PATH + "SAMP/settings.ini");
-        if (!settings.exists()) {
+        if (!settings.exists() || settings.length() == 0) {
             prepareSampDir(Config.GAME_PATH);
         }
-        if (settings.exists()) {
+        if (!settings.exists() || settings.length() == 0) {
+            showMessage("Não deu para criar o arquivo de configurações. "
+                    + "Confira a permissão de acesso a todos os arquivos "
+                    + "e o espaço livre, e toque em JOGAR de novo.", context);
+            return;
+        }
+        // Ciclo3: settings.ini corrompido nao e mais JOGAR mudo. Se o
+        // Wini nao conseguir ler, guarda o arquivo antigo como
+        // settings.ini.corrompido-<timestamp> (nao apaga: pode ter a
+        // senha do jogador — nao compartilhar), recria os padroes com
+        // prepareSampDir (nick das Preferences + buttonscale/opacity
+        // salvos, sem mudar valores de botao) e avisa em PT. So uma
+        // tentativa de recriar; se falhar, avisa e para.
+        Wini w = null;
+        for (int attempt = 0; attempt < 2 && w == null; attempt++) {
             try {
-                Wini w = new Wini(settings);
-                w.put("client", "server", serverId);
-                // Nexus RP: grava também o host e a porta do servidor escolhido
-                try {
-                    for (com.glory.launcher.network.Server s : App.getInstance().getServerList()) {
-                        if (s.getID() != null && s.getID() == serverId) {
-                            w.put("client", "host", s.getIP());
-                            w.put("client", "port", String.valueOf(s.getPort()));
-                            break;
-                        }
-                    }
-                } catch (Exception ignored) {}
-                String nick = com.glory.launcher.util.NicknameHelper.getNickname(context);
-                if (nick != null && !nick.isEmpty()) {
-                    w.put("client", "name", nick);
-                }
-                w.store();
-
-                if (activity instanceof com.glory.launcher.activities.ChooseServerActivity) {
-                    Intent gameIntent = new Intent(context, com.glory.game.SAMP.class);
-                    context.startActivity(gameIntent);
-                    activity.finish();
-                } else {
-                    context.startActivity(
-                            new Intent(context, com.glory.launcher.activities.ChooseServerActivity.class)
-                    );
-                    activity.finish();
-                }
-
-            } catch (IOException e) {
-                Utils.writeLog(context, 'e', e.getMessage());
+                w = new Wini(settings);
+            } catch (IOException | RuntimeException e) {
+                Utils.writeLog(context, 'e', String.valueOf(e.getMessage()));
+                if (attempt == 1) break;
+                File backup = new File(settings.getParentFile(),
+                        "settings.ini.corrompido-" + System.currentTimeMillis());
+                if (!settings.renameTo(backup)) break;
+                prepareSampDir(Config.GAME_PATH);
+                if (!settings.exists() || settings.length() == 0) break;
+                showMessage("O arquivo de configurações estava corrompido "
+                        + "e foi recriado no padrão. Confira seu nome de usuário.", context);
             }
+        }
+        if (w == null) {
+            showMessage("Não deu para ler nem recriar o arquivo de configurações. "
+                    + "Confira a permissão de acesso a todos os arquivos "
+                    + "e o espaço livre, e toque em JOGAR de novo.", context);
+            return;
+        }
+        try {
+            w.put("client", "server", serverId);
+            // Nexus RP: grava também o host e a porta do servidor escolhido
+            // Ciclo4: se o servidor nao for achado na lista, grava o
+            // Nexus oficial em vez de deixar host/porta velhos no ini
+            // (conectaria no servidor errado sem avisar).
+            String host = com.glory.launcher.network.Links.SERVER_IP;
+            int port = com.glory.launcher.network.Links.SERVER_PORT;
+            try {
+                for (com.glory.launcher.network.Server s : App.getInstance().getServerList()) {
+                    if (s.getID() != null && s.getID() == serverId
+                            && s.getIP() != null && !s.getIP().isEmpty()) {
+                        host = s.getIP();
+                        port = s.getPort();
+                        break;
+                    }
+                }
+            } catch (Exception ignored) {}
+            w.put("client", "host", host);
+            w.put("client", "port", String.valueOf(port));
+            String nick = com.glory.launcher.util.NicknameHelper.getNickname(context);
+            if (nick != null && !nick.isEmpty()) {
+                w.put("client", "name", nick);
+            }
+            w.store();
+
+            if (activity instanceof com.glory.launcher.activities.ChooseServerActivity) {
+                Intent gameIntent = new Intent(context, com.glory.game.SAMP.class);
+                context.startActivity(gameIntent);
+                activity.finish();
+            } else {
+                context.startActivity(
+                        new Intent(context, com.glory.launcher.activities.ChooseServerActivity.class)
+                );
+                activity.finish();
+            }
+
+        } catch (IOException | RuntimeException e) {
+            // Falha ao GRAVAR (permissao/disco): nao renomeia ini bom,
+            // so avisa em PT em vez de JOGAR mudo.
+            Utils.writeLog(context, 'e', String.valueOf(e.getMessage()));
+            showMessage("Não deu para gravar as configurações. "
+                    + "Confira a permissão de acesso a todos os arquivos "
+                    + "e o espaço livre, e toque em JOGAR de novo.", context);
         }
     }
 
@@ -123,45 +173,17 @@ public class Utils extends AppCompatActivity {
     public static Integer setInstallType(int type) { return typeInstall = type; }
 
     public static void writeLog(Activity activity, char type, String message) {
-        File logFile = new File(activity.getExternalFilesDir((String) null).getPath() + "/logs.txt");
-        try {
-            Date dateNow = new Date();
-            SimpleDateFormat formatForDateNow = new SimpleDateFormat("dd.MM.yyyy hh:mm:ss", Locale.ENGLISH);
-            if (logFile.exists()) {
-                Writer output = new BufferedWriter(new FileWriter(logFile, true));
-                if (type == 'e') {
-                    Log.e("LOG", message);
-                    output.write("\nERROR: ");
-                } else if (type == 'i') {
-                    Log.i("LOG", message);
-                    output.write("\nINFO: ");
-                } else if (type == 'w') {
-                    Log.w("LOG", message);
-                    output.write("\nWARNING: ");
-                }
-                output.write(formatForDateNow.format(dateNow) + " - " + message);
-                output.flush();
-                output.close();
-            } else if (logFile.createNewFile()) {
-                Writer output2 = new BufferedWriter(new FileWriter(logFile, false));
-                if (type == 'e') {
-                    output2.write("ERROR: ");
-                } else if (type == 'i') {
-                    output2.write("INFO: ");
-                } else if (type == 'w') {
-                    output2.write("WARNING: ");
-                }
-                output2.write(formatForDateNow.format(dateNow) + " - " + message);
-                output2.flush();
-                output2.close();
-            }
-        } catch (IOException e) {
-            Log.e("LOG", e.toString());
-        }
+        // Ciclo4: delega p/ o overload Context, que protege contra
+        // getExternalFilesDir null (NPE fora do try fechava o app).
+        if (activity != null) writeLog((Context) activity, type, message);
     }
     public static void writeLog(Context context, char type, String message) {
-        File logFile = new File(context.getExternalFilesDir((String) null).getPath() + "/logs.txt");
+        if (context == null) return;
+        if (message == null) message = "";
         try {
+            java.io.File extDir = context.getExternalFilesDir((String) null);
+            if (extDir == null) return;
+            File logFile = new File(extDir.getPath() + "/logs.txt");
             Date dateNow = new Date();
             SimpleDateFormat formatForDateNow = new SimpleDateFormat("dd.MM.yyyy hh:mm:ss", Locale.ENGLISH);
             if (logFile.exists()) {
@@ -189,7 +211,7 @@ public class Utils extends AppCompatActivity {
                 output2.flush();
                 output2.close();
             }
-        } catch (IOException e) {
+        } catch (Exception e) {
             Log.e("LOG", e.toString());
         }
     }
@@ -320,6 +342,14 @@ public class Utils extends AppCompatActivity {
                 try {
                     nick = com.glory.launcher.Preferences.getString(com.glory.App.getInstance(), com.glory.launcher.Preferences.NICKNAME, "Player");
                 } catch (Exception ignored) {}
+                // Ciclo4: nick gravado cru no ini; quebra de linha/=/[]
+                // corromperia o arquivo (ou injetaria host). Invalido
+                // nasce "Player" e o JOGAR pede o nome certo.
+                if (nick == null || !nick.trim().matches("[A-Za-z0-9]+(_[A-Za-z0-9]+)+")) {
+                    nick = "Player";
+                } else {
+                    nick = nick.trim();
+                }
 
                 // v1.21: ini novo ja nasce com o ajuste de botoes salvo
                 // nas configuracoes (se o jogador mexeu antes de baixar
