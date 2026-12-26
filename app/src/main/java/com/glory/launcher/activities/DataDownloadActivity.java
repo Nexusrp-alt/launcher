@@ -131,7 +131,57 @@ public class DataDownloadActivity extends AppCompatActivity implements DataDownl
         }
         downloadFlowStarted = true;
         LauncherManifest manifest = ManifestManager.getInstance().getManifest(this);
+        if (manifest == null || manifest.getData() == null
+                || manifest.getData().getFiles() == null
+                || manifest.getData().getFiles().isEmpty()) {
+            // Ciclo4: primeira instalacao sem cache (abriu rapido demais
+            // ou a busca da tela inicial falhou) so lia o cache vazio e
+            // o Tentar de novo repetia o mesmo erro para sempre. Busca
+            // agora; erro vira aviso PT com Tentar de novo de verdade.
+            tvStatusMessage.setText("Lendo as informações do jogo...");
+            ManifestManager.getInstance().fetchManifest(this,
+                    new ManifestManager.ManifestCallback() {
+                        @Override
+                        public void onSuccess(LauncherManifest fetched) {
+                            if (isFinishing() || isDestroyed()) return;
+                            startDownloadIfEnoughSpace(fetched);
+                        }
+                        @Override
+                        public void onError(Exception exception,
+                                            LauncherManifest fallback) {
+                            if (isFinishing() || isDestroyed()) return;
+                            if (fallback != null && fallback.getData() != null
+                                    && fallback.getData().getFiles() != null
+                                    && !fallback.getData().getFiles().isEmpty()) {
+                                startDownloadIfEnoughSpace(fallback);
+                                return;
+                            }
+                            downloadFlowStarted = false;
+                            tvStatusMessage.setText("Não consegui ler as informações do jogo. "
+                                    + "Confira sua internet e toque em Tentar de novo.");
+                            tvStatusMessage.setTextColor(0xFFEF4444);
+                            layoutActions.setVisibility(View.GONE);
+                            btnRetry.setVisibility(View.VISIBLE);
+                            btnFinish.setVisibility(View.GONE);
+                        }
+                    });
+            return;
+        }
         startDownloadIfEnoughSpace(manifest);
+    }
+
+    /** Ciclo4: Android 13+ so mostra a notificacao do download se a
+     *  permissao for pedida (nunca era). Pede sem travar: negou, o
+     *  download roda igual, so sem notificacao. */
+    private void requestNotificationPermissionIfNeeded() {
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 33
+                    && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                            != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(
+                        new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 4101);
+            }
+        } catch (Exception ignored) {}
     }
 
     // Ideia 2: avisa ANTES de baixar. Sem espaco livre suficiente, mostra
@@ -141,7 +191,9 @@ public class DataDownloadActivity extends AppCompatActivity implements DataDownl
     // manifest nao trouxer tamanho, deixa o servico decidir (ele checa
     // de novo antes de baixar).
     private boolean startDownloadIfEnoughSpace(LauncherManifest manifest) {
-        long neededBytes = StorageSpaceChecker.requiredBytes(manifest);
+        // Ciclo3: desconta o ja baixado (livre ja exclui esses bytes).
+        long neededBytes = StorageSpaceChecker.requiredBytes(manifest,
+                DataDownloadService.existingDownloadBytes(manifest));
         if (neededBytes <= 0) {
             confirmDownload(manifest);
             return true;
@@ -154,7 +206,8 @@ public class DataDownloadActivity extends AppCompatActivity implements DataDownl
         new AlertDialog.Builder(this)
                 .setTitle("Sem espaço livre suficiente")
                 .setMessage("Para baixar e instalar os dados do jogo precisa de "
-                        + PersianUtils.formatBytes(neededBytes) + " livres, mas o celular só tem "
+                        + PersianUtils.formatBytes(neededBytes) + " livres a mais "
+                        + "(o que já baixou foi descontado), mas o celular só tem "
                         + PersianUtils.formatBytes(freeBytes) + " livres.\n\n"
                         + "Libere espaço (apague fotos, vídeos ou aplicativos que não usa) "
                         + "e tente de novo. O download não foi iniciado.")
@@ -182,27 +235,29 @@ public class DataDownloadActivity extends AppCompatActivity implements DataDownl
         if (wifiOnly && !onWifi) {
             new AlertDialog.Builder(this)
                     .setTitle("Conecte no Wi-Fi para baixar")
-                    .setMessage("Os dados do jogo tem " + sizeText + ". A opcao "
-                            + "\"Baixar so no Wi-Fi\" esta ligada (Configuracoes) e voce "
-                            + "nao esta no Wi-Fi agora.\n\nConecte no Wi-Fi e tente de novo "
-                            + "para nao gastar os dados do chip.")
+                    .setMessage("Os dados do jogo têm " + sizeText + ". A opção "
+                            + "\"Baixar só no Wi-Fi\" está ligada (Configurações) e você "
+                            + "não está no Wi-Fi agora.\n\nConecte no Wi-Fi e tente de novo "
+                            + "para não gastar os dados do chip.")
                     .setCancelable(false)
                     .setPositiveButton("Voltar", (dialog, which) -> finish())
                     .show();
             return;
         }
         String wifiText = onWifi
-                ? "Voce esta no Wi-Fi. Se o Wi-Fi cair, o download pausa sozinho."
-                : "Atencao: voce NAO esta no Wi-Fi. Baixar " + sizeText
+                ? "Você está no Wi-Fi. Se o Wi-Fi cair, o download pausa sozinho."
+                : "Atenção: você NÃO está no Wi-Fi. Baixar " + sizeText
                         + " nos dados do chip pode acabar com seu plano.";
         new AlertDialog.Builder(this)
                 .setTitle("Baixar dados do jogo (" + sizeText + ")")
                 .setMessage(wifiText + "\n\nDepois de baixar, o jogo ocupa cerca de "
                         + "2,6 GB no celular. Se pausar, continua de onde parou.")
                 .setCancelable(false)
-                .setPositiveButton("Baixar agora",
-                        (dialog, which) -> DataDownloadService.start(this, manifest))
-                .setNegativeButton("Agora nao", (dialog, which) -> finish())
+                .setPositiveButton("Baixar agora", (dialog, which) -> {
+                    requestNotificationPermissionIfNeeded();
+                    DataDownloadService.start(this, manifest);
+                })
+                .setNegativeButton("Agora não", (dialog, which) -> finish())
                 .show();
     }
 

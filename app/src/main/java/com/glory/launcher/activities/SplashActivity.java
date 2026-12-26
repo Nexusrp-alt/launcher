@@ -24,12 +24,16 @@ public class SplashActivity extends AppCompatActivity implements EasyPermissions
     // permissions
     private static final int MAIN_PERMISSIONS_REQUEST_CODE = 300;
     private Handler handler;
+    // Ciclo4: Android 8-10 (minSdk 26, abaixo do R) nao conhece
+    // MANAGE_EXTERNAL_STORAGE como permissao de runtime: pedir ela aqui
+    // fazia a concessao nunca completar e a splash ficar parada, com
+    // texto quebrado e sem saida ao negar. Pre-R so armazenamento;
+    // microfone nao e requisito para abrir/jogar (voz e no Discord).
     String[] main_permissions = {
             Manifest.permission.WRITE_EXTERNAL_STORAGE,
-            Manifest.permission.READ_EXTERNAL_STORAGE,
-            Manifest.permission.MANAGE_EXTERNAL_STORAGE,
-            Manifest.permission.RECORD_AUDIO
+            Manifest.permission.READ_EXTERNAL_STORAGE
     };
+    private boolean initialized = false;
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -40,10 +44,7 @@ public class SplashActivity extends AppCompatActivity implements EasyPermissions
                 Utils.writeLog(this, 'i', "app sucessfully started!");
                 Init();
             } else {
-                Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
-                Uri uri = Uri.fromParts("package", getPackageName(), null);
-                intent.setData(uri);
-                startActivityForResult(intent, MAIN_PERMISSIONS_REQUEST_CODE);
+                openAllFilesAccessSettings();
             }
         } else {
             if (EasyPermissions.hasPermissions(this, main_permissions)) {
@@ -52,7 +53,7 @@ public class SplashActivity extends AppCompatActivity implements EasyPermissions
             } else {
                 Utils.writeLog(this, 'i', "app not have full permissions!!!");
                 EasyPermissions.requestPermissions(this,
-                        "Ð¿Ñ€Ð¸Ð»Ð¾Ð¶ÐµÐ½Ð¸ÑŽ Ñ‚Ñ€ÐµÐ±ÑƒÐµÑ‚ÑÑ Ñ€Ð°Ð·Ñ€ÐµÑˆÐµÐ½Ð¸Ðµ Ð½Ð° Ð·Ð°Ð¿Ð¸ÑÑŒ Ð² Ð¿Ð°Ð¼ÑÑ‚ÑŒ",
+                        "O Nexus precisa da permissão de acesso aos arquivos para guardar os dados do jogo no celular.",
                         MAIN_PERMISSIONS_REQUEST_CODE, main_permissions);
             }
         }
@@ -70,16 +71,41 @@ public class SplashActivity extends AppCompatActivity implements EasyPermissions
                         + "todos os arquivos\" para o Nexus e volte.")
                 .setCancelable(false)
                 .setPositiveButton("Tentar de novo", (dialog, which) -> {
-                    Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
-                    intent.setData(Uri.fromParts("package", getPackageName(), null));
-                    startActivityForResult(intent, MAIN_PERMISSIONS_REQUEST_CODE);
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        openAllFilesAccessSettings();
+                    } else {
+                        EasyPermissions.requestPermissions(this,
+                                "O Nexus precisa da permissão de acesso aos arquivos para guardar os dados do jogo no celular.",
+                                MAIN_PERMISSIONS_REQUEST_CODE, main_permissions);
+                    }
                 })
                 .setNegativeButton("Fechar", (dialog, which) -> finish())
                 .show();
     }
 
+    /** Alguns aparelhos nao tem a tela de acesso a todos os arquivos:
+     *  sem try/catch a primeira abertura fechava. Cai para a tela de
+     *  informacoes do app, onde a permissao tambem pode ser ativada. */
+    private void openAllFilesAccessSettings() {
+        try {
+            Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
+            intent.setData(Uri.fromParts("package", getPackageName(), null));
+            startActivityForResult(intent, MAIN_PERMISSIONS_REQUEST_CODE);
+        } catch (Exception e) {
+            try {
+                Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                intent.setData(Uri.fromParts("package", getPackageName(), null));
+                startActivityForResult(intent, MAIN_PERMISSIONS_REQUEST_CODE);
+            } catch (Exception ignored) {
+                showPermissionNeededDialog();
+            }
+        }
+    }
+
     private void Init()
     {
+        if (initialized) return;
+        initialized = true;
         FileDownloader.setup(this);
         // B4/B8: sem loadAPI/backend morto e sem FIRST_START (gravada e
         // nunca lida; o guia usa GUIDE_SEEN). Noticias vem do changelog
@@ -126,9 +152,9 @@ public class SplashActivity extends AppCompatActivity implements EasyPermissions
         }
     }
     public void onPermissionsDenied(int requestCode, List<String> list) {
-        if(requestCode == MAIN_PERMISSIONS_REQUEST_CODE) {
-            Utils.writeLog(SplashActivity.this, 'i', "Ð¾ÑˆÐ¸Ð±ÐºÐ° Ð²Ñ‹Ð´Ð°Ñ‡Ð¸ Ñ€Ð°Ð·Ñ€ÐµÑˆÐµÐ½Ð¸Ð¹");
-            //finish();
+        if (requestCode == MAIN_PERMISSIONS_REQUEST_CODE && !initialized) {
+            // Ciclo4: negar nao pode deixar a splash parada sem saida.
+            showPermissionNeededDialog();
         }
     }
 }

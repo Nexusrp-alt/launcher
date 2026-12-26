@@ -256,13 +256,13 @@ public class LoadGameActivity extends AppCompatActivity {
                 }
 
                 if (!downloadCacheZip()) {
-                    errorMessage = "Download failed";
+                    errorMessage = "O download não deu certo. Confira sua internet e tente de novo.";
                     return false;
                 }
 
                 publishProgress(70, totalBytes, totalBytes);
                 if (!extractZip(CACHE_ZIP_PATH, EXTRACT_DIR)) {
-                    errorMessage = "Extraction failed";
+                    errorMessage = "Não deu para instalar os arquivos. Confira o espaço livre e tente de novo.";
                     return false;
                 }
 
@@ -271,7 +271,7 @@ public class LoadGameActivity extends AppCompatActivity {
 
                 publishProgress(98, totalBytes, totalBytes);
                 if (!createVersionFile()) {
-                    errorMessage = "Version file creation failed";
+                    errorMessage = "Não deu para terminar a instalação. Tente de novo.";
                     return false;
                 }
 

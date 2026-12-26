@@ -306,7 +306,7 @@ public class MainActivity extends AppCompatActivity {
                 + BuildConfig.VERSION_NAME + "/nexus-" + BuildConfig.VERSION_NAME + ".apk";
         String message = "Vem jogar Nexus RP comigo! É GTA San Andreas online, "
                 + "roleplay brasileiro no celular.\n\n"
-                + "1) Baixa o launcher Nexus v" + BuildConfig.VERSION_NAME + ":\n"
+                + "1) Baixa o Nexus v" + BuildConfig.VERSION_NAME + ":\n"
                 + launcherUrl + "\n"
                 + "2) Abre Arquivos > Downloads, toca no APK e toca em Instalar "
                 + "(não precisa desinstalar nada).\n"
@@ -591,7 +591,7 @@ public class MainActivity extends AppCompatActivity {
             case INCOMPLETE:
                 ivStatusIcon.setImageResource(R.drawable.ic_data_incomplete);
                 if (isInterrupted) {
-                    tvStatusDesc.setText("Instalação incompleta - continuar download");
+                    tvStatusDesc.setText("Instalação incompleta — continuar de onde parou");
                     btnDownloadData.setText("Continuar instalação");
                     btnDownloadData.setVisibility(View.VISIBLE);
                 } else {
@@ -648,7 +648,7 @@ public class MainActivity extends AppCompatActivity {
                 statusColor = 0xFF10B981;
                 playersText = players + (players == 1 ? " jogador" : " jogadores")
                         + " de " + maxPlayers
-                        + (pingMs >= 0 ? " • ping " + pingMs + " ms" : "")
+                        + (pingMs >= 0 ? " • resposta " + pingMs + " ms" : "")
                         + " • " + Links.SERVER_IP + ":" + Links.SERVER_PORT;
             } catch (Throwable t) {
                 statusText = "● Servidor sem resposta agora";
@@ -681,7 +681,7 @@ public class MainActivity extends AppCompatActivity {
                 .setTitle("Seus dados continuam no celular")
                 .setMessage("O Nexus perdeu a permissão de acesso a todos os arquivos "
                         + "(isso acontece ao desinstalar e instalar de novo). Sem ela, o "
-                        + "launcher não enxerga os dados do jogo que já estão no celular "
+                        + "Nexus não enxerga os dados do jogo que já estão no celular "
                         + "e parece que sumiram — mas não sumiram e NÃO precisa baixar de novo.\n\n"
                         + "Toque em Abrir configurações, ative \"Permitir acesso a todos "
                         + "os arquivos\" para o Nexus e volte: ele encontra os dados sozinho.")

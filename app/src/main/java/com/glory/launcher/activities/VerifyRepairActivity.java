@@ -50,6 +50,9 @@ public class VerifyRepairActivity extends AppCompatActivity {
 
     private GameDataVerifier.Result lastResult;
     private volatile boolean isVerifying = false;
+    // Ciclo4: sem cache, busca as informacoes uma vez em vez de o
+    // Verificar de novo repetir o mesmo erro para sempre.
+    private boolean manifestFetchTried = false;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -93,12 +96,30 @@ public class VerifyRepairActivity extends AppCompatActivity {
                 result.manifestError = true;
                 result.summary = "Permissão de acesso a todos os arquivos desligada. "
                         + "Seus dados continuam no celular, só estão invisíveis para o "
-                        + "launcher. Ative a permissão para o Nexus nas configurações "
+                        + "Nexus. Ative a permissão para o Nexus nas configurações "
                         + "do Android e toque em Verificar de novo. Não baixe de novo.";
                 runOnUiThread(() -> showResult(result));
                 return;
             }
             LauncherManifest manifest = ManifestManager.getInstance().getManifest(this);
+            if ((manifest == null || manifest.getData() == null) && !manifestFetchTried) {
+                manifestFetchTried = true;
+                ManifestManager.getInstance().fetchManifest(this,
+                        new ManifestManager.ManifestCallback() {
+                            @Override
+                            public void onSuccess(LauncherManifest fetched) {
+                                isVerifying = false;
+                                if (!isFinishing() && !isDestroyed()) runVerification();
+                            }
+                            @Override
+                            public void onError(Exception exception,
+                                                LauncherManifest fallback) {
+                                isVerifying = false;
+                                if (!isFinishing() && !isDestroyed()) runVerification();
+                            }
+                        });
+                return;
+            }
             GameDataVerifier.Result result =
                     GameDataVerifier.verify(new File(Config.GAME_PATH), manifest);
             runOnUiThread(() -> showResult(result));
@@ -112,15 +133,15 @@ public class VerifyRepairActivity extends AppCompatActivity {
         btnVerifyAgain.setVisibility(View.VISIBLE);
 
         if (result == null || result.manifestError) {
-            tvVerifyStatus.setText("Nao foi possivel verificar");
+            tvVerifyStatus.setText("Não foi possível verificar");
             tvVerifyResult.setText(result != null ? result.summary
-                    : "Nao foi possivel ler as informacoes do jogo. Verifique a internet e tente de novo.");
+                    : "Não foi possível ler as informações do jogo. Confira sua internet e toque em Verificar de novo.");
             btnRepair.setVisibility(View.GONE);
             return;
         }
 
         if (result.installedOk) {
-            tvVerifyStatus.setText("Arquivos do jogo OK");
+            tvVerifyStatus.setText("Arquivos do jogo certos");
             tvVerifyStatus.setTextColor(0xFF2ECC71);
         } else {
             tvVerifyStatus.setText("Arquivos incompletos");
@@ -136,7 +157,7 @@ public class VerifyRepairActivity extends AppCompatActivity {
         LauncherManifest manifest = ManifestManager.getInstance().getManifest(this);
         if (manifest == null || manifest.getData() == null) {
             Toast.makeText(this,
-                    "Nao foi possivel ler as informacoes do jogo. Verifique a internet e tente de novo.",
+                    "Não foi possível ler as informações do jogo. Confira sua internet e toque em Verificar de novo.",
                     Toast.LENGTH_LONG).show();
             return;
         }
@@ -148,7 +169,11 @@ public class VerifyRepairActivity extends AppCompatActivity {
                 && lastResult.zipStatus != GameDataVerifier.CachedZipStatus.NO_HASH;
         long neededBytes;
         if (needsDownload) {
-            neededBytes = StorageSpaceChecker.requiredBytes(manifest);
+            // Ciclo3: desconta o ja baixado (livre ja exclui esses bytes).
+            // Com pacote em cache valido nao desconta: a conta menor
+            // abaixo ja nao cobra o zip.
+            neededBytes = StorageSpaceChecker.requiredBytes(manifest,
+                    DataDownloadService.existingDownloadBytes(manifest));
         } else {
             neededBytes = manifest.getData().getExtractedSize()
                     + StorageSpaceChecker.EXTRA_SAFETY_BYTES;
@@ -167,17 +192,17 @@ public class VerifyRepairActivity extends AppCompatActivity {
                 ? "Reparar pode baixar 1,7 GB — use Wi-Fi. "
                         + (DataDownloadService.isWifiOnlyEnabled(this)
                                 && !DataDownloadService.isOnWifi(this)
-                                ? "A opcao \"Baixar so no Wi-Fi\" esta ligada e voce nao "
-                                        + "esta no Wi-Fi: conecte antes de continuar."
+                                ? "A opção \"Baixar só no Wi-Fi\" está ligada e você não "
+                                        + "está no Wi-Fi: conecte antes de continuar."
                                 : "Se o Wi-Fi cair, o download pausa sozinho.")
-                : "O pacote ja esta no celular: o reparo nao baixa nada, "
-                        + "so restaura os arquivos quebrados.";
+                : "O pacote já está no celular: o reparo não baixa nada, "
+                        + "só conserta os arquivos quebrados.";
         new AlertDialog.Builder(this)
                 .setTitle("Reparar arquivos")
                 .setMessage(repairText)
                 .setCancelable(false)
                 .setPositiveButton("Reparar", (dialog, which) -> startRepairNow(manifest))
-                .setNegativeButton("Agora nao", (dialog, which) -> dialog.dismiss())
+                .setNegativeButton("Agora não", (dialog, which) -> dialog.dismiss())
                 .show();
     }
 
@@ -196,7 +221,7 @@ public class VerifyRepairActivity extends AppCompatActivity {
         new AlertDialog.Builder(this)
                 .setTitle("Sem espaço livre suficiente")
                 .setMessage("Para reparar os dados do jogo precisa de "
-                        + PersianUtils.formatBytes(neededBytes) + " livres, mas o celular só tem "
+                        + PersianUtils.formatBytes(neededBytes) + " livres a mais, mas o celular só tem "
                         + PersianUtils.formatBytes(freeBytes) + " livres.\n\n"
                         + "Libere espaço (apague fotos, vídeos ou aplicativos que não usa) "
                         + "e tente de novo. O reparo não foi iniciado.")

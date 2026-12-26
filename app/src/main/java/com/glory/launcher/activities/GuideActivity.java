@@ -11,28 +11,31 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.glory.game.R;
 import com.glory.launcher.Preferences;
 
-// L2 (ideia 5): guia "Como jogar" - 3 telas simples com imagem.
+// L2 (ideia 5): guia "Como jogar" - 5 telas simples com imagem.
 // Aparece so na primeira abertura (flag GUIDE_SEEN em Preferences);
 // depois some. Para rever, usar o botao "Como jogar" na tela inicial.
-// Textos curtos em portugues sem acentos, no padrao do launcher.
+// Textos curtos em portugues simples, com acentos.
 // Imagens reaproveitadas de drawables que ja existem no app.
 public class GuideActivity extends AppCompatActivity {
 
     private static final String[] TITLES = {
-            "1. Baixe os dados do jogo",
-            "2. Escolha seu nome",
-            "3. Entre e faça login",
-            "4. Dentro do jogo"
+            "1. Antes de começar",
+            "2. Baixe os dados do jogo",
+            "3. Escolha seu nome",
+            "4. Toque em JOGAR",
+            "5. Dentro do jogo"
     };
 
     private static final String[] TEXTS = {
-            "Na tela inicial, toque em Baixar dados do jogo e espere terminar. Use Wi-Fi: são 1,7 GB de download e o celular precisa de uns 5 GB livres.",
-            "Toque no seu nome no topo da tela e digite no formato Nome_Sobrenome. É esse nome que vira a sua conta no servidor.",
-            "Toque em JOGAR AGORA. Na primeira vez, crie sua conta com /registrar e depois entre sempre com /login e a sua senha.",
-            "Botões na direita: mirar, atirar, correr e agachar; no carro viram acelerar, freio e direção. Na fileira da esquerda: F/Y de interação, MENU, CONFIG e CELULAR (ligar, banco, Uber, emergência). Toque em >> para Tab, inventário e ajuda. Tocar no mapa abre as configurações. Bom jogo!"
+            "Conecte no Wi-Fi e deixe uns 5 GB livres no celular. Assim o download não gasta os dados do seu chip.",
+            "Na tela inicial, toque em Baixar dados do jogo (1,7 GB) e espere terminar. Se pausar, continua de onde parou, sem baixar de novo.",
+            "Toque no seu nome no topo da tela e digite no formato Nome_Sobrenome, sem espaço nem acento. É esse nome que vira a sua conta.",
+            "Toque em JOGAR AGORA. Na primeira vez, crie sua conta digitando /registrar e uma senha. Depois, entre sempre com /login e a sua senha.",
+            "Os botões são os de sempre do GTA: o controle da esquerda anda, arrastar a tela gira a câmera e os botões da direita miram, atiram, correm e entram no carro. Para falar e usar comandos, toque no chat e digite /ajuda. Bom jogo!"
     };
 
     private static final int[] IMAGES = {
+            R.drawable.ic_data_missing,
             R.drawable.ic_data_missing,
             R.drawable.ic_pencil_edit,
             R.drawable.ic_play_arrow,

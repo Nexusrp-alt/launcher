@@ -451,7 +451,7 @@ public class SettingsActivity extends AppCompatActivity {
     private void confirmCleanCache() {
         new androidx.appcompat.app.AlertDialog.Builder(this)
                 .setTitle("Limpar espaço?")
-                .setMessage("Apaga só o cache e os temporários do launcher (prints compartilhados e restos de download parcial).\n\n"
+                .setMessage("Apaga só os arquivos temporários do Nexus (fotos da tela compartilhadas e restos de download parado).\n\n"
                         + "Não apaga os dados do jogo, sua conta nem suas configurações.\n\n"
                         + "Se um download dos dados estava interrompido, ele recomeça do zero.")
                 .setPositiveButton("Limpar", (dialog, which) -> {
@@ -460,7 +460,7 @@ public class SettingsActivity extends AppCompatActivity {
                         runOnUiThread(() -> Toast.makeText(this,
                                 freed > 0
                                         ? "Espaço liberado: " + LauncherExtras.formatBytes(freed)
-                                        : "Nada para limpar: o cache já estava vazio",
+                                        : "Nada para limpar: já estava tudo limpo",
                                 Toast.LENGTH_LONG).show());
                     }).start();
                 })
@@ -479,10 +479,10 @@ public class SettingsActivity extends AppCompatActivity {
                 try {
                     LauncherExtras.writeBackupToUri(this, uri);
                     runOnUiThread(() -> Toast.makeText(this,
-                            "Backup das configurações salvo", Toast.LENGTH_SHORT).show());
+                            "Cópia das configurações salva", Toast.LENGTH_SHORT).show());
                 } catch (Exception e) {
                     runOnUiThread(() -> Toast.makeText(this,
-                            "Não consegui salvar o backup", Toast.LENGTH_SHORT).show());
+                            "Não consegui salvar a cópia", Toast.LENGTH_SHORT).show());
                 }
             }).start();
         } else if (requestCode == REQ_IMPORT_BACKUP) {
@@ -493,12 +493,12 @@ public class SettingsActivity extends AppCompatActivity {
                         loadSettings();
                         persistSettings(false);
                         Toast.makeText(this,
-                                "Backup recuperado: " + applied + " configurações aplicadas",
+                                "Cópia recuperada: " + applied + " configurações aplicadas",
                                 Toast.LENGTH_LONG).show();
                     });
                 } catch (Exception e) {
                     runOnUiThread(() -> Toast.makeText(this,
-                            "Esse arquivo não é um backup válido do Nexus",
+                            "Esse arquivo não é uma cópia válida do Nexus",
                             Toast.LENGTH_LONG).show());
                 }
             }).start();
@@ -603,10 +603,18 @@ public class SettingsActivity extends AppCompatActivity {
                     }
                 }
 
-                try (FileWriter writer = new FileWriter(iniFile, false)) {
+                // v1.28 ciclo2: escrita atomica -- truncar o ini e
+                // morrer no meio corrompia o settings.ini inteiro
+                // (nick/senha/ajustes). Temporario + rename.
+                File tmpIni = new File(iniFile.getParentFile(),
+                        iniFile.getName() + ".nexus_tmp");
+                try (FileWriter writer = new FileWriter(tmpIni, false)) {
                     for (String l : lines) {
                         writer.write(l + "\n");
                     }
+                }
+                if (!tmpIni.renameTo(iniFile)) {
+                    tmpIni.delete();
                 }
             }
         } catch (Exception ignored) {}
