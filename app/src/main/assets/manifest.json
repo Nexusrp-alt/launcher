@@ -1,0 +1,86 @@
+{
+  "data": {
+    "baseUrl": "https://ia803200.us.archive.org/26/items/gta-san-andreas.-7z/",
+    "extractedSize": 2592822832,
+    "files": [
+      {
+        "name": "GTA%20San%20Andreas.7z",
+        "sha256": "44861fc981737ba98934218f00b33379816f6ad6c4bd6af45fa9873e20ae127c",
+        "size": 1721012307
+      }
+    ],
+    "requiredFiles": [
+      {
+        "path": "anim/ped.ifp",
+        "size": 1433248,
+        "sha256": "f7483f49080a0f833dc73ef09aa2224f99a9e90757fa5c2b7db5505cbef33eac"
+      },
+      {
+        "path": "models/effects.fxp",
+        "size": 616708,
+        "sha256": "95c1915d39fd8df2292f6ec78b9476d4b3f86a65af5c0c0d222b6534adf44679"
+      },
+      {
+        "path": "data/gta.dat",
+        "size": 3776,
+        "sha256": "391881940700b84d9d4a263374a9543e04ec816f3f76f54fdbcabe533f094c01"
+      },
+      {
+        "path": "data/handling.cfg",
+        "size": 64532,
+        "sha256": "1309562b6cc6fb0c9983190383e62ded03d033f42eb1bf8f6b858cb93073e22f"
+      },
+      {
+        "path": "texdb/gta3.img",
+        "size": 283521024,
+        "sha256": "103902ea06b479b146d54255e7a8f949b162d790f3de81c67f6c67ea07f34a3f"
+      },
+      {
+        "path": "texdb/gta_int.img",
+        "size": 44836864,
+        "sha256": "8734b103d0b3004042f36902d15246af53c59a7c42773f1a44fc7cc21d21c5cf"
+      },
+      {
+        "path": "texdb/player.img",
+        "size": 16412672,
+        "sha256": "8283bef75a863a98198ad6b1e78b082efcbc46d4b5015a69e35c78f4500149df"
+      },
+      {
+        "path": "texdb/cutscene.img",
+        "size": 16029696,
+        "sha256": "2c14266a47364899b654c224571773483b1127e878ca49a86662af59ee3edc3c"
+      },
+      {
+        "path": "texdb/mobile/mobile.etc.dat",
+        "size": 8712314,
+        "sha256": "2c61dc817b97157b3ab0ddd2cc8fbc8dd92a427a814c3e07e396cda0154bfd9d"
+      },
+      {
+        "path": "texdb/txd/txd.etc.dat",
+        "size": 9422056,
+        "sha256": "334da08bbea999d761e2b0fd1e438b904d4fed634c34fe8dabe741d087602d92"
+      }
+    ],
+    "vehiclePatch": {
+      "version": 2,
+      "imgPath": "texdb/gta3.img",
+      "note": "v1.17: patch de veiculos versao 2 (modelos brasileiros v2). O launcher embute a moto e o carro brasileiros do Nexus no APK e substitui sanchez.dff/elegy.dff dentro do texdb/gta3.img instalado, inclusive por cima de quem aplicou a versao 1. Por isso o gta3.img no celular muda de tamanho e SHA-256 em relacao ao requiredFiles acima, que continua listando o ORIGINAL de proposito (prova do pacote e do reparo). O verificador e o reparo aceitam o IMG com patch pelo marcador texdb/.nexus-vehicle-patch + estrutura IMG valida; se o reparo restaurar o IMG original, o patch e reaplicado em seguida. Sem espaco livre (~300 MB na primeira vez) o patch e pulado COM aviso na tela. Este campo e informativo: versoes antigas do launcher ignoram."
+    }
+  },
+  "launcher": {
+    "apkUrl": "https://github.com/Nexusrp-alt/launcher/releases/download/v1.28/nexus-1.28.apk",
+    "versionCode": 28,
+    "versionName": "1.28"
+  },
+  "changelog": {
+    "versionCode": 28,
+    "versionName": "1.28",
+    "items": [
+      "Correcao: boneco nao anda mais sozinho pra tras (joystick solta o dedo direito)",
+      "Botoes e joystick no padrao original do GTA, igual aos outros launchers",
+      "Download mais seguro: pausar/continuar/cancelar sem duplicar e sem perder o pacote",
+      "Primeira instalacao funciona mesmo sem internet no comeco e menos permissoes pedidas"
+    ]
+  },
+  "schema": 2
+}
