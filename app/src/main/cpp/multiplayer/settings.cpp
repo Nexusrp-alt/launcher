@@ -21,8 +21,7 @@ CSettings::CSettings()
     if(reader.ParseError() < 0)
     {
         FLog("Error: can't load %s", buff);
-        std::terminate();
-        return;
+        // Ciclo2: sem crash; segue com padroes do INIReader (Java recria ini).
     }
 
     // client
