@@ -1518,6 +1518,20 @@ void AND_TouchEvent_hook(int type, int num, int posX, int posY)
 
 {
 
+    // Estado do toque no radar (declarado aqui p/ os bloqueios abaixo
+    // poderem limpar: POP engolido por dialogo/textdraw nao pode
+    // deixar o estado preso e abrir o mapa num POP futuro qualquer).
+    static bool s_bRadarTouchDown = false;
+    static int s_iRadarDownPointer = -1;
+    static int s_iRadarDownX = 0;
+    static int s_iRadarDownY = 0;
+    if (type == 1 && s_bRadarTouchDown && s_iRadarDownPointer == num &&
+        ((pUI && pUI->keyboard() && pUI->keyboard()->visible()) ||
+         (pUI && pUI->dialog() && pUI->dialog()->visible()))) {
+        s_bRadarTouchDown = false;
+        s_iRadarDownPointer = -1;
+    }
+
     // imgui
 
     if (pUI) {
@@ -1528,9 +1542,24 @@ void AND_TouchEvent_hook(int type, int num, int posX, int posY)
 
 
 
-    if (pGame->IsGamePaused())
+    // v1.28 ciclo2: pGame pode ainda nao existir no primeiro toque;
+    // dereferenciar sem guarda fechava o app. Sem jogo, toque cai.
+    if (!pGame)
+        return;
+
+    if (pGame->IsGamePaused()) {
+
+        // Ciclo seguinte: POP durante a pausa tambem limpa o estado
+        // do radar, senao ele fica preso e um POP futuro perto do
+        // radar abre o mapa sem toque no radar.
+        if (type == 1 && s_bRadarTouchDown && s_iRadarDownPointer == num) {
+            s_bRadarTouchDown = false;
+            s_iRadarDownPointer = -1;
+        }
 
         return AND_TouchEvent(type, num, posX, posY);
+
+    }
 
 
 
@@ -1579,9 +1608,10 @@ void AND_TouchEvent_hook(int type, int num, int posX, int posY)
         // bloqueia na camada Java (tela cheia clicavel); flag presa
         // invisivel matava todo toque para sempre.
 
-        if (pUI->keyboard()->visible() || pUI->dialog()->visible()) {
+        if ((pUI->keyboard() && pUI->keyboard()->visible()) ||
+            (pUI->dialog() && pUI->dialog()->visible())) {
 
-            AND_TouchEvent(1, num, 0, 0); // v1.27 pop do dedo certo, nao do ponteiro 0
+            AND_TouchEvent(1, num, posX, posY); // v1.28 pop do dedo certo NA POSICAO REAL (0,0 nao soltava o widget do joystick: boneco preso andando sozinho)
 
             return;
 
@@ -1591,7 +1621,14 @@ void AND_TouchEvent_hook(int type, int num, int posX, int posY)
 
         if (pUI->isKeysWindowHovered(ImVec2(posX, posY))) {
 
-            AND_TouchEvent(1, num, 0, 0); // v1.27 pop do dedo certo, nao do ponteiro 0
+            // Ciclo seguinte: POP engolido aqui limpa o radar (igual
+            // dialogo/teclado no topo), nao abre mapa depois.
+            if (type == 1 && s_bRadarTouchDown && s_iRadarDownPointer == num) {
+                s_bRadarTouchDown = false;
+                s_iRadarDownPointer = -1;
+            }
+
+            AND_TouchEvent(1, num, posX, posY); // v1.28 pop do dedo certo NA POSICAO REAL (0,0 nao soltava o widget do joystick: boneco preso andando sozinho)
 
             return;
 
@@ -1606,7 +1643,7 @@ void AND_TouchEvent_hook(int type, int num, int posX, int posY)
         // sem arrastar); arrastar gira a camera como na referencia.
         if (false) {
 
-            AND_TouchEvent(1, num, 0, 0); // v1.27 pop do dedo certo, nao do ponteiro 0
+            AND_TouchEvent(1, num, posX, posY); // v1.28 pop do dedo certo NA POSICAO REAL (0,0 nao soltava o widget do joystick: boneco preso andando sozinho)
 
             return;
 
@@ -1622,7 +1659,14 @@ void AND_TouchEvent_hook(int type, int num, int posX, int posY)
 
                 if (!pNetGame->GetTextDrawPool()->onTouchEvent(type, num, posX, posY)) {
 
-                    return AND_TouchEvent(1, num, 0, 0); // v1.27 pop do dedo certo, nao do ponteiro 0
+                    // Ciclo seguinte: POP engolido pelo textdraw
+                    // limpa o radar, nao abre mapa depois.
+                    if (type == 1 && s_bRadarTouchDown && s_iRadarDownPointer == num) {
+                        s_bRadarTouchDown = false;
+                        s_iRadarDownPointer = -1;
+                    }
+
+                    return AND_TouchEvent(1, num, posX, posY); // v1.28 pop do dedo certo NA POSICAO REAL (0,0 nao soltava o widget do joystick: boneco preso andando sozinho)
 
                 }
 
@@ -1634,17 +1678,7 @@ void AND_TouchEvent_hook(int type, int num, int posX, int posY)
 
 
 
-    // Check Radar tap to open map
-
-    static bool s_bRadarTouchDown = false;
-
-    static int s_iRadarDownPointer = -1;
-
-    static int s_iRadarDownX = 0;
-
-    static int s_iRadarDownY = 0;
-
-
+    // Check Radar tap to open map (estado declarado no topo da funcao)
 
     auto radarWidget = (CTouchInterface::m_pWidgets) ? CTouchInterface::m_pWidgets[WIDGET_RADAR] : nullptr;
 
@@ -1678,7 +1712,7 @@ void AND_TouchEvent_hook(int type, int num, int posX, int posY)
 
                 s_iRadarDownY = posY;
 
-                AND_TouchEvent(1, num, 0, 0); // v1.27 pop do dedo certo, nao do ponteiro 0
+                AND_TouchEvent(1, num, posX, posY); // v1.28 pop do dedo certo NA POSICAO REAL (0,0 nao soltava o widget do joystick: boneco preso andando sozinho)
 
                 return;
 
@@ -1696,14 +1730,17 @@ void AND_TouchEvent_hook(int type, int num, int posX, int posY)
 
                 s_iRadarDownPointer = -1;
 
-                if (abs(posX - s_iRadarDownX) < 80 && abs(posY - s_iRadarDownY) < 80) {
+                // v1.28 ciclo2: POP vindo de ACTION_CANCEL nao e
+                // toque no radar -- nao abre o mapa.
+                if (!g_touchCancelInProgress &&
+                    abs(posX - s_iRadarDownX) < 80 && abs(posY - s_iRadarDownY) < 80) {
 
 
                     TriggerOpenMap();
 
                 }
 
-                AND_TouchEvent(1, num, 0, 0); // v1.27 pop do dedo certo, nao do ponteiro 0
+                AND_TouchEvent(1, num, posX, posY); // v1.28 pop do dedo certo NA POSICAO REAL (0,0 nao soltava o widget do joystick: boneco preso andando sozinho)
 
                 return;
 
@@ -1717,7 +1754,7 @@ void AND_TouchEvent_hook(int type, int num, int posX, int posY)
 
             if (s_bRadarTouchDown && s_iRadarDownPointer == num) {
 
-                AND_TouchEvent(1, num, 0, 0); // v1.27 pop do dedo certo, nao do ponteiro 0
+                AND_TouchEvent(1, num, posX, posY); // v1.28 pop do dedo certo NA POSICAO REAL (0,0 nao soltava o widget do joystick: boneco preso andando sozinho)
 
                 return;
 
@@ -1728,6 +1765,16 @@ void AND_TouchEvent_hook(int type, int num, int posX, int posY)
     }
 
 
+
+    // Ciclo seguinte: radar desligado/sumiu entre o DOWN e o POP
+    // (troca de modo/dialogo): limpa o estado e deixa o POP seguir
+    // o caminho normal abaixo. Sem isto o estado ficava preso e um
+    // POP futuro do mesmo dedo perto do radar abria o mapa sozinho.
+    if ((!radarWidget || !radarWidget->m_bEnabled) && type == 1 &&
+        s_bRadarTouchDown && s_iRadarDownPointer == num) {
+        s_bRadarTouchDown = false;
+        s_iRadarDownPointer = -1;
+    }
 
     // v1.23 auto-cura: input desligado sem teclado/dialogo/tab
     // abertos e flag presa (ex.: teclado fechado pelo sistema) --
@@ -1747,7 +1794,7 @@ void AND_TouchEvent_hook(int type, int num, int posX, int posY)
 
     else
 
-        AND_TouchEvent(1, num, 0, 0); // v1.27 pop do dedo certo, nao do ponteiro 0
+        AND_TouchEvent(1, num, posX, posY); // v1.28 pop do dedo certo NA POSICAO REAL (0,0 nao soltava o widget do joystick: boneco preso andando sozinho)
 
 }
 
