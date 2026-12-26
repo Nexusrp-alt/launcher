@@ -68,17 +68,18 @@
     }
   },
   "launcher": {
-    "apkUrl": "https://github.com/Nexusrp-alt/launcher/releases/download/v1.27/nexus-1.27.apk",
-    "versionCode": 27,
-    "versionName": "1.27"
+    "apkUrl": "https://github.com/Nexusrp-alt/launcher/releases/download/v1.28/nexus-1.28.apk",
+    "versionCode": 28,
+    "versionName": "1.28"
   },
   "changelog": {
-    "versionCode": 27,
-    "versionName": "1.27",
+    "versionCode": 28,
+    "versionName": "1.28",
     "items": [
-      "Botoes e joystick de volta ao padrao do GTA, igual aos launchers que andam",
-      "Favelas novas no servidor: Palomino Creek, Red County, El Quebrados e Flint County",
-      "Download rapido, dados que nao se perdem, moto/carro brasileiros e trava de Wi-Fi iguais"
+      "Correcao: boneco nao anda mais sozinho pra tras (joystick solta o dedo direito)",
+      "Botoes e joystick no padrao original do GTA, igual aos outros launchers",
+      "Download mais seguro: pausar/continuar/cancelar sem duplicar e sem perder o pacote",
+      "Primeira instalacao funciona mesmo sem internet no comeco e menos permissoes pedidas"
     ]
   },
   "schema": 2
