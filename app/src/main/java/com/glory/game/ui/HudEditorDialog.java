@@ -327,7 +327,7 @@ public class HudEditorDialog extends Dialog {
 
         TextView title = new TextView(getContext());
 
-        title.setText("⚙️ Editor e configurações do HUD (HUD Editor)");
+        title.setText("⚙️ Editor da tela do jogo");
 
         title.setTextColor(Color.WHITE);
 
@@ -497,11 +497,11 @@ public class HudEditorDialog extends Dialog {
 
 
 
-        Button resetBtn = createActionButton("Redefinir (Reset)", 0xFF37474F, 0xFFECEFF1);
+        Button resetBtn = createActionButton("Voltar ao padrão", 0xFF37474F, 0xFFECEFF1);
 
-        Button closeBtn = createActionButton("Cancelar (Cancel)", 0xFF424242, 0xFFE0E0E0);
+        Button closeBtn = createActionButton("Cancelar", 0xFF424242, 0xFFE0E0E0);
 
-        Button saveBtn = createActionButton("Salvar alterações (Save)", 0xFF2E7D32, 0xFFFFFFFF);
+        Button saveBtn = createActionButton("Salvar alterações", 0xFF2E7D32, 0xFFFFFFFF);
 
 
 
@@ -561,7 +561,7 @@ public class HudEditorDialog extends Dialog {
 
             }
 
-            Toast.makeText(getContext(), "Configurações do HUD voltaram ao padrão", Toast.LENGTH_SHORT).show();
+            Toast.makeText(getContext(), "A tela do jogo voltou ao padrão", Toast.LENGTH_SHORT).show();
 
         });
 
@@ -595,7 +595,7 @@ public class HudEditorDialog extends Dialog {
 
             hud.saveHudConfig();
 
-            Toast.makeText(getContext(), "Configurações do HUD salvas", Toast.LENGTH_SHORT).show();
+            Toast.makeText(getContext(), "Tela do jogo salva", Toast.LENGTH_SHORT).show();
 
             dismiss();
 
@@ -845,7 +845,7 @@ public class HudEditorDialog extends Dialog {
 
 
 
-        row.barScale = addScaleSlider(card, "Escala / tamanho (Scale)", row.def.maxScale, row.scale, (val) -> {
+        row.barScale = addScaleSlider(card, "Tamanho", row.def.maxScale, row.scale, (val) -> {
 
             row.scale = val;
 
@@ -863,7 +863,7 @@ public class HudEditorDialog extends Dialog {
 
             int sensVal = (int) hud.hudSensitivity[Hud.HUD_SHOOT_BTN];
 
-            addSlider(card, "Sensibilidade de giro do botão de tiro (Sensitivity)", 800, sensVal, (val) -> {
+            addSlider(card, "Sensibilidade de giro do botão de tiro", 800, sensVal, (val) -> {
 
                 hud.hudSensitivity[Hud.HUD_SHOOT_BTN] = val;
 
@@ -935,7 +935,7 @@ public class HudEditorDialog extends Dialog {
 
         TextView title = new TextView(getContext());
 
-        title.setText("🚗 Velocímetro padrão do launcher (Launcher Speedometer)");
+        title.setText("🚗 Velocímetro do Nexus");
 
         title.setTextColor(Color.WHITE);
 
@@ -973,7 +973,7 @@ public class HudEditorDialog extends Dialog {
 
             Speedometer.s_bEnableSpeedometer = isChecked;
 
-            desc.setText(isChecked ? "Ativado (o velocímetro de ponteiro do launcher será exibido)" :
+            desc.setText(isChecked ? "Ativado (o velocímetro de ponteiro será exibido)" :
 
                     "Desativado para não atrapalhar o velocímetro do servidor (recomendado)");
 
