@@ -61,11 +61,65 @@ public class ManifestManager {
         return cachedManifest;
     }
 
+    // v1.28 ciclo2: schema sozinho nao prova nada (o modelo tem
+    // schema=2 por padrao, entao "{}" passava). Manifest valido tem
+    // dados com arquivos e versao do launcher.
+    private static boolean isValid(LauncherManifest m) {
+        if (m == null || m.getSchema() < 1
+                || m.getData() == null
+                || m.getData().getFiles() == null
+                || m.getData().getFiles().isEmpty()
+                || m.getLauncher() == null
+                || m.getLauncher().getVersionCode() <= 0) {
+            return false;
+        }
+        // Ciclo seguinte: sem baseUrl/apkUrl o manifest "valido"
+        // quebrava o download e o aviso de atualizacao (toque sem
+        // fazer nada). Nome de arquivo com pasta ("../") escreveria
+        // fora da pasta temporaria: manifest assim nao entra, fica
+        // o cache/embutido bom.
+        String baseUrl = m.getData().getBaseUrl();
+        String apkUrl = m.getLauncher().getApkUrl();
+        if (baseUrl == null || baseUrl.trim().isEmpty()
+                || apkUrl == null || apkUrl.trim().isEmpty()) {
+            return false;
+        }
+        for (LauncherManifest.DataFile f : m.getData().getFiles()) {
+            if (f == null || f.getName() == null || f.getName().trim().isEmpty()
+                    || f.getName().contains("/") || f.getName().contains("\\")
+                    || f.getName().contains("..")) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // Ciclo seguinte: cache de versao velha nao vence o manifest
+    // embutido novo. Quem atualizou o APK e esta sem rede ficava com
+    // o manifest da versao anterior (changelog/dados velhos) ate a
+    // busca na internet dar certo. Vale o maior versionCode; empate
+    // fica o cache (pode ter dados mais novos com a mesma versao).
+    private static LauncherManifest pickNewer(LauncherManifest cache,
+                                              LauncherManifest embedded) {
+        if (cache == null) return embedded;
+        if (embedded == null) return cache;
+        int cacheCode = cache.getLauncher() != null
+                ? cache.getLauncher().getVersionCode() : 0;
+        int embeddedCode = embedded.getLauncher() != null
+                ? embedded.getLauncher().getVersionCode() : 0;
+        return embeddedCode > cacheCode ? embedded : cache;
+    }
+
     public synchronized LauncherManifest getManifest(Context context) {
         if (cachedManifest != null) {
             return cachedManifest;
         }
-        cachedManifest = loadFromCacheFile(context);
+        // v1.28: manifest embutido no APK (assets/manifest.json).
+        // Primeira instalacao sem rede nao fica sem as informacoes
+        // do download; o da internet continua mandando quando chega.
+        // Ciclo seguinte: entre cache e embutido vale o mais novo.
+        cachedManifest = pickNewer(loadFromCacheFile(context),
+                loadFromAssets(context));
         return cachedManifest;
     }
 
@@ -95,7 +149,7 @@ public class ManifestManager {
                     String json = sb.toString().trim();
                     LauncherManifest manifest = gson.fromJson(json, LauncherManifest.class);
 
-                    if (manifest != null && manifest.getSchema() >= 1) {
+                    if (isValid(manifest)) {
                         synchronized (ManifestManager.this) {
                             cachedManifest = manifest;
                         }
@@ -112,7 +166,8 @@ public class ManifestManager {
                 }
             } catch (Exception e) {
                 Log.w(TAG, "Manifest fetch failed, attempting cache fallback: " + e.getMessage());
-                LauncherManifest fallback = loadFromCacheFile(context);
+                LauncherManifest fallback = pickNewer(
+                        loadFromCacheFile(context), loadFromAssets(context));
                 synchronized (ManifestManager.this) {
                     if (fallback != null) {
                         cachedManifest = fallback;
@@ -135,12 +190,35 @@ public class ManifestManager {
         if (context == null || json == null || json.isEmpty()) return;
         try {
             File cacheFile = new File(context.getFilesDir(), CACHE_FILE_NAME);
-            try (FileOutputStream fos = new FileOutputStream(cacheFile)) {
+            // Ciclo2: escrita atomica (temporario + rename); matar o
+            // app no meio nao deixa cache truncado.
+            File tmpFile = new File(context.getFilesDir(), CACHE_FILE_NAME + ".tmp");
+            try (FileOutputStream fos = new FileOutputStream(tmpFile)) {
                 fos.write(json.getBytes(StandardCharsets.UTF_8));
                 fos.flush();
             }
+            if (!tmpFile.renameTo(cacheFile)) {
+                tmpFile.delete();
+            }
         } catch (Exception e) {
             Log.e(TAG, "Error saving manifest to cache", e);
+        }
+    }
+
+    private LauncherManifest loadFromAssets(Context context) {
+        if (context == null) return null;
+        try (InputStream is = context.getAssets().open("manifest.json");
+             BufferedReader reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = reader.readLine()) != null) {
+                sb.append(line).append('\n');
+            }
+            LauncherManifest manifest = gson.fromJson(sb.toString(), LauncherManifest.class);
+            return isValid(manifest) ? manifest : null;
+        } catch (Exception e) {
+            Log.w(TAG, "Manifest embutido indisponivel: " + e.getMessage());
+            return null;
         }
     }
 
@@ -158,7 +236,9 @@ public class ManifestManager {
                     sb.append(line).append('\n');
                 }
             }
-            return gson.fromJson(sb.toString(), LauncherManifest.class);
+            LauncherManifest manifest = gson.fromJson(sb.toString(), LauncherManifest.class);
+            // Cache invalido nao pode vencer o manifest embutido bom.
+            return isValid(manifest) ? manifest : null;
         } catch (Exception e) {
             Log.e(TAG, "Error loading manifest from cache", e);
             return null;
