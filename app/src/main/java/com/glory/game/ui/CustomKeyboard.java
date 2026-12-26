@@ -74,7 +74,7 @@ public class CustomKeyboard {
         }
         if (mButtonHistoryNext != null) {
             mButtonHistoryNext.setText("⋁");
-            mButtonHistoryNext.setContentDescription("Proximo comando");
+            mButtonHistoryNext.setContentDescription("Próximo comando");
         }
         if (mButtonSlash != null) mButtonSlash.setContentDescription("Comando");
 
