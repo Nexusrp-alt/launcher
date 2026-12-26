@@ -20,3 +20,7 @@ local.properties
 *.aab
 *.log
 *.tmp
+
+# Config local do jogador (nunca versionar; assets/settings.ini continua)
+/settings.ini
+settings.ini.corrompido-*
