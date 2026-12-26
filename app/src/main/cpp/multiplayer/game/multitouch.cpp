@@ -19,6 +19,35 @@ void touch_event(int type, int num, int x, int y)
 int lastNvEvent;
 #include "..//nv_event.h"
 int32_t(*NVEventGetNextEvent_hooked)(NVEvent* ev, int waitMSecs);
+
+// v1.28 (boneco puxando pra tras sozinho): estado dos dedos ativos.
+// Antes, ACTION_CANCEL virava UP so do primeiro dedo e os outros
+// recebiam MOVE: o GTA nunca soltava esse dedo e o widget (joystick
+// PED_MOVE) ficava preso na ultima direcao -- boneco andando sozinho
+// pra tras depois de dialogo/gesto/notificacao cancelar o toque com
+// 2+ dedos na tela. Agora cancel solta TODOS os dedos ativos, com a
+// ultima posicao conhecida de cada um.
+static bool s_touchActive[3] = {false, false, false};
+static int s_touchX[3] = {0, 0, 0};
+static int s_touchY[3] = {0, 0, 0};
+// v1.28 ciclo2: hooks.cpp usa isto p/ nao abrir o mapa quando o POP
+// veio de ACTION_CANCEL (cancelar nao e tocar no radar).
+bool g_touchCancelInProgress = false;
+
+static void DispatchTouch(int type, int num, int x, int y)
+{
+    ((void(*)(int, int, int, int))(g_libGTASA + (VER_x32 ? 0x00269740 + 1 : 0x31EC0C)))(type, num, x, y); // AND_TouchEvent
+    if (num >= 0 && num < 3) {
+        if (type == NV_MULTITOUCH_DOWN || type == NV_MULTITOUCH_MOVE) {
+            s_touchActive[num] = true;
+            s_touchX[num] = x;
+            s_touchY[num] = y;
+        } else if (type == NV_MULTITOUCH_UP) {
+            s_touchActive[num] = false;
+        }
+    }
+}
+
 int32_t NVEventGetNextEvent_hook(NVEvent* ev, int waitMSecs)
 {
     if(!ev)
@@ -34,52 +63,39 @@ int32_t NVEventGetNextEvent_hook(NVEvent* ev, int waitMSecs)
         int type = event.m_data.m_multi.m_action & NV_MULTITOUCH_ACTION_MASK;
         int num = (event.m_data.m_multi.m_action & NV_MULTITOUCH_POINTER_MASK) >> NV_MULTITOUCH_POINTER_SHIFT;
 
-        int x1 = event.m_data.m_multi.m_x1;
-        int y1 = event.m_data.m_multi.m_y1;
-
-        int x2 = event.m_data.m_multi.m_x2;
-        int y2 = event.m_data.m_multi.m_y2;
-
-        int x3 = event.m_data.m_multi.m_x3;
-        int y3 = event.m_data.m_multi.m_y3;
+        int xs[3] = {event.m_data.m_multi.m_x1, event.m_data.m_multi.m_x2, event.m_data.m_multi.m_x3};
+        int ys[3] = {event.m_data.m_multi.m_y1, event.m_data.m_multi.m_y2, event.m_data.m_multi.m_y3};
 
         if (type == NV_MULTITOUCH_CANCEL)
         {
-            type = NV_MULTITOUCH_UP;
+            // ACTION_CANCEL cancela o gesto inteiro (todos os dedos):
+            // solta cada dedo ATIVO, nao so o primeiro. Ciclo2: dedo
+            // inativo nao recebe UP sintetico (coordenada velha no
+            // evento podia "clicar" num botao/radar sem dedo nenhum).
+            g_touchCancelInProgress = true;
+            for (int i = 0; i < 3; i++) {
+                if (s_touchActive[i]) {
+                    int x = (xs[i] || ys[i]) ? xs[i] : s_touchX[i];
+                    int y = (xs[i] || ys[i]) ? ys[i] : s_touchY[i];
+                    DispatchTouch(NV_MULTITOUCH_UP, i, x, y);
+                }
+            }
+            g_touchCancelInProgress = false;
+            return ret;
         }
 
-        if ((x1 || y1) || num == 0)
-        {
-            if (num == 0 && type != NV_MULTITOUCH_MOVE)
+        for (int i = 0; i < 3; i++) {
+            if ((xs[i] || ys[i]) || num == i)
             {
-                ((void(*)(int, int, int posX, int posY))(g_libGTASA + (VER_x32 ? 0x00269740  + 1 : 0x31EC0C)))(type, 0, x1, y1); // AND_TouchEvent
-            }
-            else
-            {
-                ((void(*)(int, int, int posX, int posY))(g_libGTASA +  (VER_x32 ? 0x00269740  + 1 : 0x31EC0C)))(NV_MULTITOUCH_MOVE, 0, x1, y1); // AND_TouchEvent
-            }
-        }
-
-        if ((x2 || y2) || num == 1)
-        {
-            if (num == 1 && type != NV_MULTITOUCH_MOVE)
-            {
-                ((void(*)(int, int, int posX, int posY))(g_libGTASA +  (VER_x32 ? 0x00269740  + 1 : 0x31EC0C)))(type, 1, x2, y2); // AND_TouchEvent
-            }
-            else
-            {
-                ((void(*)(int, int, int posX, int posY))(g_libGTASA +  (VER_x32 ? 0x00269740  + 1 : 0x31EC0C)))(NV_MULTITOUCH_MOVE, 1, x2, y2); // AND_TouchEvent
-            }
-        }
-        if ((x3 || y3) || num == 2)
-        {
-            if (num == 2 && type != NV_MULTITOUCH_MOVE)
-            {
-                ((void(*)(int, int, int posX, int posY))(g_libGTASA +  (VER_x32 ? 0x00269740  + 1 : 0x31EC0C)))(type, 2, x3, y3); // AND_TouchEvent
-            }
-            else
-            {
-                ((void(*)(int, int, int posX, int posY))(g_libGTASA +  (VER_x32 ? 0x00269740  + 1 : 0x31EC0C)))(NV_MULTITOUCH_MOVE, 2, x3, y3); // AND_TouchEvent
+                // Ciclo2: MOVE/UP de dedo que nunca deu DOWN (ou ja
+                // soltou/cancelou) nao e reenviado nem marca o dedo
+                // como ativo -- era caminho p/ widget preso de novo.
+                if (num == i && type == NV_MULTITOUCH_DOWN)
+                    DispatchTouch(type, i, xs[i], ys[i]);
+                else if (num == i && type == NV_MULTITOUCH_UP && s_touchActive[i])
+                    DispatchTouch(type, i, xs[i], ys[i]);
+                else if (type == NV_MULTITOUCH_MOVE && s_touchActive[i])
+                    DispatchTouch(NV_MULTITOUCH_MOVE, i, xs[i], ys[i]);
             }
         }
     }
